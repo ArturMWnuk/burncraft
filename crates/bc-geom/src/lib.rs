@@ -8,9 +8,10 @@
 pub mod cut;
 pub mod nodes;
 pub mod ops;
+pub mod pcb;
 pub mod shaping;
 
-pub use kurbo::{Affine, BezPath, ParamCurve, PathEl, Point, Rect, Shape, Vec2};
+pub use kurbo::{Affine, BezPath, ParamCurve, ParamCurveNearest, PathEl, Point, Rect, Shape, Vec2};
 
 /// Tolerancja spłaszczania krzywych w mm (dokładność podglądu i długości).
 pub const DEFAULT_TOLERANCE: f64 = 0.01;

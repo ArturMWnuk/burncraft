@@ -4,6 +4,8 @@
 //! ostrzeżenia); [`apply`] wstawia wynik do dokumentu i dobiera warstwy.
 
 pub mod dxf_io;
+pub mod excellon;
+pub mod gerber;
 pub mod hpgl;
 pub mod lbrn;
 pub mod svg;
@@ -352,6 +354,10 @@ pub enum Format {
     Hpgl,
     Lbrn,
     Lbrn2,
+    /// Gerber RS-274X / X2.
+    Gerber,
+    /// Wiercenia Excellon.
+    Excellon,
 }
 
 impl Format {
@@ -382,6 +388,8 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
         Format::Hpgl => hpgl::import(&data, opt),
         Format::Lbrn2 => lbrn::import_lbrn2(&data, opt),
         Format::Lbrn => lbrn::import_lbrn(&data, opt),
+        Format::Gerber => gerber::import(&data, opt),
+        Format::Excellon => excellon::import(&data, opt),
     }
 }
 

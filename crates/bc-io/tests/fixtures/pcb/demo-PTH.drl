@@ -1,0 +1,18 @@
+M48
+; Plytka wzorcowa BurnCraft
+; #@! TF.FileFunction,Plated,1,2,PTH
+FMAT,2
+METRIC
+T1C0.800
+T2C1.000
+%
+G90
+G05
+T1
+X105.0Y-105.0
+X125.0Y-105.0
+X105.0Y-115.0
+T2
+X125.0Y-115.0
+X115.0Y-124.0
+M30
