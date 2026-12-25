@@ -2,7 +2,7 @@
 
 Wymagania okien maszyny weryfikowane ręcznie (`verify: manual`). Każde ma też test E2E (`web/e2e/machine.spec.ts`), który na emulatorze GRBL („Symulator”) sprawdza zachowanie automatycznie. Ta procedura opisuje, jak sprawdzić wymaganie samodzielnie i co widać na ekranie. Wymagania `auto` z M2.5 (podgląd, kerf, wyrównanie do lasera) mają testy w `crates/bc-commands/tests/m25_commands.rs` i `web/e2e/machine.spec.ts`. Ich zrzuty są tu jako ilustracja.
 
-**Środowisko zrzutów** (2026-11-05): Windows 11 Home, Microsoft Edge (Playwright 1.64.1, kanał `msedge`), okno 1280×800 px, skala 1, host `burncraft-cli serve` (kompilacja debug), motyw ciemny, język polski, jednostki mm. Urządzenie: „Symulator” (wbudowany emulator GRBL 1.1 w czasie rzeczywistym).
+**Środowisko zrzutów** (2026-12-25, po przebudowie interfejsu): Windows 11 Home, Microsoft Edge (Playwright 1.64.1, kanał `msedge`), okno 1280×800 px, skala 1, host `burncraft-cli serve` (kompilacja debug), motyw ciemny, język polski, jednostki mm. Urządzenie: „Symulator” (wbudowany emulator GRBL 1.1 w czasie rzeczywistym).
 
 **Odtworzenie zrzutów** (z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`):
 
@@ -12,7 +12,7 @@ BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m2
 
 Spec `web/e2e/procedures-m2.spec.ts` rysuje przykładowy projekt i zapisuje zrzuty w `docs/procedures/img/m2/`. Projekt to tablica 120×80 mm z zaokrąglonymi narożnikami i okrągłym otworem: jeden kontur na C00, kerf 0,4 mm, 2 przejścia, 25 mm/s. Do tego gwiazda na C01 (1 przejście). Wszystkie zrzuty obejrzano i porównano z wymaganiami. Uwagi z przeglądu są przy wymaganiach.
 
-Ręcznie: uruchom `burncraft` (okno) albo `burncraft-cli serve` i otwórz `http://127.0.0.1:7984/`. Okna maszyny są w panelu bocznym pod Notatkami (Laser, Przesuń, Konsola, Makra). Podgląd otwiera przycisk „Podgląd” na pasku głównym albo w oknie Laser.
+Ręcznie: uruchom `burncraft` (okno) albo `burncraft-cli serve` i otwórz `http://127.0.0.1:7984/`. Okna maszyny (Laser, Przesuń, Konsola, Makra) są w panelu bocznym na zakładce „Maszyna”. Stan lasera, postęp zadania oraz „Ramka”, „Start”, „Pauza”/„Wznów” i „Stop” są w pasku pod panelami, widocznym na każdej zakładce. Podgląd otwiera przycisk „Podgląd” na pasku głównym albo w oknie Laser.
 
 ## REQ-03-033 — okno Laser: start/pauza/stop, ramka, punkt startowy, pozycja zadania
 
@@ -128,7 +128,7 @@ REQ-07-029: obrysy kerfu (turkusowe, `plan.kerf`) pokazują linię środka wiąz
 |---|---|
 | ![Kerf — narożnik](img/m2/kerf-zoom.png) | ![Kerf — otwór](img/m2/kerf-hole.png) |
 
-REQ-04-089: przycisk „⌖ Laser” na pasku Wyrównanie (`object.align_to_laser`) przesuwa zaznaczenie tak, że środek jego ramki trafia w położenie lasera.
+REQ-04-089: przycisk „Wyrównaj zaznaczenie do pozycji lasera” na pasku Wyrównanie (`object.align_to_laser`) przesuwa zaznaczenie tak, że środek jego ramki trafia w położenie lasera.
 
 ![Gwiazda wyrównana do pozycji lasera](img/m2/align-to-laser.png)
 
@@ -139,7 +139,7 @@ Wynik: **zgodne**. Głowica w (190, 130) jest na właściwym miejscu podziałki.
 Dodane 2026-11-07 na zgłoszenie zleceniodawcy: w M1 panel Warstwy pozwalał ustawić tylko tryb, prędkość, moc, przejścia, wyjście i widoczność. Pozostałe parametry z §7.2 były dostępne tylko przez polecenie `layer.params` (CLI, MCP).
 
 Procedura:
-- Dwuklik na wierszu warstwy w panelu Warstwy (poza polami edycji) otwiera okno ustawień warstwy (polecenie okna `layer.settings_open {index, tab}`). Zamyka je „Zamknij” albo Escape (`layer.settings_close`).
+- Przycisk ustawień w wierszu warstwy, dwuklik na wierszu (poza polami edycji) albo pozycja listy „Do wypalenia” w oknie Laser otwiera okno ustawień warstwy (polecenie okna `layer.settings_open {index, tab}`). Zamyka je „Zamknij” albo Escape (`layer.settings_close`).
 - Zakładka **Ogólne**: nazwa, kolor, tryb, wyjście, pokaż, nadmuch (`layer.set`), prędkość, moc maks./min., przejścia (`layer.set`), opóźnienie między przejściami, priorytet, pauza z komunikatem (`layer.params`).
 - Zakładka **Cięcie**: kerf (osobno X/Y), mostki automatyczne, lead-in i lead-out, overcut, moc w narożnikach, perforacja, tryb punktowy, rampa mocy.
 - Zakładka **Grawer/Skanowanie**: skanowanie dwukierunkowe, kąt, cross-hatch, interwał albo LPI, overscan (wyłączony, automatyczny, % prędkości), kerf wypełnienia, grupowanie kształtów, tabela scan offset.

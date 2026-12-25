@@ -2,7 +2,7 @@
 
 Wymagania interfejsu weryfikowane ręcznie (`verify: manual`). Każde ma też test E2E (`web/e2e/*.spec.ts`), który sprawdza zachowanie automatycznie. Ta procedura dokumentuje, jak sprawdzić wymaganie samodzielnie i co widać na ekranie.
 
-**Środowisko zrzutów** (2026-11-02): Windows 11 Home, Microsoft Edge 156 (Playwright 1.48.2, kanał `msedge`), okno 1280×800 px, skala 1 (HiDPI: skala 2), host `burncraft-cli serve` (kompilacja debug), motyw ciemny, język polski, jednostki mm. Okno desktopowe: `burncraft` (Tauri 2, WebView2).
+**Środowisko zrzutów** (2026-12-25, po przebudowie interfejsu; okno Tauri 2026-11-02): Windows 11 Home, Microsoft Edge 156 (Playwright 1.48.2, kanał `msedge`), okno 1280×800 px, skala 1 (HiDPI: skala 2), host `burncraft-cli serve` (kompilacja debug), motyw ciemny, język polski, jednostki mm. Okno desktopowe: `burncraft` (Tauri 2, WebView2).
 
 **Odtworzenie zrzutów** (z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`):
 
@@ -20,7 +20,7 @@ Procedura: uruchom `burncraft --open sample.bcraft` (Windows). Okno Tauri 2 ład
 
 ![Okno BurnCraft (Tauri 2) z przykładowym projektem](img/m1/tauri-window.png)
 
-Wynik: **zgodne**. Natywne okno Windows (WebView2) pokazuje ten sam interfejs co przeglądarka. Projekt z pliku `.bcraft` został otwarty, a pasek stanu pokazuje „połączono”.
+Wynik: **zgodne**. Natywne okno Windows (WebView2) pokazuje ten sam interfejs co przeglądarka. Projekt z pliku `.bcraft` został otwarty, a pasek stanu pokazuje „połączono” (zrzut sprzed przebudowy interfejsu z 2026-12-25; od tej pory pasek stanu zgłasza tylko brak połączenia z programem).
 
 ## REQ-03-001, REQ-03-002, REQ-03-003, REQ-03-017 — siatka, linijki, obszar maszyny, ciemne tło
 
@@ -170,7 +170,7 @@ Wynik: **zgodne**. Panel pokazuje położenie, rozmiar, obrót, nazwę, notatkę
 
 ## REQ-03-048 — okno Historia cofania z podglądem stanów i skokiem
 
-Procedura: najedź na krok „shape.ellipse” w panelu Historia; kliknij krok, aby do niego wrócić.
+Procedura: najedź na krok „Elipsa” w panelu Historia; kliknij krok, aby do niego wrócić.
 
 ![Podgląd stanu po najechaniu na krok historii](img/m1/history-preview.png)
 

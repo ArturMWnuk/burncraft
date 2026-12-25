@@ -3,10 +3,12 @@
 
 import "./style.css";
 import { toolCursor } from "./cursors";
-import { DialogHost, keyCombo, openSettings, openShortcuts } from "./dialogs";
+import { confirmDialog, DialogHost, keyCombo, openSettings, openShortcuts } from "./dialogs";
 import { h } from "./dom";
+import { fileDialog, FileType, rememberFile } from "./filedialog";
 import { inRect, pick } from "./hit";
 import { setLang, t } from "./i18n";
+import { icon } from "./icons";
 import { fmtLen, getUnit, setUnit } from "./units";
 import { Machine, MachineHost, START_COLOR, STOP_COLOR } from "./machine";
 import { NodeHost, NodeTool } from "./nodeedit";
@@ -40,22 +42,17 @@ type Drag =
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Pasek tworzenia: id narzędzia i ikona; opis z tłumaczeń (`tool-<id>`). */
-const TOOLS: { id: string; label: string }[] = [
-  { id: "select", label: "↖" },
-  { id: "line", label: "✎" },
-  { id: "node", label: "⌖" },
-  { id: "lasso", label: "➰" },
-  { id: "trim", label: "✂" },
-  { id: "eraser", label: "⌫" },
-  { id: "rotate2", label: "⟳" },
-  { id: "scale2", label: "⤢" },
-  { id: "warp", label: "⌗" },
-  { id: "rect", label: "▭" },
-  { id: "ellipse", label: "◯" },
-  { id: "polygon", label: "⬠" },
-  { id: "star", label: "☆" },
-];
+/** Pasek tworzenia: id narzędzia (ikona o tej samej nazwie; opis z tłumaczeń `tool-<id>`). */
+const TOOLS = ["select", "line", "node", "lasso", "trim", "eraser", "rotate2", "scale2", "warp", "rect", "ellipse", "polygon", "star"];
+
+/** Zakładki panelu bocznego i ich ikony. */
+const PANEL_TABS = { project: "project", machine: "machine", document: "history" } as const;
+type PanelTab = keyof typeof PANEL_TABS;
+const TAB_KEY = "bc.panelTab";
+
+/** Typy plików okna plików; polecenie rejestru wykonuje zapis albo odczyt. */
+const PROJECT_EXT = ["bcraft", "bcraft-template", "lbrn2", "lbrn"];
+const IMPORT_EXT = ["svg", "dxf", "plt", "hpgl", "hpg", "lbrn2", "lbrn", "gcode", "gc", "nc", "ngc"];
 
 const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers", "edges", "align"];
 
@@ -79,7 +76,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   transform: TransformState = { anchor: "bl", lockAspect: true };
   private panels = new Panels($("panels"), this, this.transform);
   /** Okna maszyny: Laser, Przesuń, Konsola, Makra (M2.5). */
-  machine = new Machine($("panels"), this);
+  machine = new Machine($("panels"), $("jobbar"), this);
   /** Okno Podgląd (REQ-03-046). */
   preview = new Preview(this);
   layerSettings = new LayerSettings(this);
@@ -177,6 +174,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.bindCanvas();
     this.bindRulers();
     this.bindKeys();
+    this.showPanel(this.savedPanel());
     new ResizeObserver(() => this.resize()).observe($("workspace"));
     this.resize();
     try {
@@ -192,6 +190,107 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     await this.loadPrefs();
     await this.refresh();
     await this.machine.reload();
+  }
+
+  // ---------- panel boczny: zakładki ----------
+
+  private savedPanel(): PanelTab {
+    try {
+      const v = localStorage.getItem(TAB_KEY) ?? "";
+      if (v in PANEL_TABS) return v as PanelTab;
+    } catch {
+      // bez pamięci przeglądarki
+    }
+    return "project";
+  }
+
+  /** Polecenie okna `panel.show`: Projekt, Maszyna albo Dokument. */
+  private showPanel(tab: PanelTab) {
+    $("panels").dataset.tab = tab;
+    $("panels").scrollTop = 0;
+    try {
+      localStorage.setItem(TAB_KEY, tab);
+    } catch {
+      // tylko wygoda
+    }
+    $("side-tabs").replaceChildren(...(Object.keys(PANEL_TABS) as PanelTab[]).map((k) =>
+      h("button", { role: "tab", "aria-selected": String(k === tab), "data-testid": `side-tab-${k}`, "data-command": "panel.show", title: t(`side-${k}.title`),
+        onclick: () => this.exec("panel.show", { tab: k }) }, icon(PANEL_TABS[k]), t(`side-${k}`))));
+  }
+
+  // ---------- powiadomienia o błędach ----------
+
+  private noticeTimer = 0;
+
+  /** Błąd: pasek stanu i powiadomienie nad obszarem roboczym (znika samo po 10 s). */
+  private fail(message: string) {
+    this.message = message;
+    this.status();
+    const el = $("notice");
+    const close = () => {
+      clearTimeout(this.noticeTimer);
+      el.hidden = true;
+    };
+    el.replaceChildren(icon("warning"), h("span", {}, message),
+      h("button", { class: "icon", "data-testid": "notice-close", title: t("dialog-close"), "aria-label": t("dialog-close"), onclick: close }, icon("x")));
+    el.hidden = false;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(close, 10_000);
+  }
+
+  // ---------- pliki ----------
+
+  private get currentDoc() {
+    return this.scene?.docs[this.scene.active];
+  }
+
+  /** Nowy dokument w nowej zakładce — niezapisana praca zostaje w poprzedniej. */
+  private async newDocument() {
+    await this.run("doc.new");
+  }
+
+  /** Akcje plikowe z paska i skrótów; ścieżkę wybiera okno plików. */
+  private async fileAction(id: string, as = false) {
+    if (this.modal || !this.scene) return;
+    const doc = this.currentDoc;
+    if (id === "file.save" && !as && doc?.path) {
+      await this.run("file.save");
+      return;
+    }
+    const type = (key: string, ext: string[]): FileType => ({ label: `${t(key)} (${ext.map((x) => `.${x}`).join(", ")})`, ext });
+    const name = (doc?.name || t("file-default-name")).replace(/[\\/:*?"<>|]+/g, "_");
+    const base = { command: id, name };
+    const o = {
+      "file.open": { ...base, name: "", title: t("file-title-open"), action: t("file-do-open"), save: false, types: [type("file-type-project", PROJECT_EXT)] },
+      "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [type("file-type-drawing", IMPORT_EXT)] },
+      "file.save": { ...base, title: t("file-title-save"), action: t("file-do-save"), save: true, types: [type("file-type-project", ["bcraft"])] },
+      "file.export": { ...base, title: t("file-title-export"), action: t("file-do-export"), save: true,
+        types: [type("file-type-svg", ["svg"]), type("file-type-dxf", ["dxf"]), type("file-type-hpgl", ["plt"])] },
+      "gcode.export": { ...base, title: t("file-title-gcode"), action: t("file-do-export"), save: true, types: [type("file-type-gcode", ["gcode", "nc", "gc"])] },
+    }[id];
+    if (!o) return;
+    const path = await fileDialog(this, o);
+    if (!path) return;
+    if (id === "file.open") return this.openFile(path);
+    const r = await this.run(id, { path });
+    if (r !== undefined && id === "file.save") rememberFile(path);
+    await this.refresh();
+  }
+
+  /** Otwiera plik; bieżący dokument z zawartością zostaje w swojej zakładce. */
+  private async openFile(path: string) {
+    const doc = this.currentDoc;
+    const keep = !!doc && (doc.dirty || !!doc.path || (this.scene?.objects.length ?? 0) > 0);
+    if (keep) await this.run("doc.new");
+    const r = await this.run("file.open", { path });
+    if (r !== undefined) {
+      rememberFile(path);
+      this.fitted = false;
+    } else if (keep) {
+      // nieudane otwarcie nie zostawia pustej zakładki
+      await this.rpc.execute("doc.close", { force: true }).catch(() => undefined);
+    }
+    await this.refresh();
   }
 
   /** Położenie głowicy zmieniło się (REQ-03-004). */
@@ -297,6 +396,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.panels.retranslate();
     this.machine.setColors(this.prefs.startColor, this.prefs.stopColor);
     this.machine.retranslate();
+    this.showPanel($("panels").dataset.tab as PanelTab);
     this.files.retranslate();
     this.buildToolbar();
     if (this.scene) {
@@ -335,8 +435,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       this.status();
       return r;
     } catch (e) {
-      this.message = t("msg-cmd-error", { title: this.commands.get(id)?.title ?? id, error: String((e as Error).message ?? e) });
-      this.status();
+      this.fail(t("msg-cmd-error", { title: this.commands.get(id)?.title ?? id, error: String((e as Error).message ?? e) }));
       return undefined;
     }
   }
@@ -433,6 +532,11 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       this.onTransformState();
       return {};
     },
+    "panel.show": (p) => {
+      if (!(p.tab in PANEL_TABS)) throw new Error("tab: project | machine | document");
+      this.showPanel(p.tab);
+      return {};
+    },
     "job.cancel": () => {
       // gui.cancel omija kolejkę hosta zajętą przez anulowane polecenie
       void this.rpc.call("gui.cancel");
@@ -464,8 +568,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       return r;
     } catch (e) {
       const err = e as RpcError;
-      this.message = t("msg-cmd-error", { title: this.commands.get(id)?.title ?? id, error: err.message });
-      this.status();
+      this.fail(t("msg-cmd-error", { title: this.commands.get(id)?.title ?? id, error: err.message }));
       return undefined;
     }
   }
@@ -507,6 +610,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
           this.renderer?.upload(s);
         }
         this.scene = s;
+        this.machine.setScene(s);
+        const hint = $("canvas-hint");
+        hint.hidden = s.objects.length > 0;
+        hint.textContent = t("canvas-hint");
         void this.loadKerf();
         this.preview.refresh();
         this.layerSettings.refresh();
@@ -638,8 +745,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       this.message = "";
       return r;
     } catch (e) {
-      this.message = t("msg-batch-error", { error: (e as RpcError).message });
-      this.status();
+      this.fail(t("msg-batch-error", { error: (e as RpcError).message }));
       return undefined;
     }
   }
@@ -986,9 +1092,19 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       // skróty obowiązujące (domyślne z rejestru albo ustawione w edytorze skrótów)
       for (const [id, sc] of this.shortcuts) {
         const c = this.commands.get(id);
-        if (!sc || !c || (c.params_schema.required?.length ?? 0) > 0) continue;
+        if (!sc || !c) continue;
         if (normalizeShortcut(sc) === combo) {
+          const file = ["file.open", "file.import", "file.save", "file.export", "gcode.export"].includes(id);
+          if (!file && (c.params_schema.required?.length ?? 0) > 0) continue;
           e.preventDefault();
+          if (file) {
+            void this.fileAction(id);
+            return;
+          }
+          if (id === "document.new") {
+            void this.newDocument();
+            return;
+          }
           this.run(id);
           return;
         }
@@ -998,54 +1114,49 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
 
   /** Definicje pasków (REQ-03-020…024, 029, 030); układ i dokowanie — `Toolbars`. */
   private toolbarDefs(): ToolbarDef[] {
-    const cmd = (id: string, labelKey: string, params: unknown = {}, testid?: string) => {
-      const c = this.commands.get(id);
-      const sc = this.shortcuts.get(id);
-      const title = `${c?.title ?? id}${sc ? ` (${sc})` : ""}`;
-      return h("button", { title, "aria-label": title, "data-command": id, "data-testid": testid, onclick: () => this.run(id, params) }, t(labelKey));
-    };
-    // polecenie okna (widok, okna dialogowe) — wykonuje je to okno (REQ-01-029)
-    const win = (id: string, key: string, params: unknown, testid: string) => {
-      const sc = this.shortcuts.get(id);
+    /** Przycisk z ikoną; `label` pokazuje też tekst (najczęstsze akcje plikowe). */
+    const button = (id: string, key: string, ic: string, onclick: () => void, testid: string, label = false, shortcut = id) => {
+      const sc = this.shortcuts.get(shortcut);
       const base = t(`${key}.title`) === `${key}.title` ? t(key) : t(`${key}.title`);
       const title = `${base}${sc ? ` (${sc})` : ""}`;
-      return h("button", { title, "aria-label": title, "data-command": id, "data-testid": testid, onclick: () => this.exec(id, params) }, t(key));
+      return h("button", { title, class: label ? "" : "icon-only", "aria-label": title, "data-command": id, "data-testid": testid, onclick }, icon(ic), label ? t(key) : null);
     };
-    const pathCmd = (id: string, key: string, ask: string) =>
-      h("button", { title: this.commands.get(id)?.title ?? id, "data-command": id, "data-testid": `tb-${id}`, onclick: () => {
-        const path = prompt(t(ask));
-        if (path) this.run(id, { path });
-      } }, t(key));
+    const cmd = (id: string, key: string, ic: string, params: unknown = {}, testid = `tb-${id}`) => button(id, key, ic, () => void this.run(id, params), testid);
+    // polecenie okna (widok, okna dialogowe) — wykonuje je to okno (REQ-01-029)
+    const win = (id: string, key: string, ic: string, params: unknown, testid: string, label = false) => button(id, key, ic, () => this.exec(id, params), testid, label);
+    const file = (id: string, key: string, ic: string, label = false) => button(id, key, ic, () => void this.fileAction(id), `tb-${id}`, label);
     const sep = () => h("span", { class: "sep" });
     const mainBar = (): HTMLElement[] => [
       h("span", { class: "brand" }, "BurnCraft"),
-      cmd("document.new", "tb-new"),
-      pathCmd("file.open", "tb-open", "ask-open"),
-      pathCmd("file.import", "tb-import", "ask-import"),
-      pathCmd("file.save", "tb-save", "ask-save"),
-      pathCmd("gcode.export", "tb-export-gcode", "ask-export-gcode"),
+      button("doc.new", "tb-new", "new", () => void this.newDocument(), "tb-new", false, "document.new"),
+      file("file.open", "tb-open", "open", true),
+      file("file.import", "tb-import", "import", true),
+      file("file.save", "tb-save", "save", true),
+      button("file.save", "tb-save-as", "save_as", () => void this.fileAction("file.save", true), "tb-file.save_as", false, ""),
+      file("file.export", "tb-export", "export"),
+      file("gcode.export", "tb-export-gcode", "gcode"),
       sep(),
-      cmd("edit.undo", "tb-undo"),
-      cmd("edit.redo", "tb-redo"),
-      cmd("object.delete", "tb-delete"),
+      cmd("edit.undo", "tb-undo", "undo"),
+      cmd("edit.redo", "tb-redo", "redo"),
+      cmd("object.delete", "tb-delete", "delete"),
       sep(),
-      win("view.zoom_page", "tb-zoom-page", {}, "zoom-page"),
-      win("view.zoom_selection", "tb-zoom-selection", {}, "zoom-selection"),
-      win("view.actual_size", "tb-zoom-100", {}, "zoom-100"),
-      win("view.zoom", "tb-zoom-in", { factor: 1.25 }, "zoom-in"),
-      win("view.zoom", "tb-zoom-out", { factor: 0.8 }, "zoom-out"),
+      win("view.zoom_page", "tb-zoom-page", "zoom_page", {}, "zoom-page"),
+      win("view.zoom_selection", "tb-zoom-selection", "zoom_selection", {}, "zoom-selection"),
+      win("view.actual_size", "tb-zoom-100", "zoom_100", {}, "zoom-100"),
+      win("view.zoom", "tb-zoom-in", "zoom_in", { factor: 1.25 }, "zoom-in"),
+      win("view.zoom", "tb-zoom-out", "zoom_out", { factor: 0.8 }, "zoom-out"),
       sep(),
-      win("preview.open", "tb-preview", {}, "tb-preview"),
+      win("preview.open", "tb-preview", "preview", {}, "tb-preview", true),
       sep(),
-      win("dialog.open", "tb-settings", { dialog: "settings" }, "open-settings"),
-      win("dialog.open", "tb-shortcuts", { dialog: "shortcuts" }, "open-shortcuts"),
+      win("dialog.open", "tb-settings", "settings", { dialog: "settings" }, "open-settings"),
+      win("dialog.open", "tb-shortcuts", "shortcuts", { dialog: "shortcuts" }, "open-shortcuts"),
     ];
     const createBar = (): HTMLElement[] =>
-      TOOLS.filter((tl) => !(this.beginner && ADVANCED_TOOLS.has(tl.id))).map((tl) =>
+      TOOLS.filter((tl) => !(this.beginner && ADVANCED_TOOLS.has(tl))).map((tl) =>
         h("button", {
-          class: "tool", title: t(`tool-${tl.id}`), "aria-label": t(`tool-${tl.id}`), "data-testid": `tool-${tl.id}`,
-          "aria-pressed": String(this.tool.id === tl.id), "data-command": "tool.select", onclick: () => this.exec("tool.select", { tool: tl.id }),
-        }, tl.label),
+          class: "tool", title: t(`tool-${tl}`), "aria-label": t(`tool-${tl}`), "data-testid": `tool-${tl}`,
+          "aria-pressed": String(this.tool.id === tl), "data-command": "tool.select", onclick: () => this.exec("tool.select", { tool: tl }),
+        }, icon(tl)),
       );
     const modesBar = (): HTMLElement[] => {
       const opt = (label: string, key: keyof ToolOptions, testid: string, parse: (v: number) => number | null) => {
@@ -1088,30 +1199,30 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       return tf ? [tf.anchor, ...tf.fields, tf.lock] : disabledTransformFields("num");
     };
     const modifiersBar = (): HTMLElement[] => [
-      ...(["union", "difference", "intersection", "xor", "cut"] as const).map((op) => cmd("path.boolean", `mod-${op}`, { op }, `mod-${op}`)),
+      ...(["union", "difference", "intersection", "xor", "cut"] as const).map((op) => cmd("path.boolean", `mod-${op}`, op, { op }, `mod-${op}`)),
       sep(),
-      cmd("object.group", "tb-group", {}, "mod-group"),
-      cmd("object.ungroup", "tb-ungroup", {}, "mod-ungroup"),
-      cmd("path.convert", "mod-convert", {}, "mod-convert"),
-      cmd("path.break_apart", "mod-break", {}, "mod-break"),
-      cmd("path.close", "mod-close", {}, "mod-close"),
-      cmd("path.join", "mod-join", {}, "mod-join"),
+      cmd("object.group", "tb-group", "group", {}, "mod-group"),
+      cmd("object.ungroup", "tb-ungroup", "ungroup", {}, "mod-ungroup"),
+      cmd("path.convert", "mod-convert", "convert", {}, "mod-convert"),
+      cmd("path.break_apart", "mod-break", "break", {}, "mod-break"),
+      cmd("path.close", "mod-close", "close", {}, "mod-close"),
+      cmd("path.join", "mod-join", "join", {}, "mod-join"),
     ];
     const alignBar = (): HTMLElement[] => [
       ...(["left", "hcenter", "right", "top", "vcenter", "bottom"] as const).map((mode) =>
-        cmd("object.align", `align-${mode}`, { mode, to: "selection" }, `align-${mode}`)),
+        cmd("object.align", `align-${mode}`, `align_${mode}`, { mode, to: "selection" }, `align-${mode}`)),
       sep(),
-      cmd("object.distribute", "dist-h", { axis: "horizontal", by: "gaps" }, "dist-h"),
-      cmd("object.distribute", "dist-v", { axis: "vertical", by: "gaps" }, "dist-v"),
+      cmd("object.distribute", "dist-h", "dist_h", { axis: "horizontal", by: "gaps" }, "dist-h"),
+      cmd("object.distribute", "dist-v", "dist_v", { axis: "vertical", by: "gaps" }, "dist-v"),
       sep(),
-      cmd("object.align_to_laser", "align-laser", {}, "align-laser"),
+      cmd("object.align_to_laser", "align-laser", "align_laser", {}, "align-laser"),
     ];
     const nodeBar = (): HTMLElement[] => {
       const acts = this.tool.id === "node" ? (this.tools.node as NodeTool).actions() : {};
       return ["delete", "smooth", "corner", "break", "join", "align-y", "align-x"].map((a) => {
         const f = (acts as Record<string, (() => void) | null>)[a] ?? null;
         const id = a.startsWith("align") ? "node.align" : `node.${a}`;
-        return h("button", { title: t(`ctx-${a}`), "aria-label": t(`ctx-${a}`), "data-testid": `nodebar-${a}`, "data-command": id, disabled: !f, onclick: () => f?.() }, t(`nodebar-${a}`));
+        return h("button", { title: t(`ctx-${a}`), "aria-label": t(`ctx-${a}`), "data-testid": `nodebar-${a}`, "data-command": id, class: "icon-only", disabled: !f, onclick: () => f?.() }, icon(`node_${a.replace("-", "_")}`));
       });
     };
     return [
@@ -1150,10 +1261,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
           `${d.name}${d.dirty ? " •" : ""}`),
         h("button", { class: "tab-close", title: t("tab-close"), "aria-label": t("tab-close"), onclick: async () => {
           const r = await this.rpc.execute("doc.close", { index: i }).catch((e: RpcError) => e);
-          if (r instanceof RpcError && r.data?.code === "unsaved_changes" && confirm(t("tab-discard", { name: d.name }))) {
+          if (r instanceof RpcError && r.data?.code === "unsaved_changes" && (await confirmDialog(t("tab-discard", { name: d.name }), t("tab-discard-yes")))) {
             this.run("doc.close", { index: i, force: true });
           }
-        } }, "×"),
+        } }, icon("x")),
       ),
     );
     $("tabs").replaceChildren(...tabs, h("button", { class: "tab-new", title: t("tab-new"), "aria-label": t("tab-new"), onclick: () => this.run("doc.new") }, "+"));
@@ -1161,7 +1272,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
 
   status() {
     const parts = [
-      t(this.connected ? "status-connected" : "status-disconnected"),
+      this.connected ? "" : t("status-disconnected"),
       this.cursor ? `X ${fmtLen(this.cursor[0])}  Y ${fmtLen(this.cursor[1])} ${getUnit()}` : "",
       `${Math.round(this.view.zoomPercent)}%`,
       this.scene ? t("status-selected", { n: this.scene.selection.length }) : "",

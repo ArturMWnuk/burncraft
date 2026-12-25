@@ -61,6 +61,8 @@ test("req_13_045_no_pwm_power_field_disabled_with_message", async ({ page }) => 
   // M2 Nano: brak PWM — pole mocy nieaktywne z komunikatem
   await expect(power).toBeDisabled();
   const note = page.getByTestId("layers-no-pwm");
+  await expect(page.getByTestId("job-layer-0")).toContainText("pokrętło");
+  await showTab(page, "project");
   await expect(note).toBeVisible();
   await expect(note).toContainText("M2 Nano");
   await expect(note).toContainText("pokrętłem");
@@ -73,6 +75,7 @@ test("req_13_045_no_pwm_power_field_disabled_with_message", async ({ page }) => 
   await expect(page.getByTestId("ls-no-pwm")).toBeVisible();
   await bc(page, (b) => b.exec("layer.settings_close"));
   // inne urządzenie (GRBL z PWM): pole mocy znów aktywne
+  await showTab(page, "machine");
   await page.getByTestId("laser-disconnect").click();
   await connect(page, "Symulator");
   await expect(power).toBeEnabled();

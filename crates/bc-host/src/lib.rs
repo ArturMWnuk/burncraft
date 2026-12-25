@@ -5,6 +5,7 @@
 //! (z `Workbench`): GUI wywołuje polecenia rejestru (`gui.*`), agent MCP
 //! podłączony przez `burncraft-cli mcp --connect` — metodę `mcp`.
 
+mod browse;
 mod scene;
 mod web;
 
@@ -542,6 +543,30 @@ fn handle(sh: &Shared, client: u64, msg: Value) -> Option<Value> {
                 have,
                 have_tree,
             )))
+        }
+        // okno plików GUI; folder domyślny = folder bieżącego dokumentu
+        "gui.browse" => {
+            let near = {
+                let core = sh.server.lock().unwrap();
+                let s = core.mcp.workbench().active();
+                s.path
+                    .as_ref()
+                    .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+            };
+            let ext: Vec<String> = params
+                .get("ext")
+                .and_then(Value::as_array)
+                .map(|v| {
+                    v.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_lowercase)
+                        .collect()
+                })
+                .unwrap_or_default();
+            reply(
+                browse::list(params.get("dir").and_then(Value::as_str), &ext, near)
+                    .map_err(|e| rpc_err(rid.clone(), -32000, &e, None)),
+            )
         }
         "gui.status" => {
             let clients = sh.hub.clients.lock().unwrap();

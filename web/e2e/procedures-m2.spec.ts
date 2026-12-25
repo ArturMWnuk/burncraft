@@ -91,15 +91,15 @@ test("screens_m2_laser_window_job_progress_and_time", async ({ page }) => {
   await page.getByTestId("laser-start").click();
   await expect(page.getByTestId("laser-pass")).toHaveText(/przejście 2\/2/, { timeout: 30_000 });
   await page.waitForTimeout(400);
-  await el(page.getByTestId("panel-laser"), "laser-running");
+  await el(page.locator("#side"), "laser-running");
   await page.getByTestId("laser-pause").click();
   await expect(page.getByTestId("laser-state")).toHaveAttribute("data-job", "paused", { timeout: 10_000 });
   await expect(page.getByTestId("laser-state")).toHaveAttribute("data-state", "hold", { timeout: 10_000 });
-  await el(page.getByTestId("panel-laser"), "laser-paused");
+  await el(page.locator("#side"), "laser-paused");
   await page.getByTestId("laser-resume").click();
   await expect(page.getByTestId("laser-state")).toHaveAttribute("data-job", "done", { timeout: 60_000 });
   await page.waitForTimeout(300);
-  await el(page.getByTestId("panel-laser"), "laser-done");
+  await el(page.locator("#side"), "laser-done");
   // ramka w trakcie: głowica na obrysie zadania
   await page.getByTestId("laser-frame").click();
   await page.waitForTimeout(1200);
@@ -114,7 +114,7 @@ test("screens_m2_start_stop_colors", async ({ page }) => {
   await el(page.locator(".dialog").first(), "settings-colors");
   await page.getByTestId("settings-close").click();
   await page.waitForTimeout(200);
-  await el(page.getByTestId("panel-laser"), "laser-custom-colors");
+  await el(page.locator("#side"), "laser-custom-colors");
 });
 
 test("screens_m2_start_point_and_job_position", async ({ page }) => {
@@ -123,7 +123,7 @@ test("screens_m2_start_point_and_job_position", async ({ page }) => {
   await page.getByTestId("laser-start-from").selectOption("user_origin");
   await page.getByTestId("laser-job-origin-center").click();
   await page.waitForTimeout(300);
-  await el(page.getByTestId("panel-laser"), "laser-start-from");
+  await el(page.locator("#side"), "laser-start-from");
   await bc(page, (b) => b.rpc.execute("job.start_settings", { from: "absolute", origin: "bottom_left" }));
 });
 
@@ -145,7 +145,7 @@ test("screens_m2_move_window_jog_and_positions", async ({ page }) => {
   await el(page.getByTestId("panel-move"), "move-window");
   await page.getByTestId("pos-go-0").click();
   await page.waitForTimeout(3000);
-  await el(page.getByTestId("panel-laser"), "move-went-to-position");
+  await el(page.locator("#side"), "move-went-to-position");
 });
 
 test("screens_m2_console_and_macros", async ({ page }) => {

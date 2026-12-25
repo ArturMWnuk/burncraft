@@ -4,7 +4,9 @@
 
 import { h, num, parseNum } from "./dom";
 import { t } from "./i18n";
+import { icon } from "./icons";
 import { Rpc } from "./rpc";
+import { noPwm, Scene } from "./scene";
 
 export interface MachineHost {
   rpc: Rpc;
@@ -82,6 +84,12 @@ function guideSteps(g: UsbGuide & { vid: number; pid: number }, driver: string |
   }
 }
 
+/** Kroki jogu XY do wyboru jednym kliknięciem (mm). */
+const JOG_STEPS = [0.1, 1, 10, 50, 100];
+
+/** Ostatnio połączone urządzenie — domyślny wybór na liście (wygoda, per przeglądarka). */
+const DEVICE_KEY = "bc.device";
+
 export const DEFAULT_JOG: JogSettings = { step_xy: 10, step_z: 1, slow: 5, fast: 50, mode: "fast" };
 
 /** Domyślne kolory przycisków Start i Stop (REQ-03-052). */
@@ -152,7 +160,7 @@ export function highlight(line: string, sent: boolean): Token[] {
 function section(id: string, titleKey: string) {
   const body = h("div", { class: "panel-body" });
   const head = h("button", { class: "panel-head", "aria-expanded": "true", title: t("objects-toggle") }, t(titleKey));
-  const root = h("section", { class: "panel machine", id: `panel-${id}`, "data-testid": `panel-${id}` }, head, body);
+  const root = h("section", { class: "panel machine", id: `panel-${id}`, "data-testid": `panel-${id}`, "data-tab": "machine" }, head, body);
   head.addEventListener("click", () => {
     const closed = root.classList.toggle("collapsed");
     head.setAttribute("aria-expanded", String(!closed));
@@ -193,6 +201,14 @@ export class Machine {
   private consoleLog = h("div", { class: "console-log", "data-testid": "console-log", role: "log" });
   private consoleInput = h("input", { type: "text", class: "console-input", "data-testid": "console-input", "data-command": "device.raw", spellcheck: "false", autocomplete: "off" });
   private live: Record<string, HTMLElement> = {};
+  /** Przyciski zależne od stanu urządzenia (testid → element z ostatniej przebudowy). */
+  private gated = new Map<string, HTMLButtonElement>();
+  private devSelect: HTMLSelectElement | null = null;
+  /** Warstwy, które zostaną wypalone (zakładka Maszyna). */
+  private jobLayers = h("div", { class: "job-layers", "data-testid": "job-layers" });
+  private scene: Scene | null = null;
+  /** Sekcja „Nowe urządzenie” rozwinięta; na początku tylko bez własnego profilu. */
+  private setupOpen: boolean | null = null;
   // pola tekstowe trwałe: przebudowa okna po odświeżeniu listy nie kasuje wpisanego tekstu
   private posName = h("input", { type: "text", "data-testid": "pos-name", "data-command": "machine.position_save" });
   private macroName = h("input", { type: "text", "data-testid": "macro-name", "data-command": "macro.save" });
@@ -205,7 +221,7 @@ export class Machine {
   /** Przewodnik sterownika USB (REQ-13-020, REQ-13-021). */
   usbGuide: (UsbGuide & { vid: number; pid: number; name: string }) | null = null;
 
-  constructor(root: HTMLElement, private host: MachineHost) {
+  constructor(root: HTMLElement, private bar: HTMLElement, private host: MachineHost) {
     root.append(this.laser.root, this.move.root, this.cons.root, this.mac.root);
     for (const el of [this.posName, this.macroName, this.macroLines, this.portInput]) el.addEventListener("keydown", (e) => e.stopPropagation());
     this.consoleInput.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -370,8 +386,17 @@ export class Machine {
     document.documentElement.style.setProperty("--stop-color", stop);
   }
 
-  private btn(testid: string, command: string, label: string, onclick: () => void, cls = "") {
-    return h("button", { class: cls, "data-testid": testid, "data-command": command, title: t(`${label}.title`) === `${label}.title` ? t(label) : t(`${label}.title`), "aria-label": t(label), onclick }, t(label));
+  private btn(testid: string, command: string, label: string, onclick: () => void, cls = "", ic = "") {
+    const b = h("button", { class: cls, "data-testid": testid, "data-command": command, title: t(`${label}.title`) === `${label}.title` ? t(label) : t(`${label}.title`), "aria-label": t(label), onclick }, t(label));
+    if (ic) b.prepend(icon(ic));
+    return this.gate(testid, b);
+  }
+
+  /** Rejestruje przycisk, którego dostępność wynika ze stanu urządzenia (`update`). */
+  private gate(testid: string, b: HTMLButtonElement): HTMLButtonElement {
+    b.dataset.hint = b.title;
+    this.gated.set(testid, b);
+    return b;
   }
 
   private numInput(testid: string, label: string, value: number, apply: (v: number) => void) {
@@ -398,6 +423,8 @@ export class Machine {
     const keep = [this.consoleInput, this.posName, this.macroName, this.macroLines, this.portInput]
       .find((el) => el === document.activeElement);
     const caret = keep ? [keep.selectionStart, keep.selectionEnd] : null;
+    this.gated.clear();
+    this.renderBar();
     this.renderLaser();
     this.renderMove();
     this.renderConsole();
@@ -409,8 +436,53 @@ export class Machine {
     this.update();
   }
 
+  /**
+   * Pasek sterowania pod panelami: stan, postęp i przyciski zadania widoczne na
+   * każdej zakładce — Stop nigdy nie wymaga przewijania (REQ-03-033).
+   */
+  private renderBar() {
+    const live = (key: string, testid: string) => (this.live[key] = h("span", { "data-testid": testid, class: `live ${key}` }));
+    const bar = (this.live.bar = h("progress", { max: "1", value: "0", "aria-label": t("laser-progress") }));
+    this.live.jobRow = h("div", { class: "job-progress", hidden: true }, bar, live("progress", "laser-progress"), live("pass", "laser-pass"), live("time", "laser-time"));
+    const only = () => (this.selectionOnly ? { selection_only: true } : {});
+    this.bar.setAttribute("aria-label", t("panel-laser"));
+    this.bar.replaceChildren(
+      h("div", { class: "machine-state" }, h("span", { class: "dot", "aria-hidden": "true" }), live("state", "laser-state"), live("pos", "laser-pos")),
+      this.live.jobRow,
+      h("div", { class: "job-actions" },
+        this.btn("laser-unlock", "device.unlock", "laser-unlock", () => void this.act("device.unlock"), "unlock", "unlock"),
+        this.btn("laser-frame", "device.frame", "laser-frame", () => void this.host.run("device.frame", only()), "", "frame"),
+        this.btn("laser-start", "job.start", "laser-start", () => void this.startJob(), "start-btn", "start"),
+        this.btn("laser-pause", "job.pause", "laser-pause", () => void this.act("job.pause"), "", "pause"),
+        this.btn("laser-resume", "job.resume", "laser-resume", () => void this.act("job.resume"), "", "start"),
+        this.btn("laser-stop", "job.stop", "laser-stop", () => void this.act("job.stop"), "stop-btn", "stop")),
+    );
+  }
+
+  /** Polecenie zmieniające stan maszyny i natychmiastowe odświeżenie przycisków. */
+  private async act(id: string, params: unknown = {}) {
+    await this.host.run(id, params);
+    await this.poll();
+  }
+
+  /** Domyślny wybór: podłączone, ostatnio używane, pierwsze prawdziwe urządzenie, symulator. */
+  private preferred(): string | undefined {
+    let last: string | null = null;
+    try {
+      last = localStorage.getItem(DEVICE_KEY);
+    } catch {
+      // bez pamięci przeglądarki
+    }
+    const known = (n: string | null | undefined): n is string => !!n && this.profiles.includes(n);
+    if (known(this.picked)) return this.picked;
+    if (this.device) return this.device;
+    if (this.connected.length) return this.connected[0];
+    if (known(last)) return last;
+    return this.profiles.find((p) => !SIMULATORS.has(p)) ?? this.profiles[0];
+  }
+
   private renderLaser() {
-    const current = this.picked && this.profiles.includes(this.picked) ? this.picked : (this.device ?? this.connected[0] ?? this.profiles[0]);
+    const current = this.preferred();
     const dev = h("select", { "data-testid": "laser-device", "data-command": "machine.connect", title: t("laser-device"), "aria-label": t("laser-device"),
       // wybór profilu pokazuje jego ustawienia (płyta K40) przed połączeniem
       onchange: (e: Event) => {
@@ -418,7 +490,7 @@ export class Machine {
         this.render();
       } },
       ...this.profiles.map((p) => h("option", { value: p, selected: p === current }, p)));
-    const live = (key: string, testid: string) => (this.live[key] = h("span", { "data-testid": testid, class: `live ${key}` }));
+    this.devSelect = dev;
     const startFrom = h("select", { "data-testid": "laser-start-from", "data-command": "job.start_settings", title: t("laser-start-from"), "aria-label": t("laser-start-from"),
       onchange: async (e: Event) => {
         await this.host.run("job.start_settings", { from: (e.target as HTMLSelectElement).value });
@@ -435,35 +507,62 @@ export class Machine {
     const sel = h("input", { type: "checkbox", checked: this.selectionOnly, "data-testid": "laser-selection-only", "data-command": "job.start", title: t("laser-selection-only"), "aria-label": t("laser-selection-only"),
       onchange: (e: Event) => (this.selectionOnly = (e.target as HTMLInputElement).checked) });
     this.laser.body.replaceChildren(
-      h("div", { class: "row" }, dev,
+      h("div", { class: "row device-row" }, dev,
         this.btn("laser-connect", "machine.connect", "laser-connect", async () => {
-          await this.host.run("machine.connect", { name: dev.value });
+          const name = dev.value;
+          const ok = await this.host.run("machine.connect", { name });
+          if (ok !== undefined) {
+            try {
+              localStorage.setItem(DEVICE_KEY, name);
+            } catch {
+              // tylko wygoda
+            }
+          }
           await this.afterList();
-        }),
+        }, "primary"),
         this.btn("laser-disconnect", "machine.disconnect", "laser-disconnect", async () => {
-          await this.host.run("machine.disconnect", {});
+          await this.host.run("machine.disconnect", { device: dev.value });
           await this.afterList();
         })),
-      h("div", { class: "machine-state" }, live("state", "laser-state"), live("pos", "laser-pos")),
-      h("div", { class: "row job-progress" }, live("progress", "laser-progress"), live("pass", "laser-pass"), live("time", "laser-time")),
-      h("div", { class: "row big" },
-        this.btn("laser-start", "job.start", "laser-start", () => void this.startJob(), "start-btn"),
-        this.btn("laser-pause", "job.pause", "laser-pause", () => void this.host.run("job.pause", {})),
-        this.btn("laser-resume", "job.resume", "laser-resume", () => void this.host.run("job.resume", {})),
-        this.btn("laser-stop", "job.stop", "laser-stop", () => void this.host.run("job.stop", {}), "stop-btn")),
-      h("div", { class: "row wrap" },
-        this.btn("laser-frame", "device.frame", "laser-frame", () => void this.host.run("device.frame", this.selectionOnly ? { selection_only: true } : {})),
-        this.btn("laser-home", "device.home", "laser-home", () => void this.host.run("device.home", {})),
-        this.btn("laser-set-origin", "device.set_origin", "laser-set-origin", () => void this.host.run("device.set_origin", {})),
-        this.btn("laser-go-origin", "device.go_origin", "laser-go-origin", () => void this.host.run("device.go_origin", {})),
-        this.btn("laser-preview", "preview.open", "laser-preview", () => this.host.exec("preview.open", this.selectionOnly ? { selection_only: true } : {})),
-        this.btn("laser-files", "files.open", "laser-files", () => this.host.exec("files.open"))),
-      h("label", { class: "field wide" }, h("span", {}, t("laser-start-from")), startFrom),
-      h("div", { class: "row" }, h("span", { class: "muted" }, t("laser-job-origin")), origins),
-      h("label", { class: "opt" }, sel, t("laser-selection-only")),
       ...this.k40Rows(dev.value),
-      ...this.setupRows(),
+      h("h4", {}, t("laser-job")),
+      this.jobLayers,
+      h("label", { class: "opt" }, sel, t("laser-selection-only")),
+      h("div", { class: "row" },
+        this.btn("laser-preview", "preview.open", "laser-preview", () => this.host.exec("preview.open", this.selectionOnly ? { selection_only: true } : {}), "", "preview"),
+        this.btn("laser-files", "files.open", "laser-files", () => this.host.exec("files.open"), "", "files")),
+      h("h4", {}, t("laser-position")),
+      h("div", { class: "row start-row" },
+        h("label", { class: "field col" }, h("span", {}, t("laser-start-from")), startFrom),
+        h("div", { class: "field col" }, h("span", {}, t("laser-job-origin")), origins)),
+      h("div", { class: "row wrap" },
+        this.btn("laser-home", "device.home", "laser-home", () => void this.act("device.home"), "", "home"),
+        this.btn("laser-set-origin", "device.set_origin", "laser-set-origin", () => void this.act("device.set_origin"), "", "origin"),
+        this.btn("laser-go-origin", "device.go_origin", "laser-go-origin", () => void this.act("device.go_origin"), "", "go_origin")),
+      this.setupBox(),
     );
+    this.renderJobLayers();
+  }
+
+  /** Scena dokumentu: lista warstw do wypalenia (wywołuje okno po odświeżeniu). */
+  setScene(s: Scene) {
+    this.scene = s;
+    this.renderJobLayers();
+  }
+
+  /** Warstwy z włączonym wyjściem: tryb, prędkość, moc, przejścia; klik otwiera ustawienia (REQ-03-032). */
+  private renderJobLayers() {
+    const s = this.scene;
+    if (!s) return;
+    const used = new Set<number>();
+    for (const o of s.objects) if (o.visible && !o.helper) for (const l of [o.layer, ...o.polyline_layers]) used.add(l);
+    const dial = noPwm(s);
+    const rows = s.layers.filter((l) => used.has(l.index) && l.output && l.role === "cut").map((l) =>
+      h("button", { class: "job-layer", "data-testid": `job-layer-${l.index}`, "data-command": "layer.settings_open", title: t("layers-settings", { name: l.name }), "aria-label": t("layers-settings", { name: l.name }),
+        onclick: () => this.host.exec("layer.settings_open", { index: l.index }) },
+        h("span", { class: "swatch small", style: `background:${l.color}` }), h("b", {}, l.name), h("span", { class: "muted" }, t(`mode-${l.mode}`)),
+        h("span", {}, `${num(l.speed)} mm/s`), h("span", {}, dial ? t("laser-power-dial") : `${num(l.power_max)}%`), h("span", {}, `×${l.passes}`), icon("tune")));
+    this.jobLayers.replaceChildren(...(rows.length ? rows : [h("p", { class: "empty" }, t("laser-job-empty"))]));
   }
 
   /** Płyta K40 wybranego profilu: wariant, ID płyty, korekcja skali (REQ-13-046, 047). */
@@ -499,6 +598,14 @@ export class Machine {
     ];
   }
 
+  /** „Nowe urządzenie” zwinięte, gdy użytkownik ma już własny profil. */
+  private setupBox(): HTMLElement {
+    if (this.setupOpen === null && this.profiles.length) this.setupOpen = this.profiles.every((p) => SIMULATORS.has(p));
+    const box = h("details", { class: "setup", "data-testid": "laser-setup", open: this.setupOpen ?? false }, h("summary", {}, t("laser-setup")), ...this.setupRows());
+    box.addEventListener("toggle", () => (this.setupOpen = box.open));
+    return box;
+  }
+
   /** Nowe urządzenie: kreator „Znajdź mój laser” i profil portu szeregowego. */
   private setupRows(): HTMLElement[] {
     const serial = (port: string, baud: number) => ({ name: `Laser ${port}`, driver: "grbl", transport: { kind: "serial", port, baud } });
@@ -515,8 +622,7 @@ export class Machine {
         h("button", { "data-testid": `laser-found-${i}`, "data-command": "machine.profile_save", title: t("laser-found-add"), "aria-label": t("laser-found-add"),
           onclick: () => void add(f.profile ?? serial(f.port.port, f.baud ?? 115200)) }, t("laser-found-add"))));
     return [
-      h("h4", {}, t("laser-setup")),
-      h("div", { class: "row" },
+      h("div", { class: "row wrap" },
         this.btn("laser-find", "machine.find", "laser-find", async () => {
           const r = (await this.host.run("machine.find", {})) as { found: Machine["found"]; usb?: UsbFound[] } | undefined;
           this.found = r?.found ?? [];
@@ -602,9 +708,9 @@ export class Machine {
   }
 
   private renderMove() {
-    const jb = (testid: string, axis: "x" | "y" | "z", sign: number, label: string) =>
-      h("button", { class: "jog", "data-testid": testid, "data-command": "device.jog", title: t(`jog-${axis}`, { dir: label }), "aria-label": t(`jog-${axis}`, { dir: label }),
-        onclick: () => void this.jogAxis(axis, sign) }, `${axis.toUpperCase()}${label}`);
+    const jb = (testid: string, axis: "x" | "y" | "z", sign: number, label: string, ic: string) =>
+      this.gate(testid, h("button", { class: "jog", "data-testid": testid, "data-command": "device.jog", title: t(`jog-${axis}`, { dir: label }), "aria-label": t(`jog-${axis}`, { dir: label }),
+        onclick: () => void this.jogAxis(axis, sign) }, icon(ic), `${axis.toUpperCase()}${label}`));
     const mode = (m: "slow" | "fast") =>
       h("button", { "data-testid": `jog-mode-${m}`, "data-command": "jog.settings", "aria-pressed": String(this.jog.mode === m), title: t(`jog-mode-${m}`), "aria-label": t(`jog-mode-${m}`),
         onclick: () => this.host.exec("jog.settings", { mode: m }) }, t(`jog-mode-${m}`));
@@ -614,18 +720,21 @@ export class Machine {
     name.setAttribute("aria-label", t("pos-name"));
     const list = this.positions.map((p, i) =>
       h("div", { class: "row" },
-        h("button", { class: "pos", "data-testid": `pos-go-${i}`, "data-command": "device.position_go", title: t("pos-go"), "aria-label": `${t("pos-go")}: ${p.name}`,
-          onclick: () => void this.host.run("device.position_go", { name: p.name }) }, `${p.name} (${num(p.x)}, ${num(p.y)})`),
+        this.gate(`pos-go-${i}`, h("button", { class: "pos", "data-testid": `pos-go-${i}`, "data-command": "device.position_go", title: t("pos-go"), "aria-label": `${t("pos-go")}: ${p.name}`,
+          onclick: () => void this.host.run("device.position_go", { name: p.name }) }, `${p.name} (${num(p.x)}, ${num(p.y)})`)),
         h("button", { class: "icon", "data-testid": `pos-del-${i}`, "data-command": "machine.position_delete", title: t("pos-delete"), "aria-label": t("pos-delete"),
           onclick: async () => {
             await this.host.run("machine.position_delete", { name: p.name });
             await this.afterList();
-          } }, "✕")));
+          } }, icon("x"))));
     this.move.body.replaceChildren(
       h("div", { class: "jog-grid" },
-        h("span", {}), jb("jog-y-plus", "y", 1, "+"), h("span", {}), jb("jog-z-plus", "z", 1, "+"),
-        jb("jog-x-minus", "x", -1, "−"), h("span", { class: "muted" }, "XY"), jb("jog-x-plus", "x", 1, "+"), h("span", { class: "muted" }, "Z"),
-        h("span", {}), jb("jog-y-minus", "y", -1, "−"), h("span", {}), jb("jog-z-minus", "z", -1, "−")),
+        h("span", {}), jb("jog-y-plus", "y", 1, "+", "up"), h("span", {}), jb("jog-z-plus", "z", 1, "+", "up"),
+        jb("jog-x-minus", "x", -1, "−", "left"), h("span", { class: "muted" }, `${num(this.jog.step_xy)} mm`), jb("jog-x-plus", "x", 1, "+", "right"), h("span", { class: "muted" }, `${num(this.jog.step_z)} mm`),
+        h("span", {}), jb("jog-y-minus", "y", -1, "−", "down"), h("span", {}), jb("jog-z-minus", "z", -1, "−", "down")),
+      h("div", { class: "seg steps", role: "group", "aria-label": t("jog-step-xy") },
+        ...JOG_STEPS.map((v) => h("button", { "data-testid": `jog-step-${v}`, "data-command": "jog.settings", "aria-pressed": String(this.jog.step_xy === v), title: `${t("jog-step-xy")}: ${num(v)}`,
+          onclick: () => this.host.exec("jog.settings", { step_xy: v }) }, num(v)))),
       h("div", { class: "row wrap" },
         this.numInput("jog-step-xy", "jog-step-xy", this.jog.step_xy, (v) => this.host.exec("jog.settings", { step_xy: v })),
         this.numInput("jog-step-z", "jog-step-z", this.jog.step_z, (v) => this.host.exec("jog.settings", { step_z: v }))),
@@ -667,16 +776,16 @@ export class Machine {
     lines.setAttribute("aria-label", t("macro-lines"));
     const list = this.macros.map((m, i) =>
       h("div", { class: "row" },
-        h("button", { class: "macro", "data-testid": `macro-run-${i}`, "data-command": "macro.run", title: t("macro-run"), "aria-label": `${t("macro-run")}: ${m.name}`,
+        this.gate(`macro-run-${i}`, h("button", { class: "macro", "data-testid": `macro-run-${i}`, "data-command": "macro.run", title: t("macro-run"), "aria-label": `${t("macro-run")}: ${m.name}`,
           onclick: async () => {
             await this.host.run("macro.run", { name: m.name });
             await this.poll();
-          } }, m.name),
+          } }, icon("start"), m.name)),
         h("button", { class: "icon", "data-testid": `macro-del-${i}`, "data-command": "macro.delete", title: t("macro-delete"), "aria-label": t("macro-delete"),
           onclick: async () => {
             await this.host.run("macro.delete", { name: m.name });
             await this.afterList();
-          } }, "✕")));
+          } }, icon("x"))));
     this.mac.body.replaceChildren(
       ...(list.length ? list : [h("p", { class: "empty" }, t("macro-empty"))]),
       h("h4", {}, t("macro-new")),
@@ -695,6 +804,31 @@ export class Machine {
     );
   }
 
+  /** Dostępność przycisków według stanu urządzenia i zadania; powód w podpowiedzi. */
+  private applyGates(state: string, job: string) {
+    const online = !!this.status;
+    const busy = job === "running" || job === "paused";
+    const alarm = state === "alarm";
+    for (const [id, b] of this.gated) {
+      let why = "";
+      if (MOTION.test(id)) {
+        if (!online) why = "gate-offline";
+        else if (busy) why = "gate-busy";
+        // bazowanie jest właśnie sposobem wyjścia z alarmu
+        else if (alarm && id !== "laser-home") why = "gate-alarm";
+      } else if (ONLINE.test(id) && !online) why = "gate-offline";
+      else if (id === "laser-pause" && job !== "running") why = "gate-idle";
+      b.disabled = !!why;
+      const hint = b.dataset.hint ?? "";
+      b.title = why ? `${hint} — ${t(why)}` : hint;
+      if (id === "laser-pause") b.hidden = job === "paused";
+      else if (id === "laser-resume") b.hidden = job !== "paused";
+      else if (id === "laser-unlock") b.hidden = !alarm;
+      else if (id === "laser-connect") b.hidden = online && this.devSelect?.value === this.device;
+      else if (id === "laser-disconnect") b.hidden = !(online && this.devSelect?.value === this.device);
+    }
+  }
+
   /** Aktualizacja stanu bez przebudowy kontrolek (co 200 ms). */
   private update() {
     const st = this.status;
@@ -703,13 +837,18 @@ export class Machine {
     if (!l.state) return;
     const state = st?.state.state ?? "disconnected";
     l.state.dataset.state = state;
+    this.bar.dataset.state = state;
     l.state.dataset.job = job?.status ?? "none";
     const js = job?.status ?? "none";
     l.state.textContent = st
       ? `${st.device}: ${t(`state-${state}`)}${st.state.alarm ? ` — ${st.state.alarm[1]}` : ""}${js !== "none" ? ` · ${t(`job-${js}`)}` : ""}`
-      : t("state-disconnected");
+      : t("laser-offline");
+    l.state.title = l.state.textContent ?? "";
     l.pos.textContent = st ? `X ${num(st.state.wpos[0])}  Y ${num(st.state.wpos[1])}  Z ${num(st.state.wpos[2] ?? 0)}` : "";
     const active = job && job.status !== "none";
+    l.jobRow.hidden = !active;
+    (l.bar as HTMLProgressElement).value = active ? job.percent / 100 : 0;
+    this.applyGates(state, js);
     l.progress.textContent = active ? `${Math.floor(job.percent)}%` : "";
     l.pass.textContent = active && job.pass ? t("laser-pass", { pass: job.pass, passes: job.passes ?? job.pass }) : "";
     // czas widoczny także po zakończeniu zadania (REQ-03-053)
@@ -731,6 +870,11 @@ export class Machine {
     }
   }
 }
+
+/** Ruch głowicy: niedostępny bez połączenia, w trakcie zadania i w alarmie. */
+const MOTION = /^(laser-(start|frame|home|set-origin|go-origin)|jog-[xyz]-|pos-go-)/;
+/** Wymaga tylko połączenia. */
+const ONLINE = /^(pos-save|macro-run-|console-send)/;
 
 /** Wiersze makra: surowe polecenia sterownika albo `@id {json}` — polecenie rejestru. */
 export function parseMacro(text: string): unknown[] {

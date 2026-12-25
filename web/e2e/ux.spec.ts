@@ -82,11 +82,8 @@ test("req_13_081_alarm_offers_unlock_next_to_start", async ({ page }) => {
   await expect(page.getByTestId("laser-unlock")).toBeHidden();
   await page.getByTestId("laser-connect").click();
   await expect(page.getByTestId("laser-state")).toHaveAttribute("data-state", "idle", { timeout: 15_000 });
-  // stop w trakcie długiego ruchu: GRBL zgłasza alarm „reset w trakcie ruchu”
-  await bc(page, async (b) => {
-    await b.rpc.execute("device.jog", { axis: "x", distance: 300, speed: 20 });
-    await b.rpc.execute("job.stop", {});
-  });
+  // nieudane sondowanie: GRBL zgłasza ALARM:5
+  await bc(page, (b) => b.rpc.execute("device.raw", { line: "G38.2 Z-5 F600" }).catch(() => undefined));
   await expect(page.getByTestId("laser-state")).toHaveAttribute("data-state", "alarm", { timeout: 10_000 });
   await expect(page.getByTestId("laser-start")).toBeDisabled();
   await expect(page.getByTestId("laser-unlock")).toHaveAttribute("data-command", "device.unlock");
@@ -111,20 +108,29 @@ test("req_01_029_panel_tabs_switch_and_are_remembered", async ({ page }) => {
   await visible(["laser"], ["layers"]);
   await page.getByTestId("side-tab-document").click();
   await visible(["history", "notes"], ["laser", "layers"]);
+  // kroki historii mają nazwy poleceń, nie ich identyfikatory
+  await rect(page);
+  await expect(page.getByTestId("history-0")).not.toContainText("shape.rect");
 });
 
 test("req_03_032_layer_speed_and_power_lead_to_settings_from_both_tabs", async ({ page }) => {
   await rect(page);
   await page.getByTestId("layer-0-settings").click();
-  await expect(page.getByTestId("layer-settings-dialog")).toBeVisible();
+  await expect(page.getByTestId("layer-dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("layer-dialog")).toBeHidden();
+  // podgląd otwarty przyciskiem też zamyka się klawiszem Esc
+  await page.getByTestId("tb-preview").click();
+  await expect(page.getByTestId("preview-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("preview-dialog")).toBeHidden();
   // zakładka Maszyna: co zostanie wypalone, z prędkością i mocą
   await showTab(page, "machine");
   const row = page.getByTestId("job-layer-0");
   await expect(row).toContainText("40 mm/s");
   await expect(row).toContainText("20%");
   await row.click();
-  await expect(page.getByTestId("layer-settings-dialog")).toBeVisible();
+  await expect(page.getByTestId("layer-dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await bc(page, (b) => b.rpc.execute("layer.set", { index: 0, output: false }));
   await expect(page.getByTestId("job-layer-0")).toBeHidden();
@@ -190,6 +196,30 @@ test("file_dialog_reports_errors_and_asks_before_overwriting", async ({ page }) 
   await expect(page.getByTestId("file-dialog")).toBeHidden();
   // skróty aplikacji wracają po zamknięciu okna
   expect(await bc(page, (b) => b.modal)).toBe(false);
+});
+
+for (const enterFirst of [true, false]) test(`file_dialog_ignores_late_answer_${enterFirst ? "after" : "before"}_enter`, async ({ page }) => {
+  // pierwsze wczytanie folderu trwa długo; użytkownik zdążył już wpisać inny
+  await bc(page, (b) => {
+    const call = b.rpc.call.bind(b.rpc);
+    let first = true;
+    b.rpc.call = async (m: string, p: unknown) => {
+      const slow = m === "gui.browse" && first;
+      if (slow) first = false;
+      const r = await call(m, p);
+      if (slow) await new Promise((ok) => setTimeout(ok, 1500));
+      return r;
+    };
+  });
+  await page.getByTestId("tb-file.open").click();
+  await page.getByTestId("file-dir").fill("test-results/nie-ma-takiego-folderu");
+  if (!enterFirst) await page.waitForTimeout(2000);
+  await page.getByTestId("file-dir").press("Enter");
+  await expect(page.getByTestId("file-error")).not.toBeEmpty();
+  if (enterFirst) await page.waitForTimeout(2000);
+  await expect(page.getByTestId("file-error")).not.toBeEmpty();
+  await expect(page.getByTestId("file-dir")).toHaveValue("test-results/nie-ma-takiego-folderu");
+  await page.keyboard.press("Escape");
 });
 
 test("new_and_open_never_discard_unsaved_work", async ({ page }) => {

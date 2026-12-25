@@ -124,7 +124,7 @@ test("req_03_059_061_english_translation", async ({ page }) => {
   await page.getByTestId("pref-lang").selectOption("en");
   await expect(page.getByTestId("panel-layers").locator(".panel-head")).toHaveText("Layers");
   await expect(page.getByTestId("tool-rect")).toHaveAttribute("title", /Rectangle/);
-  await expect(page.locator('[data-command="edit.undo"]')).toContainText("Undo");
+  await expect(page.locator('[data-command="edit.undo"]')).toHaveAttribute("aria-label", /^Undo/);
   // po przeładowaniu język zostaje (preferencje hosta)
   await page.reload();
   await expect(page.getByTestId("panel-layers").locator(".panel-head")).toHaveText("Layers");

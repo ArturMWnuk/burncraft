@@ -389,7 +389,7 @@ export class LayerSettings {
       this.pages.set(k, page);
       body.append(page);
     }
-    const box = h("div", { class: "dialog layer-settings", role: "dialog", "aria-label": t("ls-dialog") },
+    const box = h("div", { class: "dialog layer-settings", role: "dialog", tabindex: -1, "aria-label": t("ls-dialog") },
       h("div", { class: "row" }, this.title),
       bar,
       body,
@@ -403,5 +403,7 @@ export class LayerSettings {
       if (e.key === "Escape") this.host.exec("layer.settings_close");
     });
     document.body.append(this.root);
+    // fokus w oknie: Esc zamyka także po otwarciu przyciskiem spoza okna
+    box.focus({ preventScroll: true });
   }
 }

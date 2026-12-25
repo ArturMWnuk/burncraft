@@ -22,8 +22,15 @@
         <canvas id="ruler-left" class="ruler" aria-hidden="true"></canvas>
         <div id="corner"></div>
         <canvas id="canvas" tabindex="0" aria-label="Obszar roboczy"></canvas>
+        <p id="canvas-hint" hidden></p>
+        <div id="notice" role="alert" data-testid="notice" hidden></div>
       </main>
-      <aside id="panels"></aside>
+      <aside id="side">
+        <div id="side-tabs" role="tablist"></div>
+        <div id="panels"></div>
+        <!-- sterowanie laserem widoczne na każdej zakładce (REQ-03-033) -->
+        <section id="jobbar"></section>
+      </aside>
       <footer id="status" role="status"></footer>
     </div>
     <script type="module" src="./src/main.ts"></script>

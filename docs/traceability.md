@@ -50,7 +50,7 @@
 | REQ-01-026 | M6 | todo |  |  |
 | REQ-01-027 | M6 | todo |  |  |
 | REQ-01-028 | M6 | todo |  |  |
-| REQ-01-029 | M1 | verified | `crates/bc-commands/src/tests_m1close.rs::req_01_029_window_commands_are_in_registry`<br>`crates/bc-commands/src/tests_m1close.rs::req_01_029_window_command_needs_window`<br>`crates/bc-host/tests/host.rs::req_01_029_window_commands_are_forwarded_to_window`<br>`web/e2e/commands.spec.ts::req_01_029_every_toolbar_control_is_a_registry_command`<br>`web/e2e/commands.spec.ts::req_01_029_view_tool_and_snap_actions_run_registry_commands`<br>`web/e2e/commands.spec.ts::req_01_029_agent_drives_view_and_tools_of_the_window`<br>`web/e2e/machine.spec.ts::req_01_029_machine_windows_controls_are_registry_commands` |  |
+| REQ-01-029 | M1 | verified | `crates/bc-commands/src/tests_m1close.rs::req_01_029_window_commands_are_in_registry`<br>`crates/bc-commands/src/tests_m1close.rs::req_01_029_window_command_needs_window`<br>`crates/bc-host/tests/host.rs::req_01_029_window_commands_are_forwarded_to_window`<br>`web/e2e/commands.spec.ts::req_01_029_every_toolbar_control_is_a_registry_command`<br>`web/e2e/commands.spec.ts::req_01_029_view_tool_and_snap_actions_run_registry_commands`<br>`web/e2e/commands.spec.ts::req_01_029_agent_drives_view_and_tools_of_the_window`<br>`web/e2e/machine.spec.ts::req_01_029_machine_windows_controls_are_registry_commands`<br>`web/e2e/ux.spec.ts::req_01_029_panel_tabs_switch_and_are_remembered` |  |
 | REQ-01-030 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
 | REQ-01-031 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
 | REQ-01-032 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
@@ -208,8 +208,8 @@
 | REQ-03-029 | M1 | verified | `web/e2e/toolbars.spec.ts::req_03_020_021_022_023_024_029_030_toolbars_and_their_actions` | docs/procedures/M1-gui-checks.md |
 | REQ-03-030 | M1 | verified | `web/e2e/toolbars.spec.ts::req_03_020_021_022_023_024_029_030_toolbars_and_their_actions` | docs/procedures/M1-gui-checks.md |
 | REQ-03-031 | M1 | verified | `web/e2e/toolbars.spec.ts::req_03_031_toolbars_dock_hide_and_saved_layouts` | docs/procedures/M1-gui-checks.md |
-| REQ-03-032 | M1 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_032_layer_settings_window_commands`<br>`web/e2e/app.spec.ts::req_03_032_layers_panel_edits_layer_settings`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_window_opens_on_double_click`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_general_and_cut`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_scan_advanced_sublayers`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_quick_edits_are_not_lost`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_translations_en` | docs/procedures/M2-gui-checks.md |
-| REQ-03-033 | M2 | verified | `web/e2e/machine.spec.ts::req_03_033_laser_window_start_pause_resume_stop`<br>`web/e2e/machine.spec.ts::req_03_033_laser_window_frame_start_point_and_job_position` | docs/procedures/M2-gui-checks.md |
+| REQ-03-032 | M1 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_032_layer_settings_window_commands`<br>`web/e2e/app.spec.ts::req_03_032_layers_panel_edits_layer_settings`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_window_opens_on_double_click`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_general_and_cut`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_scan_advanced_sublayers`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_quick_edits_are_not_lost`<br>`web/e2e/layer-settings.spec.ts::req_03_032_layer_settings_translations_en`<br>`web/e2e/ux.spec.ts::req_03_032_layer_speed_and_power_lead_to_settings_from_both_tabs` | docs/procedures/M2-gui-checks.md |
+| REQ-03-033 | M2 | verified | `web/e2e/machine.spec.ts::req_03_033_laser_window_start_pause_resume_stop`<br>`web/e2e/machine.spec.ts::req_03_033_laser_window_frame_start_point_and_job_position`<br>`web/e2e/ux.spec.ts::req_03_033_start_and_stop_stay_visible_on_every_panel_tab`<br>`web/e2e/ux.spec.ts::req_03_033_laser_buttons_follow_device_state` | docs/procedures/M2-gui-checks.md |
 | REQ-03-034 | M2 | verified | `web/e2e/machine.spec.ts::req_03_034_037_038_move_window_jog_xy_steps_and_speeds` | docs/procedures/M2-gui-checks.md |
 | REQ-03-035 | M2 | verified | `web/e2e/machine.spec.ts::req_03_035_move_window_jog_z` | docs/procedures/M2-gui-checks.md |
 | REQ-03-036 | M5 | todo |  |  |
@@ -785,7 +785,7 @@
 | REQ-13-078 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_078_feed_and_power_overrides` |  |
 | REQ-13-079 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_005_006_007_079_jog_move_to_and_origin` |  |
 | REQ-13-080 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_004_080_081_home_and_unlock` |  |
-| REQ-13-081 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_004_080_081_home_and_unlock` |  |
+| REQ-13-081 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_004_080_081_home_and_unlock`<br>`web/e2e/ux.spec.ts::req_13_081_alarm_offers_unlock_next_to_start` |  |
 | REQ-13-082 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_013_082_198_settings_backup_diff_validation` |  |
 | REQ-13-083 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_083_error_and_alarm_codes_with_descriptions` |  |
 | REQ-13-084 | M2 | verified | `crates/bc-commands/tests/machine_commands.rs::req_13_198_013_084_settings_commands_with_backup`<br>`crates/bc-drivers/tests/driver_grbl.rs::req_13_084_laser_mode_and_smax_check` |  |

@@ -30,7 +30,7 @@ export function keyCombo(e: KeyboardEvent): string {
 }
 
 function dialog(testid: string, title: string, onClose: () => void): { root: HTMLElement; box: HTMLElement; close: () => void } {
-  const box = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-label": title, "data-testid": testid });
+  const box = h("div", { class: "dialog", role: "dialog", tabindex: -1, "aria-modal": "true", "aria-label": title, "data-testid": testid });
   const root = h("div", { class: "dialog-backdrop" }, box);
   const close = () => {
     root.remove();
@@ -43,9 +43,42 @@ function dialog(testid: string, title: string, onClose: () => void): { root: HTM
   return { root, box, close };
 }
 
+/** Pytanie przed utratą danych (zamiast `confirm()` przeglądarki): fokus na „Anuluj”, Esc też anuluje. */
+export function confirmDialog(text: string, yes: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let answer = false;
+    const back = document.activeElement as HTMLElement | null;
+    const d = dialog("confirm-dialog", text, () => {
+      back?.focus?.();
+      resolve(answer);
+    });
+    d.box.classList.add("confirm");
+    const no = h("button", { "data-testid": "confirm-no", title: t("dialog-cancel"), onclick: d.close }, t("dialog-cancel"));
+    const ok = h("button", { class: "danger", "data-testid": "confirm-yes", title: yes, onclick: () => {
+      answer = true;
+      d.close();
+    } }, yes);
+    d.box.append(
+      h("p", {}, text),
+      h("div", { class: "row end" }, no, ok));
+    d.root.addEventListener("keydown", (e: KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === "Escape") d.close();
+    });
+    no.focus();
+  });
+}
+
 export function openSettings(host: DialogHost) {
   host.modal = true;
-  const d = dialog("settings-dialog", t("settings-title"), () => (host.modal = false));
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") d.close();
+  };
+  window.addEventListener("keydown", onKey, true);
+  const d = dialog("settings-dialog", t("settings-title"), () => {
+    window.removeEventListener("keydown", onKey, true);
+    host.modal = false;
+  });
   const sel = (testid: string, label: string, value: string, opts: [string, string][], key: string) =>
     h("label", { class: "row" }, h("span", {}, label),
       h("select", { "data-testid": testid, "aria-label": label, title: label, onchange: async (e: Event) => {

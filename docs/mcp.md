@@ -144,7 +144,10 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 - `snap.set {key, enabled}`: `grid`, `nodes`, `mids`, `centers`, `edges`, `align`.
 - `layer.set_active {layer}`, `transform.set_anchor {anchor}` (`tl`…`br`), `transform.lock_aspect {locked}`.
 - `dialog.open {dialog: settings | shortcuts}`.
+- `panel.show {tab: project | machine | document}` — zakładka panelu bocznego: Projekt (Warstwy, Obiekty, Właściwości), Maszyna (Laser, Przesuń, Konsola, Makra), Dokument (Historia, Notatki).
 - `job.cancel` — przerywa trwającą długą operację (przycisk Anuluj przy pasku postępu).
+
+Okno plików (Otwórz, Importuj, Zapisz jako, Eksport) czyta foldery metodą kanału okna `gui.browse {dir?, ext?}`. To celowo nie jest polecenie rejestru: agent MCP nie dostaje podglądu dysku użytkownika, a pliki otwiera i zapisuje podaną ścieżką (`file.open`, `file.save`).
 
 **Długie operacje** (REQ-16-006). Polecenie trwające dłużej niż 100 ms wysyła wywołującemu klientowi kanału powiadomienia `gui.progress {command, fraction, done}`, nie częściej niż co 100 ms. Ostatnie powiadomienie ma `done: true` i przychodzi przed odpowiedzią. `gui.cancel` omija kolejkę żądań: przerywa trwające polecenie (także `execute` z MCP przez `--connect`), które kończy się błędem `cancelled`. Polecenia są atomowe, więc dokument zostaje bez zmian.
 

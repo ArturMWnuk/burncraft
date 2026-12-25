@@ -250,6 +250,7 @@ test("req_03_040_console_syntax_highlight_and_history", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#status")).toHaveAttribute("data-connected", "true");
   await expect.poll(() => bc<number>(page, (b) => b.machine.history.length)).toBeGreaterThan(2);
+  await showTab(page, "machine");
   await page.getByTestId("console-input").press("ArrowUp");
   await expect(page.getByTestId("console-input")).toHaveValue("G999");
 });

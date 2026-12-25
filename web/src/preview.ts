@@ -202,7 +202,7 @@ export class Preview {
       onchange: (e: Event) => this.host.exec("preview.set", { speed: Number((e.target as HTMLSelectElement).value) }) },
       ...SPEEDS.map((v) => h("option", { value: String(v), selected: v === this.state.speed }, `×${v}`)));
     this.playBtn.onclick = () => this.host.exec("preview.set", { playing: !this.state.playing });
-    const box = h("div", { class: "dialog preview", role: "dialog", "aria-label": t("preview-title") },
+    const box = h("div", { class: "dialog preview", role: "dialog", tabindex: -1, "aria-label": t("preview-title") },
       h("div", { class: "row" }, h("h2", {}, t("preview-title")), h("span", { class: "muted", "data-testid": "preview-summary" }, this.summary())),
       this.canvas,
       h("div", { class: "row" }, this.playBtn, this.slider, this.timeLabel, speed),
@@ -218,6 +218,8 @@ export class Preview {
       if (e.key === "Escape") this.host.exec("preview.close");
     });
     document.body.append(this.root);
+    // fokus w oknie: Esc zamyka także po otwarciu przyciskiem spoza okna
+    box.focus({ preventScroll: true });
     new ResizeObserver(() => this.draw()).observe(this.canvas);
     this.syncControls();
   }

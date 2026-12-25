@@ -13,6 +13,8 @@ const OUT = "../docs/procedures/img/m3";
 
 test.skip(!process.env.BC_SCREENSHOTS, "zrzuty do procedur: BC_SCREENSHOTS=1");
 test.setTimeout(120_000);
+// wyższe okno: całe okno Laser z sekcjami K40 i USB mieści się nad paskiem sterowania
+test.use({ viewport: { width: 1280, height: 1000 } });
 
 async function lang(page: Page, l: string) {
   await bc(page, `async (b) => { await b.rpc.execute("prefs.set", { key: "ui.lang", value: "${l}" }); await b.loadPrefs(); }`);
@@ -70,11 +72,11 @@ test("screens_m3_k40_no_pwm_power_field", async ({ page }) => {
     await page.getByTestId("laser-device").selectOption("Symulator K40 (Lihuiyu)");
     await page.getByTestId("laser-connect").click();
     await expect(page.getByTestId("laser-state")).toHaveAttribute("data-state", "idle", { timeout: 15_000 });
-    await expect(page.getByTestId("layers-no-pwm")).toBeVisible();
     await expect(page.getByTestId("layer-0-power")).toBeDisabled();
     await page.waitForTimeout(200);
     const sfx = l === "pl" ? "" : "-en";
     await showTab(page, "project");
+    await expect(page.getByTestId("layers-no-pwm")).toBeVisible();
     await page.getByTestId("panel-layers").screenshot({ path: `${OUT}/k40-layers-no-pwm${sfx}.png` });
     await showTab(page, "machine");
     await page.getByTestId("panel-laser").screenshot({ path: `${OUT}/k40-laser-board${sfx}.png` });

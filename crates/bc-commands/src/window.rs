@@ -286,6 +286,26 @@ struct LayerSettingsOpenParams {
     tab: Option<LayerTab>,
 }
 
+/// Zakładka panelu bocznego.
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[allow(dead_code)]
+enum PanelTab {
+    /// Warstwy, Obiekty, Właściwości.
+    Project,
+    /// Laser, Przesuń, Konsola, Makra.
+    Machine,
+    /// Historia, Notatki.
+    Document,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct PanelShowParams {
+    tab: PanelTab,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn add_req<P: JsonSchema, R: JsonSchema>(
     r: &mut Registry,
@@ -482,6 +502,13 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij pliki na sterowniku",
         "Zamyka okno Lista plików na sterowniku.",
         &["REQ-01-029", "REQ-03-042"],
+    );
+    add::<PanelShowParams, Empty>(
+        r,
+        "panel.show",
+        "Pokaż panele",
+        "Przełącza panel boczny: project (Warstwy, Obiekty, Właściwości), machine (Laser, Przesuń, Konsola, Makra), document (Historia, Notatki).",
+        None,
     );
     add::<DialogParams, Empty>(
         r,

@@ -3,6 +3,7 @@
 
 import { h, num, parseNum } from "./dom";
 import { t } from "./i18n";
+import { icon } from "./icons";
 import { DeviceInfo, Layer, Scene, noPwm, selectionBox } from "./scene";
 import { fmtLen, parseLen } from "./units";
 
@@ -11,6 +12,8 @@ export interface Host {
   /** Polecenie z rejestru: okna wykonuje okno, pozostałe host (REQ-01-029). */
   exec(id: string, params?: unknown): unknown;
   scene: Scene | null;
+  /** Polecenia rejestru (nazwy kroków historii). */
+  commands: Map<string, { title: string }>;
   /** Aktywna warstwa dla nowych kształtów. */
   layer: number;
   /** Klik w paletę: przypisz zaznaczenie albo ustaw aktywną warstwę. */
@@ -56,7 +59,8 @@ const ANCHORS: Record<string, [number, number]> = {
 function section(id: string, titleKey: string): { root: HTMLElement; body: HTMLElement; head: HTMLButtonElement } {
   const body = h("div", { class: "panel-body" });
   const head = h("button", { class: "panel-head", "aria-expanded": "true", title: t("objects-toggle") }, t(titleKey));
-  const root = h("section", { class: "panel", id: `panel-${id}`, "data-testid": `panel-${id}` }, head, body);
+  const tab = id === "history" || id === "notes" ? "document" : "project";
+  const root = h("section", { class: "panel", id: `panel-${id}`, "data-testid": `panel-${id}`, "data-tab": tab }, head, body);
   head.addEventListener("click", () => {
     const open = root.classList.toggle("collapsed");
     head.setAttribute("aria-expanded", String(!open));
@@ -253,7 +257,7 @@ export class Panels {
     });
     const order = (to: string, key: string) =>
       h("button", { title: t(key), "aria-label": t(key), "data-testid": `order-${key.slice(6)}`, onclick: () => this.host.run("object.order", { to }) },
-        { front: "⤒", forward: "↑", backward: "↓", back: "⤓" }[to]!);
+        icon(to));
     this.orderBar = h("div", { class: "order-bar" },
       order("front", "order-top"), order("forward", "order-up"), order("backward", "order-down"), order("back", "order-bottom"));
     this.objects.body.append(this.search, this.orderBar, this.treeBox);
@@ -347,7 +351,7 @@ export class Panels {
               await this.flushNotes();
               this.notesFromHost = true;
               await this.host.run("document.remove_note_image", { name: img.name });
-            } }, "✕")));
+            } }, icon("x"))));
     }));
     if (key === this.galleryKey) this.gallery.replaceChildren(...items);
   }
@@ -375,7 +379,7 @@ export class Panels {
     );
     const dev = noPwm(s);
     const rows = s.layers.filter((l) => used.has(l.index)).map((l) => this.layerRow(l, dev));
-    const cols = ["", "layers-col-name", "layers-col-mode", "layers-col-speed", "layers-col-power", "layers-col-passes", "layers-col-output", "layers-col-show"];
+    const cols = ["", "layers-col-name", "layers-col-mode", "layers-col-speed", "layers-col-power", "layers-col-passes", "layers-col-output", "layers-col-show", ""];
     const table = h(
       "table",
       { class: "layers" },
@@ -413,7 +417,7 @@ export class Panels {
         "data-testid": `layer-${l.index}`, "data-command": "layer.settings_open", title: t("layers-row-settings"),
         // dwuklik (poza polami edycji) otwiera okno ustawień warstwy (REQ-03-032)
         ondblclick: (e: MouseEvent) => {
-          if (!(e.target as HTMLElement).closest("input, select")) this.host.exec("layer.settings_open", { index: l.index });
+          if (!(e.target as HTMLElement).closest("input, select, button")) this.host.exec("layer.settings_open", { index: l.index });
         },
       },
       h("td", {}, h("span", { class: "swatch small", style: `background:${l.color}` })),
@@ -428,6 +432,8 @@ export class Panels {
         onchange: (e: Event) => set({ output: (e.target as HTMLInputElement).checked }) })),
       h("td", {}, h("input", { type: "checkbox", checked: l.show, "aria-label": t("layers-show"), title: t("layers-show"), "data-testid": `layer-${l.index}-show`,
         onchange: (e: Event) => set({ show: (e.target as HTMLInputElement).checked }) })),
+      h("td", {}, h("button", { class: "icon", "data-testid": `layer-${l.index}-settings`, "data-command": "layer.settings_open", title: t("layers-settings", { name: l.name }), "aria-label": t("layers-settings", { name: l.name }),
+        onclick: () => this.host.exec("layer.settings_open", { index: l.index }) }, icon("tune"))),
     );
   }
 
@@ -524,12 +530,12 @@ export class Panels {
           : h("span", { class: "twisty" }),
         h("span", { class: "swatch small", style: `background:${color.get(n.layer) ?? "#fff"}` }),
         h("span", { class: "label" }, objLabel(n)),
-        h("button", { class: "icon", title: t(n.visible ? "obj-hide" : "obj-show"), "aria-label": t(n.visible ? "obj-hide" : "obj-show"), "data-testid": `object-${n.id}-visible`,
+        h("button", { class: `icon${n.visible ? "" : " on"}`, title: t(n.visible ? "obj-hide" : "obj-show"), "aria-label": t(n.visible ? "obj-hide" : "obj-show"), "data-testid": `object-${n.id}-visible`,
           onclick: (e: Event) => { e.stopPropagation(); this.host.run("object.set", { ids: [n.id], visible: !n.visible }); } },
-          n.visible ? "👁" : "—"),
-        h("button", { class: "icon", title: t(n.locked ? "obj-unlock" : "obj-lock"), "aria-label": t(n.locked ? "obj-unlock" : "obj-lock"), "data-testid": `object-${n.id}-locked`,
+          icon(n.visible ? "eye" : "eye_off")),
+        h("button", { class: `icon${n.locked ? " on" : ""}`, title: t(n.locked ? "obj-unlock" : "obj-lock"), "aria-label": t(n.locked ? "obj-unlock" : "obj-lock"), "data-testid": `object-${n.id}-locked`,
           onclick: (e: Event) => { e.stopPropagation(); this.host.run("object.set", { ids: [n.id], locked: !n.locked }); } },
-          n.locked ? "🔒" : "🔓"),
+          icon(n.locked ? "lock" : "unlock")),
       );
       this.bindDrop(row, n.id);
       return row;
@@ -647,6 +653,8 @@ export class Panels {
     const steps = async (id: string, n: number) => {
       for (let i = 0; i < n; i++) await this.host.run(id);
     };
+    // krok historii to id polecenia — użytkownik widzi jego nazwę
+    const name = (id: string) => this.host.commands.get(id)?.title ?? id;
     // offset stanu względem bieżącego: −k = po k cofnięciach, +k = po k ponowieniach
     const item = (cls: string, testid: string, offset: number, label: string, onclick: () => void) => {
       const li = h("li", { class: cls, "data-testid": testid, title: t("history-preview-hint"), onclick }, label);
@@ -657,9 +665,9 @@ export class Panels {
     const items = [
       item(undo.length === 0 ? "current" : "", "history-start", -undo.length, t("history-start"), () => steps("edit.undo", undo.length)),
       ...undo.map((label, i) =>
-        item(i === undo.length - 1 ? "current" : "", `history-${i}`, -(undo.length - 1 - i), label, () => steps("edit.undo", undo.length - 1 - i)),
+        item(i === undo.length - 1 ? "current" : "", `history-${i}`, -(undo.length - 1 - i), name(label), () => steps("edit.undo", undo.length - 1 - i)),
       ),
-      ...redo.map((label, j) => item("redo", `history-redo-${j}`, j + 1, label, () => steps("edit.redo", j + 1))),
+      ...redo.map((label, j) => item("redo", `history-redo-${j}`, j + 1, name(label), () => steps("edit.redo", j + 1))),
     ];
     this.history.body.replaceChildren(h("ol", { class: "history" }, ...items));
     this.hidePreview();
