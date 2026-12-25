@@ -3,7 +3,7 @@
 // fikcyjne — K40 (CH341) bez sterownika i galvo BJJCZ gotowe do pracy.
 
 import { expect, test } from "@playwright/test";
-import { bc, resetDocument } from "./helpers";
+import { bc, resetDocument, showTab } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetDocument(page);
@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
     await b.loadPrefs();
     b.commandLog = [];
   });
+  await showTab(page, "machine");
 });
 
 test("req_13_193_find_my_laser_shows_usb_lasers", async ({ page }) => {

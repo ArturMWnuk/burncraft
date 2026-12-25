@@ -10,6 +10,18 @@ export const objects = (page: Page) => bc<number>(page, (b) => b.scene?.objects.
 
 export const obj = (page: Page, i: number) => bc<any>(page, `(b) => b.scene.objects[${i}]`);
 
+/** Zakładka panelu bocznego: project | machine | document. */
+export async function showTab(page: Page, tab: string) {
+  await page.getByTestId(`side-tab-${tab}`).click();
+}
+
+/** Ścieżka w oknie plików (Otwórz, Importuj, Zapisz jako, Eksport) i zatwierdzenie. */
+export async function pickPath(page: Page, path: string) {
+  await page.getByTestId("file-name").fill(path);
+  await page.getByTestId("file-ok").click();
+  await expect(page.getByTestId("file-dialog")).toBeHidden();
+}
+
 /** Punkt świata (mm) → współrzędne strony. */
 export async function screenOf(page: Page, x: number, y: number): Promise<[number, number]> {
   return page.evaluate(

@@ -2,6 +2,7 @@
 // Stan żyje w hoście, więc każdy test zaczyna od czystego dokumentu.
 
 import { expect, Page, test } from "@playwright/test";
+import { showTab } from "./helpers";
 
 type Bc = any;
 
@@ -224,6 +225,7 @@ test("req_03_032_layers_panel_edits_layer_settings", async ({ page }) => {
 });
 
 test("req_03_048_history_panel_jumps_between_states", async ({ page }) => {
+  await showTab(page, "document");
   for (const x of [10, 30, 50]) await bc(page, `(b) => b.rpc.execute("shape.rect", {x: ${x}, y: 10, w: 10, h: 10})` as any);
   await expect(page.getByTestId("history-2")).toBeVisible();
   await page.getByTestId("history-0").click();
@@ -236,6 +238,7 @@ test("req_03_048_history_panel_jumps_between_states", async ({ page }) => {
 });
 
 test("req_03_049_notes_panel_saves_document_notes", async ({ page }) => {
+  await showTab(page, "document");
   await page.getByTestId("notes").fill("Sklejka 3 mm, test mocy przed cięciem");
   await expect.poll(() => bc(page, (b) => b.scene.notes)).toBe("Sklejka 3 mm, test mocy przed cięciem");
 });

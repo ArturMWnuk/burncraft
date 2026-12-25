@@ -5,7 +5,7 @@
 // plików: komunikat zamiast listy.
 
 import { expect, Page, test } from "@playwright/test";
-import { bc, objects, resetDocument } from "./helpers";
+import { bc, objects, resetDocument, showTab } from "./helpers";
 
 declare const Buffer: { from(data: string): any };
 
@@ -54,6 +54,7 @@ test.beforeEach(async ({ page }) => {
     await b.loadPrefs();
     b.commandLog = [];
   });
+  await showTab(page, "machine");
 });
 
 test.afterEach(async ({ page }) => {

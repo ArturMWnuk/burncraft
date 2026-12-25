@@ -4,7 +4,7 @@
 // Urządzenia: fikcyjne USB (BURNCRAFT_FAKE_USB=1 w konfiguracji Playwright).
 
 import { expect, Page, test } from "@playwright/test";
-import { bc, resetDocument } from "./helpers";
+import { bc, resetDocument, showTab } from "./helpers";
 
 declare const process: { env: Record<string, string | undefined> };
 declare const Buffer: { from(data: string): any };
@@ -21,6 +21,7 @@ async function lang(page: Page, l: string) {
 test.beforeEach(async ({ page }) => {
   await resetDocument(page);
   await lang(page, "pl");
+  await showTab(page, "machine");
 });
 
 test.afterEach(async ({ page }) => {
@@ -73,7 +74,9 @@ test("screens_m3_k40_no_pwm_power_field", async ({ page }) => {
     await expect(page.getByTestId("layer-0-power")).toBeDisabled();
     await page.waitForTimeout(200);
     const sfx = l === "pl" ? "" : "-en";
+    await showTab(page, "project");
     await page.getByTestId("panel-layers").screenshot({ path: `${OUT}/k40-layers-no-pwm${sfx}.png` });
+    await showTab(page, "machine");
     await page.getByTestId("panel-laser").screenshot({ path: `${OUT}/k40-laser-board${sfx}.png` });
     await bc(page, (b) => b.exec("layer.settings_open", { index: 0 }));
     await expect(page.getByTestId("ls-no-pwm")).toBeVisible();
@@ -88,7 +91,9 @@ test("screens_m3_k40_no_pwm_power_field", async ({ page }) => {
   await page.getByTestId("laser-connect").click();
   await expect(page.getByTestId("layer-0-power")).toBeEnabled();
   await page.waitForTimeout(200);
+  await showTab(page, "project");
   await page.getByTestId("panel-layers").screenshot({ path: `${OUT}/k40-layers-grbl-pwm.png` });
+  await showTab(page, "machine");
   await k40Cleanup(page);
 });
 

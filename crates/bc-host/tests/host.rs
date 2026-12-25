@@ -727,6 +727,63 @@ fn req_16_006_long_command_can_be_cancelled() {
     h.shutdown();
 }
 
+/// Okno plików GUI (Otwórz, Importuj, Zapisz jako): foldery i pliki z dysku hosta.
+#[test]
+fn gui_browse_lists_folders_and_files() {
+    let dir = std::env::temp_dir().join(format!("bc-host-browse-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("Podfolder")).unwrap();
+    std::fs::write(dir.join("b.bcraft"), "12345").unwrap();
+    std::fs::write(dir.join("a.SVG"), "x").unwrap();
+    std::fs::write(dir.join("notatki.txt"), "x").unwrap();
+    let h = host();
+    let mut c = ws(&h);
+    let shown = dir.display().to_string();
+    let r = ok(
+        &mut c,
+        1,
+        "gui.browse",
+        json!({"dir": shown, "ext": ["bcraft", "svg"]}),
+    );
+    // foldery przed plikami, nazwy bez rozróżniania wielkości liter, inne pliki pominięte
+    let names: Vec<_> = r["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| (e["name"].as_str().unwrap(), e["dir"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(
+        names,
+        [("Podfolder", true), ("a.SVG", false), ("b.bcraft", false)]
+    );
+    assert_eq!(r["entries"][2]["size"], 5);
+    assert_eq!(
+        r["entries"][2]["path"],
+        dir.join("b.bcraft").display().to_string()
+    );
+    assert_eq!(r["parent"], dir.parent().unwrap().display().to_string());
+    // plik zamiast folderu: pokazuje jego folder
+    let f = ok(
+        &mut c,
+        2,
+        "gui.browse",
+        json!({"dir": dir.join("b.bcraft").display().to_string()}),
+    );
+    assert_eq!(f["dir"], r["dir"]);
+    // bez folderu: katalog użytkownika i skróty do miejsc
+    let d = ok(&mut c, 3, "gui.browse", json!({}));
+    assert!(std::path::Path::new(d["dir"].as_str().unwrap()).is_dir());
+    assert!(!d["places"].as_array().unwrap().is_empty());
+    let (e, _) = call(
+        &mut c,
+        4,
+        "gui.browse",
+        json!({"dir": dir.join("brak").display().to_string()}),
+    );
+    assert!(e["error"]["message"].as_str().unwrap().contains("brak"));
+    h.shutdown();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 fn base64_png() -> String {
     // 1×1 px PNG
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==".into()

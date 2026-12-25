@@ -3,7 +3,7 @@
 // gesty dotykowe (REQ-03-019).
 
 import { expect, Page, test } from "@playwright/test";
-import { bc, objects, resetDocument } from "./helpers";
+import { bc, objects, resetDocument, showTab } from "./helpers";
 
 declare const Buffer: { from(data: string, encoding: "base64"): any };
 
@@ -44,6 +44,7 @@ test("req_03_047_shape_parameters_panel_edits_rect_and_polygon", async ({ page }
 });
 
 test("req_03_048_history_hover_shows_state_preview", async ({ page }) => {
+  await showTab(page, "document");
   await bc(page, (b) => b.rpc.execute("shape.rect", { x: 10, y: 10, w: 100, h: 100 }));
   await bc(page, (b) => b.rpc.execute("shape.ellipse", { cx: 250, cy: 250, rx: 60, ry: 60 }));
   await expect(page.getByTestId("history-1")).toBeVisible();
@@ -61,6 +62,7 @@ test("req_03_048_history_hover_shows_state_preview", async ({ page }) => {
 });
 
 test("req_03_049_notes_images_add_show_remove", async ({ page }) => {
+  await showTab(page, "document");
   await page.getByTestId("notes").fill("Sklejka 3 mm");
   await page.getByTestId("notes-image-input").setInputFiles({
     name: "probka.png", mimeType: "image/png", buffer: Buffer.from(PNG_1PX, "base64"),

@@ -3,7 +3,7 @@
 // (w CI pomijane — zrzuty są częścią dokumentacji, nie testem).
 
 import { expect, Locator, Page, test } from "@playwright/test";
-import { bc, resetDocument, screenOf } from "./helpers";
+import { bc, resetDocument, screenOf, showTab } from "./helpers";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -276,6 +276,7 @@ test("screens_panels_layers_properties_history_notes", async ({ page }) => {
   await settle(page);
   await el(page.getByTestId("panel-properties"), "panel-properties");
   // historia: podgląd stanu po najechaniu
+  await showTab(page, "document");
   await page.getByTestId("history-1").hover();
   await expect(page.getByTestId("history-preview")).toBeVisible();
   const ol = await page.getByTestId("panel-history").boundingBox();

@@ -4,7 +4,7 @@
 // rejestru (REQ-01-029).
 
 import { expect, Page, test } from "@playwright/test";
-import { bc, objects, resetDocument } from "./helpers";
+import { bc, objects, resetDocument, showTab } from "./helpers";
 
 test.setTimeout(60_000);
 
@@ -45,6 +45,7 @@ test.beforeEach(async ({ page }) => {
     await b.loadPrefs();
     b.commandLog = [];
   });
+  await showTab(page, "machine");
 });
 
 test.afterEach(async ({ page }) => {

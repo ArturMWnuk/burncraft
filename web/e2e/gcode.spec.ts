@@ -2,7 +2,7 @@
 // gcode.export) i import G-code przez „Importuj…” (REQ-02-089: tor jako ścieżki na kanwie).
 
 import { expect, test } from "@playwright/test";
-import { bc, objects, resetDocument } from "./helpers";
+import { bc, objects, pickPath, resetDocument } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetDocument(page);
@@ -15,8 +15,8 @@ test("req_10_019_toolbar_save_gcode_file", async ({ page }) => {
   await expect(btn).toHaveAttribute("data-command", "gcode.export");
   // ścieżka względem katalogu hosta (web/)
   const path = `test-results/e2e-zapis-${Date.now()}.gcode`;
-  page.once("dialog", (d) => d.accept(path));
   await btn.click();
+  await pickPath(page, path);
   await expect.poll(() => bc(page, (b) => b.commandLog.includes("gcode.export"))).toBe(true);
   // plik istnieje i zawiera tor prostokąta (odczyt przez host)
   const r = await bc<any>(page, `(b) => b.rpc.execute("gcode.import", { path: "${path}", to_document: false })`);
@@ -35,8 +35,8 @@ test("req_02_089_import_gcode_from_toolbar_shows_paths", async ({ page }) => {
   await expect.poll(() => objects(page)).toBe(0);
   const btn = page.getByTestId("tb-file.import");
   await expect(btn).toHaveAttribute("data-command", "file.import");
-  page.once("dialog", (d) => d.accept(path));
   await btn.click();
+  await pickPath(page, path);
   await expect.poll(() => objects(page)).toBe(1);
   const prog = await bc<any>(page, (b) => b.rpc.execute("gcode.program", {}));
   expect(prog.loaded).toBe(true);

@@ -19,6 +19,7 @@ const WINDOW: &[&str] = &[
     "transform.set_anchor",
     "transform.lock_aspect",
     "dialog.open",
+    "panel.show",
 ];
 
 #[test]

@@ -5,7 +5,7 @@
 
 import { expect, Locator, Page, test } from "@playwright/test";
 import { bc, screenOf } from "./helpers";
-import { resetDocument } from "./helpers";
+import { resetDocument, showTab } from "./helpers";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -75,6 +75,7 @@ test.beforeEach(async ({ page }) => {
   await resetDocument(page);
   await clean(page);
   await prefs(page, DEFAULTS);
+  await showTab(page, "machine");
 });
 
 test.afterEach(async ({ page }) => {
@@ -197,6 +198,7 @@ test("screens_m2_layer_settings_window", async ({ page }) => {
     await b.rpc.execute("layer.params", { index: 0, params: { sublayers: [{ name: "Grawer krawędzi", mode: "fill", output: true, speed: 150, power_max: 20 }] } });
     await b.refresh();
   });
+  await showTab(page, "project");
   await page.getByTestId("layer-0").locator("td").nth(1).dblclick();
   await expect(page.getByTestId("layer-dialog")).toBeVisible();
   const box = page.locator(".dialog.layer-settings");
