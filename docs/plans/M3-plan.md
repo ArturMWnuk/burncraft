@@ -32,6 +32,12 @@ Każde nowe sterowanie w GUI to polecenie rejestru (REQ-01-029, `executor`). Ste
 
 ## Stan przyrostów
 
+- **Płytki PCB (dodatek, DEV-008) — część programowa zakończona 2026-12-25; nie sprawdzono na laserze.** REQ-02-082, 083 (przeniesione z M6) i nowe REQ-11-039…042 `verified` testami automatycznymi. ADR 0015. Para commitów red/green:
+  - `bc_io::gerber`, `bc_io::excellon` (własne parsery, rozpoznawanie po treści), `bc_geom::pcb::etch_mask`;
+  - polecenia `pcb.etch_mask`, `pcb.open`/`pcb.close`; `burncraft-cli pcb`; MCP przez rejestr;
+  - okno „Płytka PCB” (`web/src/pcb.ts`, przycisk obok Importuj), pl/en; zrzuty w `docs/procedures/M3-gui-checks.md`;
+  - cele fuzzingu `gerber_import` i `excellon_import` (uruchamiane w CI nocnym i ręcznym, jeszcze bez przebiegu).
+
 - **M3.4 — część programowa zakończona 2026-11-08; test sprzętowy K40 czeka na zleceniodawcę.** REQ-03-042 i REQ-13-014 `verified`. REQ-19-016, REQ-13-030, 040, 049 są `in_progress` do wyników checklisty `docs/procedures/M3-hardware-k40.md`. Odstępstw nie ma. Para commitów red/green:
   - API plików sterownika (`Driver::list_files`/`upload_file`/`run_file`/`delete_file`, z M2 dla karty SD FluidNC): lista posortowana po nazwie, walidacja nazwy pliku (`driver::check_file_name`: niepusta, do 255 znaków, bez znaków sterujących — koniec wiersza nie dopisze drugiego polecenia do `$SD/Run=`); GRBL bez karty, Lihuiyu i Moshi — `Unsupported`;
   - polecenia: `machine.files` z `supported`, `total_bytes` i `reason` (urządzenie bez pamięci plików bez błędu), `device.sd_upload {text}` (plik z dysku bez kompilacji, do 16 MB, pole `source`), osobne parametry `device.sd_run`/`sd_delete`; okno `files.open`/`files.close`;
@@ -60,6 +66,8 @@ Każde nowe sterowanie w GUI to polecenie rejestru (REQ-01-029, `executor`). Ste
 - **ADR 0013** — źródła wiedzy o protokołach (REQ-00-018): wolno korzystać z publicznej dokumentacji, opisów protokołów i z otwartych implementacji czytanych jako źródło wiedzy (np. MeerK40t — MIT, K40 Whisperer — licencja do sprawdzenia przy pierwszym użyciu), bez kopiowania kodu, struktur ani tekstów; każdy fakt o protokole ma w kodzie odnośnik do źródła, a lista źródeł jest w `THIRD_PARTY.md`; szczegóły niepotwierdzone na sprzęcie dostają `// UNVERIFIED:` jak w M2.
 - **ADR 0014** — sterownik Lihuiyu i Moshi (ADR o Ruidzie nie powstaje, DEV-007): ramka EGV, CRC-8, maszyna stanów potwierdzeń, tablice kodowania prędkości per wariant płyty, raster „step mode”, dither zamiast mocy, emulator.
 - Transport USB (`nusb`, kreator sterownika na Windows, reguły udev) — część ADR 0013 albo osobny ADR przy M3.1.
+
+- **ADR 0015** — Gerber, Excellon i negatyw miedzi PCB (dodatek, DEV-008).
 
 ## Nowe zależności
 

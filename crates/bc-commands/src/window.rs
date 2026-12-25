@@ -306,6 +306,15 @@ struct PanelShowParams {
     tab: PanelTab,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct PcbOpenParams {
+    /// Plik Gerber warstwy miedzi wpisany w oknie.
+    #[serde(default)]
+    path: Option<String>,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn add_req<P: JsonSchema, R: JsonSchema>(
     r: &mut Registry,
@@ -502,6 +511,20 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij pliki na sterowniku",
         "Zamyka okno Lista plików na sterowniku.",
         &["REQ-01-029", "REQ-03-042"],
+    );
+    add_req::<PcbOpenParams, Empty>(
+        r,
+        "pcb.open",
+        "Płytka PCB",
+        "Otwiera okno Płytka PCB: negatyw warstwy miedzi z plików Gerber i Excellon do wypalania farby (pcb.etch_mask).",
+        &["REQ-01-029", "REQ-11-042"],
+    );
+    add_req::<NoParams, Empty>(
+        r,
+        "pcb.close",
+        "Zamknij okno PCB",
+        "Zamyka okno Płytka PCB.",
+        &["REQ-01-029", "REQ-11-042"],
     );
     add::<PanelShowParams, Empty>(
         r,

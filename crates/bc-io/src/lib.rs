@@ -218,6 +218,14 @@ fn next_custom_index(doc: &Document) -> Result<u8, IoError> {
         .ok_or_else(|| IoError::Parse("przekroczono limit 256 warstw".into()))
 }
 
+/// Warstwa o nazwie `name` (bez rozróżniania wielkości liter); gdy jej nie ma, powstaje
+/// warstwa użytkownika. Zwraca indeks i informację, czy jest nowa.
+pub fn named_layer(doc: &mut Document, name: &str) -> Result<(u8, bool), IoError> {
+    let mut added = Vec::new();
+    let i = resolve_layer(doc, &LayerKey::Name(name.into()), &mut added)?;
+    Ok((i, !added.is_empty()))
+}
+
 fn resolve_layer(doc: &mut Document, key: &LayerKey, added: &mut Vec<u8>) -> Result<u8, IoError> {
     let idx = match key {
         LayerKey::Index(i) => {
@@ -368,6 +376,11 @@ impl Format {
             "plt" | "hpgl" | "hpg" => Some(Format::Hpgl),
             "lbrn" => Some(Format::Lbrn),
             "lbrn2" => Some(Format::Lbrn2),
+            "gbr" | "ger" | "gbx" | "gtl" | "gbl" | "gts" | "gbs" | "gto" | "gbo" | "gtp"
+            | "gbp" | "gko" | "gml" | "gm1" | "gm2" | "g1" | "g2" | "g3" | "g4" => {
+                Some(Format::Gerber)
+            }
+            "drl" | "xln" | "xnc" | "exc" | "drd" => Some(Format::Excellon),
             _ => None,
         }
     }
@@ -375,13 +388,29 @@ impl Format {
 
 /// Importuje plik dowolnego obsługiwanego formatu.
 pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError> {
-    let fmt = Format::from_path(path).ok_or_else(|| {
+    let unsupported = || {
         IoError::Unsupported(format!(
-            "{} (obsługiwane: svg, dxf, plt/hpgl, lbrn2)",
+            "{} (obsługiwane: svg, dxf, plt/hpgl, lbrn2, gerber, excellon)",
             path.display()
         ))
+    };
+    let known = Format::from_path(path);
+    let data = std::fs::read(path).map_err(|e| match known {
+        Some(_) => IoError::Io(format!("{}: {e}", path.display())),
+        None => unsupported(),
     })?;
-    let data = std::fs::read(path).map_err(|e| IoError::Io(format!("{}: {e}", path.display())))?;
+    // pliki produkcyjne PCB mają różne rozszerzenia (.txt, .cmp, .g2l…), a wiercenia
+    // bywają zapisane jako Gerber — decyduje zawartość
+    let fmt = match known {
+        None | Some(Format::Gerber | Format::Excellon) if gerber::sniff(&data) => {
+            Some(Format::Gerber)
+        }
+        None | Some(Format::Gerber | Format::Excellon) if excellon::sniff(&data) => {
+            Some(Format::Excellon)
+        }
+        f => f,
+    }
+    .ok_or_else(unsupported)?;
     match fmt {
         Format::Svg => svg::import(&data, opt),
         Format::Dxf => dxf_io::import(&data, opt),

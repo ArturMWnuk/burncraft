@@ -147,7 +147,48 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Konwersja: wejście .bcraft/.lbrn2/.svg/.dxf/.plt -> wyjście .bcraft/.svg/.dxf/.plt.
+    /// Negatyw warstwy miedzi z plików Gerber: wypalanie farby na laminacie przed trawieniem.
+    /// Moc i prędkość trzeba dobrać próbą na odpadzie.
+    Pcb {
+        /// Plik Gerber warstwy miedzi.
+        copper: PathBuf,
+        /// Wyjście: .bcraft albo G-code (.gcode, .nc, .gc).
+        output: PathBuf,
+        /// Plik Gerber obrysu płytki (bez niego prostokąt wokół miedzi).
+        #[arg(long)]
+        outline: Option<PathBuf>,
+        /// Plik wierceń (Excellon albo Gerber); można podać kilka razy.
+        #[arg(long)]
+        drill: Vec<PathBuf>,
+        /// Strona: auto, top, bottom (dół jest odbijany).
+        #[arg(long, default_value = "auto")]
+        side: String,
+        /// Szerokość wypalanej linii, mm.
+        #[arg(long)]
+        beam: Option<f64>,
+        /// Dodatkowy zapas farby wokół miedzi, mm.
+        #[arg(long)]
+        clearance: Option<f64>,
+        /// Odstęp linii wypełnienia, mm (domyślnie połowa szerokości wiązki).
+        #[arg(long)]
+        interval: Option<f64>,
+        /// Tylko pas tej szerokości wokół miedzi, mm.
+        #[arg(long)]
+        band: Option<f64>,
+        /// Średnica punktu prowadzącego wiertło, mm (0 = bez punktów).
+        #[arg(long)]
+        drill_mark: Option<f64>,
+        /// Prędkość warstwy, mm/s.
+        #[arg(long)]
+        speed: Option<f64>,
+        /// Moc maksymalna warstwy, %.
+        #[arg(long)]
+        power: Option<f64>,
+        /// Wynik w JSON (jak pcb.etch_mask).
+        #[arg(long)]
+        json: bool,
+    },
+    /// Konwersja: wejście .bcraft/.lbrn2/.svg/.dxf/.plt/Gerber/Excellon -> wyjście .bcraft/.svg/.dxf/.plt.
     Convert {
         input: PathBuf,
         output: PathBuf,
@@ -373,6 +414,45 @@ fn convert(
         r["format"].as_str().unwrap_or("?"),
         r["bytes"]
     ))
+}
+
+/// `pcb`: pcb.etch_mask, ustawienia warstwy i zapis (te same polecenia co GUI i MCP).
+fn pcb_cmd(
+    mut params: serde_json::Value,
+    layer: serde_json::Value,
+    output: &std::path::Path,
+) -> Result<serde_json::Value, String> {
+    let save = if is_ext(output, &["bcraft"]) {
+        "file.save"
+    } else if bc_commands::gcode::is_gcode_path(output) {
+        "gcode.export"
+    } else {
+        return Err(format!(
+            "{}: wyjście musi być plikiem .bcraft, .gcode, .nc albo .gc",
+            output.display()
+        ));
+    };
+    if let Some(o) = params.as_object_mut() {
+        o.retain(|_, v| !v.is_null());
+    }
+    let reg = Registry::builtin();
+    let mut s = Session::default();
+    let mut run =
+        |id: &str, p: serde_json::Value| s.execute(&reg, id, p).map_err(|e| e.to_string());
+    let r = run("pcb.etch_mask", params)?;
+    let mut set = layer;
+    if let Some(o) = set.as_object_mut() {
+        o.retain(|_, v| !v.is_null());
+        if !o.is_empty() {
+            o.insert("index".into(), r["layer"].clone());
+            run("layer.set", set)?;
+        }
+    }
+    run(
+        save,
+        serde_json::json!({ "path": output.to_string_lossy() }),
+    )?;
+    Ok(r)
 }
 
 /// Katalog danych użytkownika (dziennik, autozapis).
@@ -677,6 +757,60 @@ fn main() -> ExitCode {
                 }
             }
             ExitCode::SUCCESS
+        }
+        Cmd::Pcb {
+            copper,
+            output,
+            outline,
+            drill,
+            side,
+            beam,
+            clearance,
+            interval,
+            band,
+            drill_mark,
+            speed,
+            power,
+            json,
+        } => {
+            let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+            let mut params = serde_json::json!({
+                "copper": path(&copper),
+                "outline": outline.as_deref().map(path),
+                "drills": drill.iter().map(|d| path(d)).collect::<Vec<_>>(),
+                "side": side,
+                "beam_width": beam,
+                "copper_margin": clearance,
+                "interval": interval,
+                "drill_mark": drill_mark,
+            });
+            params["band"] = band.into();
+            let layer = serde_json::json!({"speed": speed, "power_max": power});
+            match pcb_cmd(params, layer, &output) {
+                Ok(r) => {
+                    let n = |k: &str| r[k].as_f64().unwrap_or(0.0);
+                    eprintln!(
+                        "{} -> {} (płytka {:.1} × {:.1} mm, farba do wypalenia {:.1} mm², otwory: {})",
+                        copper.display(),
+                        output.display(),
+                        n("width"),
+                        n("height"),
+                        n("burn_area"),
+                        r["holes"]
+                    );
+                    for w in r["warnings"].as_array().into_iter().flatten() {
+                        eprintln!("  ostrzeżenie: {}", w["message"].as_str().unwrap_or(""));
+                    }
+                    if json {
+                        println!("{r}");
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("burncraft-cli: {e}");
+                    ExitCode::from(2)
+                }
+            }
         }
         Cmd::Convert {
             input,

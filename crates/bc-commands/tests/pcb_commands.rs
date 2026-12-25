@@ -193,7 +193,7 @@ fn req_11_039_gcode_burns_paint_only_outside_copper() {
     // naroża wklęsłe zostają zaokrąglone promieniem wiązki
     assert!(missed.len() < 60, "{}: {:?}", missed.len(), &missed[..5]);
     // podgląd zadania widzi to samo zadanie
-    let p = run(&r, &mut s, "plan.stats", json!({}));
+    let p = run(&r, &mut s, "plan.preview", json!({}));
     assert!(p.to_string().len() > 10);
 }
 

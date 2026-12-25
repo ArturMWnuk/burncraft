@@ -149,8 +149,8 @@ requirements:
   - {id: "REQ-02-079", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Import EPS/PS przez Ghostscript (gdy dostepny)", postulat: 90}
   - {id: "REQ-02-080", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Import HPGL/PLT"}
   - {id: "REQ-02-081", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport HPGL/PLT"}
-  - {id: "REQ-02-082", sec: "2.4", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Import Gerber RS-274X", postulat: 36, conflict: true}
-  - {id: "REQ-02-083", sec: "2.4", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Import Excellon", conflict: true}
+  - {id: "REQ-02-082", sec: "2.4", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Import Gerber RS-274X", postulat: 36, conflict: true, note: "M3 (DEV-008): wlasny parser RS-274X/X2, obraz skladany z polaryzacja, rozpoznawanie po tresci; import w GUI, CLI i MCP"}
+  - {id: "REQ-02-083", sec: "2.4", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Import Excellon", conflict: true, note: "M3 (DEV-008): otwory, szczeliny G85, proste frezowanie; import w GUI, CLI i MCP"}
   - {id: "REQ-02-084", sec: "2.4", pri: "SHOULD", ms: "M7", verify: "auto", status: "todo", text: "Import DWG przez ODA/LibreDWG", postulat: 70}
   - {id: "REQ-02-085", sec: "2.4", pri: "SHOULD", ms: "M7", verify: "auto", status: "todo", text: "Import CDR przez libcdr", postulat: 62}
   - {id: "REQ-02-086", sec: "2.4", pri: "SHOULD", ms: "M7", verify: "auto", status: "todo", text: "Import RLD (RDWorks)", postulat: 44}
@@ -681,10 +681,10 @@ requirements:
   - {id: "REQ-11-036", sec: "11", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Wyjscie HPGL dla ploterow winylowych", postulat: 38}
   - {id: "REQ-11-037", sec: "11", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Tryb plazmy", postulat: 18}
   - {id: "REQ-11-038", sec: "11", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Tryb lekkiego frezu"}
-  - {id: "REQ-11-039", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Negatyw warstwy miedzi do wypalania farby na laminacie: plytka minus miedz, obrys z pliku albo prostokat z marginesem, odbicie warstwy dolnej"}
-  - {id: "REQ-11-040", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Negatyw miedzi z uwzglednieniem szerokosci wiazki (sciezki nie robia sie wezsze) i ostrzezenie o odstepach wezszych od wiazki"}
-  - {id: "REQ-11-041", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Negatyw miedzi: opcjonalnie tylko pas farby wokol sciezek oraz punkty prowadzace wiertlo w srodkach padow"}
-  - {id: "REQ-11-042", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "todo", text: "Okno Plytka PCB (pl/en) oraz to samo zadanie z CLI i MCP"}
+  - {id: "REQ-11-039", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Negatyw warstwy miedzi do wypalania farby na laminacie: plytka minus miedz, obrys z pliku albo prostokat z marginesem, odbicie warstwy dolnej", note: "pcb.etch_mask (ADR 0015); testy na plikach wzorcowych i symulacji G-code; nie sprawdzono na laserze"}
+  - {id: "REQ-11-040", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Negatyw miedzi z uwzglednieniem szerokosci wiazki (sciezki nie robia sie wezsze) i ostrzezenie o odstepach wezszych od wiazki", note: "tor wiazki pol szerokosci od miedzi, ostrzezenie gap_too_small z miejscami; nie sprawdzono na laserze"}
+  - {id: "REQ-11-041", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Negatyw miedzi: opcjonalnie tylko pas farby wokol sciezek oraz punkty prowadzace wiertlo w srodkach padow", note: "parametry band i drill_mark; nie sprawdzono na laserze"}
+  - {id: "REQ-11-042", sec: "11", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Okno Plytka PCB (pl/en) oraz to samo zadanie z CLI i MCP", note: "pcb.open/pcb.close, burncraft-cli pcb, MCP przez rejestr; testy E2E web/e2e/pcb.spec.ts"}
   - {id: "REQ-12-001", sec: "12", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Kamery USB (UVC)"}
   - {id: "REQ-12-002", sec: "12", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Kamery sieciowe RTSP"}
   - {id: "REQ-12-003", sec: "12", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Kamery sieciowe MJPEG"}

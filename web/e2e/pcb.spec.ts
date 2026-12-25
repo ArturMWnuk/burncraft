@@ -45,7 +45,8 @@ test("req_11_042_pcb_window_from_toolbar_makes_mask", async ({ page }) => {
   await expect(page.getByTestId("pcb-result")).toContainText("40 × 30 mm");
   await expect(page.getByTestId("pcb-result")).toContainText("5");
   await expect(page.getByTestId("pcb-warnings").locator("li")).toHaveCount(0);
-  await expect.poll(() => objects(page)).toBeGreaterThan(5);
+  // grupa z obszarem wypalania i pomocnicza grupa z miedzią
+  await expect.poll(() => objects(page)).toBe(2);
   expect(await log(page)).toContain("pcb.etch_mask");
   // moc i prędkość ustawia się w oknie warstwy
   await page.getByTestId("pcb-layer").click();
@@ -90,7 +91,9 @@ test("req_02_082_import_of_gerber_offers_mask_or_plain_drawing", async ({ page }
   await expect(page.getByTestId("pcb-copper")).toHaveValue(TOP);
   await page.getByTestId("pcb-import-only").click();
   await expect(page.getByTestId("pcb-dialog")).toBeHidden();
-  await expect.poll(() => objects(page)).toBe(6);
+  // jedna grupa z 6 kształtami miedzi
+  await expect.poll(() => objects(page)).toBe(1);
+  expect(await bc(page, (b) => b.scene.objects[0].polylines.length)).toBeGreaterThanOrEqual(6);
   expect(await log(page)).toContain("file.import");
 });
 

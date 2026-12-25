@@ -153,3 +153,36 @@ test("screens_m3_driver_files_window", async ({ page }) => {
     await b.machine.reload();
   });
 });
+
+test("screens_m3_pcb_window", async ({ page }) => {
+  const dir = "../crates/bc-io/tests/fixtures/pcb";
+  await page.addInitScript(() => localStorage.clear());
+  for (const l of ["pl", "en"]) {
+    const sfx = l === "pl" ? "" : "-en";
+    await resetDocument(page);
+    await bc(page, `async (b) => { await b.rpc.execute("prefs.set", { key: "ui.lang", value: "${l}" }); await b.loadPrefs(); }`);
+    await bc(page, `(b) => b.exec("pcb.open", { path: "${dir}/demo-F_Cu.gbr" })`);
+    const box = page.locator(".dialog.pcb");
+    await expect(page.getByTestId("pcb-outline")).toHaveValue(/Edge_Cuts/);
+    // zrzuty trafiają do publicznego repozytorium: bez pełnej ścieżki z nazwą konta
+    await page.getByTestId("pcb-outline").fill(`${dir}/demo-Edge_Cuts.gbr`);
+    await page.getByTestId("pcb-drills").fill(`${dir}/demo-PTH.drl`);
+    await box.screenshot({ path: `${OUT}/pcb-window${sfx}.png` });
+    await page.getByTestId("pcb-beam").fill("0,25");
+    await page.getByTestId("pcb-run").click();
+    await expect(page.getByTestId("pcb-warnings").locator("li")).toHaveCount(1);
+    await box.screenshot({ path: `${OUT}/pcb-warning${sfx}.png` });
+    await page.getByTestId("pcb-beam").fill("0,1");
+    await page.getByTestId("pcb-run").click();
+    await expect(page.getByTestId("pcb-warnings").locator("li")).toHaveCount(0);
+    await page.getByTestId("pcb-close").click();
+    await page.getByTestId("zoom-selection").click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/pcb-mask${sfx}.png` });
+    await bc(page, `(b) => b.exec("preview.open", {})`);
+    await page.waitForTimeout(2000);
+    await page.locator(".dialog.preview").screenshot({ path: `${OUT}/pcb-preview${sfx}.png` });
+    await bc(page, (b) => b.exec("preview.close"));
+  }
+  await bc(page, `async (b) => { await b.rpc.execute("prefs.set", { key: "ui.lang", value: "pl" }); await b.loadPrefs(); }`);
+});

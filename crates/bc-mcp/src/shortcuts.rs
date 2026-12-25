@@ -106,7 +106,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Ścieżka z danych SVG d (mm, Y w górę) albo z listy punktów.",
             cmd_schema(reg, "shape.path", true), cmd_schema(reg, "shape.path", false), false),
         tool("import_file", "Importuj plik",
-            "Importuje SVG, DXF, HPGL/PLT lub .lbrn2 do aktywnego dokumentu. options jak w describe_command file.import (layer_by, layer, dpi, ignore_text, units, group).",
+            "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber lub wiercenia Excellon do aktywnego dokumentu. Negatyw miedzi PCB do wypalania farby: polecenie pcb.etch_mask. options jak w describe_command file.import (layer_by, layer, dpi, ignore_text, units, group).",
             json!({"type": "object", "properties": {"path": {"type": "string"}, "options": {"type": "object"}}, "required": ["path"], "additionalProperties": false}),
             cmd_schema(reg, "file.import", false), false),
         tool(

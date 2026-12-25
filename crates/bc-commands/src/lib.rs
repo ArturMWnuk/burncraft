@@ -13,6 +13,7 @@ pub mod gcode;
 mod machine;
 mod nodes;
 mod panels;
+mod pcb;
 mod plan;
 pub mod prefs;
 mod shaping;
@@ -200,6 +201,7 @@ impl Registry {
         panels::register_all(&mut r);
         structure::register_all(&mut r);
         files::register_all(&mut r);
+        pcb::register_all(&mut r);
         shaping::register_all(&mut r);
         plan::register_all(&mut r);
         gcode::register_all(&mut r);

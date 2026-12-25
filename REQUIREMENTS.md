@@ -66,7 +66,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 36 | 0 | 0 | 8 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 67 | 0 | 0 | 42 | 2 |
+| 2 | 111 | 101 | 10 | 0 | 69 | 0 | 0 | 40 | 2 |
 | 3 | 83 | 83 | 0 | 0 | 53 | 0 | 0 | 30 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 82 | 0 | 0 | 35 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 0 | 0 | 0 | 58 | 0 |
@@ -75,7 +75,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 8 | 0 | 0 | 9 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
-| 11 | 38 | 31 | 7 | 0 | 1 | 0 | 0 | 36 | 1 |
+| 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 36 | 1 |
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
@@ -86,7 +86,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1144** | 1099 | 41 | 4 | 568 | 0 | 4 | 534 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 574 | 0 | 4 | 532 | 38 |
 
 ### Etapy
 
@@ -95,10 +95,10 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M0 | 112 | 112 | closed |
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
-| M3 | 66 | 62 | planned |
+| M3 | 72 | 68 | planned |
 | M4 | 170 | 0 | planned |
 | M5 | 108 | 0 | planned |
-| M6 | 168 | 0 | planned |
+| M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
 | LATER | 4 | 0 | planned |
 
@@ -264,8 +264,8 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-079 | 2.4 | MUST | M6 | auto | todo | Import EPS/PS przez Ghostscript (gdy dostepny) [POSTULAT 90] |
 | REQ-02-080 | 2.4 | MUST | M1 | auto | verified | Import HPGL/PLT |
 | REQ-02-081 | 2.4 | MUST | M1 | auto | verified | Eksport HPGL/PLT |
-| REQ-02-082 | 2.4 | MUST | M6 | auto | todo | Import Gerber RS-274X [POSTULAT 36] ⚠ konflikt priorytetu |
-| REQ-02-083 | 2.4 | MUST | M6 | auto | todo | Import Excellon ⚠ konflikt priorytetu |
+| REQ-02-082 | 2.4 | MUST | M3 | auto | verified | Import Gerber RS-274X [POSTULAT 36] ⚠ konflikt priorytetu |
+| REQ-02-083 | 2.4 | MUST | M3 | auto | verified | Import Excellon ⚠ konflikt priorytetu |
 | REQ-02-084 | 2.4 | SHOULD | M7 | auto | todo | Import DWG przez ODA/LibreDWG [POSTULAT 70] |
 | REQ-02-085 | 2.4 | SHOULD | M7 | auto | todo | Import CDR przez libcdr [POSTULAT 62] |
 | REQ-02-086 | 2.4 | SHOULD | M7 | auto | todo | Import RLD (RDWorks) [POSTULAT 44] |
@@ -841,6 +841,10 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-11-036 | 11 | SHOULD | M7 | emu | todo | Wyjscie HPGL dla ploterow winylowych [POSTULAT 38] |
 | REQ-11-037 | 11 | SHOULD | M7 | emu | todo | Tryb plazmy [POSTULAT 18] |
 | REQ-11-038 | 11 | SHOULD | M7 | emu | todo | Tryb lekkiego frezu |
+| REQ-11-039 | 11 | MUST | M3 | auto | verified | Negatyw warstwy miedzi do wypalania farby na laminacie: plytka minus miedz, obrys z pliku albo prostokat z marginesem, odbicie warstwy dolnej |
+| REQ-11-040 | 11 | MUST | M3 | auto | verified | Negatyw miedzi z uwzglednieniem szerokosci wiazki (sciezki nie robia sie wezsze) i ostrzezenie o odstepach wezszych od wiazki |
+| REQ-11-041 | 11 | MUST | M3 | auto | verified | Negatyw miedzi: opcjonalnie tylko pas farby wokol sciezek oraz punkty prowadzace wiertlo w srodkach padow |
+| REQ-11-042 | 11 | MUST | M3 | auto | verified | Okno Plytka PCB (pl/en) oraz to samo zadanie z CLI i MCP |
 
 #### Sekcja 12
 

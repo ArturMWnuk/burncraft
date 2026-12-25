@@ -35,3 +35,17 @@ path = "fuzz_targets/lbrn2_import.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "gerber_import"
+path = "fuzz_targets/gerber_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "excellon_import"
+path = "fuzz_targets/excellon_import.rs"
+test = false
+doc = false
+bench = false

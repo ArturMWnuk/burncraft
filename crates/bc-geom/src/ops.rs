@@ -431,7 +431,8 @@ pub fn area(paths: &[BezPath]) -> f64 {
     }
 }
 
-fn signed_area_polys(p: &BezPath) -> f64 {
+/// Pole kształtu z wyniku booleana (obrysy i otwory już zorientowane).
+pub(crate) fn signed_area_polys(p: &BezPath) -> f64 {
     rings(p, BOOLEAN_TOLERANCE)
         .iter()
         .map(|(pts, _)| {

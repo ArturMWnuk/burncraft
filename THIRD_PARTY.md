@@ -58,6 +58,14 @@ Otwarte projekty służą wyłącznie jako źródło wiedzy o zachowaniu protoko
 | K40 Whisperer | GPL-3.0 | nieużywany w M3.3 — wszystkie fakty EGV pochodzą z MeerK40t | — |
 | Zadig (zadig.akeo.ie) | GPL-3.0 | narzędzie zewnętrzne, do którego odsyła przewodnik sterownika na Windows; nie jest dołączane ani wywoływane | `usb::driver_guide`, tłumaczenia `usb-guide-*` |
 
+## Źródła wiedzy o formatach PCB (ADR 0015)
+
+| Źródło | Licencja | Wiedza | Miejsce w kodzie |
+|---|---|---|---|
+| Ucamco, „The Gerber Layer Format Specification” | dokument publiczny | format Gerber RS-274X i X2 (własna implementacja) | `bc-io/src/gerber.rs` |
+| publiczne opisy Excellon Format 2 i XNC | dokumenty publiczne | format plików wierceń (własna implementacja) | `bc-io/src/excellon.rs` |
+| `crates/bc-io/tests/fixtures/pcb/*` | własne | pliki wzorcowe testów | testy REQ-02-082/083, REQ-11-039…042 |
+
 ## Pliki użytkownika (interoperacyjność, clean-room)
 
 | Plik | Pochodzenie | Użycie |

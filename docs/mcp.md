@@ -85,7 +85,7 @@ burncraft-cli mcp --connect 7984
 | `set_layer {color, settings}`, `assign_layer {ids?, color}` | `color` = indeks warstwy albo `#rrggbb` |
 | `open_file {path}` | `.bcraft`, `.bcraft-template`, `.lbrn2` (jako nowy dokument) |
 | `save_file {path?}` | zapis `.bcraft` |
-| `import_file {path, options?}` | SVG (auto-DPI), DXF R12–2018, HPGL/PLT, `.lbrn2`, G-code `.nc`/`.gc`/`.gcode` (jak `gcode.import`); `options`: `layer_by` (`color`/`name`/`single` + `layer`), `dpi`, `ignore_text`, `units`, `group` |
+| `import_file {path, options?}` | SVG (auto-DPI), DXF R12–2018, HPGL/PLT, `.lbrn2`, Gerber X2/RS-274X, wiercenia Excellon, G-code `.nc`/`.gc`/`.gcode` (jak `gcode.import`); `options`: `layer_by` (`color`/`name`/`single` + `layer`), `dpi`, `ignore_text`, `units`, `group` |
 | `export_file {path, format?, ids?, include_helpers?}` | `svg` (mm), `dxf` (AC1021), `dxf-r12` (AC1009), `hpgl`; `.gcode`/`.nc`/`.gc` albo `format: "gcode"` — G-code GRBL (jak `gcode.export`) |
 
 Narzędzia-skróty mają schematy wejścia i wyjścia identyczne z poleceniami rejestru (`describe_command`). Pełna lista poleceń: `list_commands`. M1.1 dodaje m.in. `path.convert`, `path.reverse`, `path.set_start`, `path.break_apart`, `path.close`, `path.join`, `path.remove_duplicates`, `path.reduce_nodes`, `path.convex_hull`, `path.chamfer`, `path.fillet`, `object.order`, `object.equalize`, `measure.distance`, `measure.angle`, `layer.add`.

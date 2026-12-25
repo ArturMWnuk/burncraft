@@ -10,6 +10,7 @@ const P: Record<string, string> = {
   save_as: "M11 20H4V4h13l3 3v3M8 4v5h7V4M14 20l1-4 6-6 3 3-6 6z",
   export: "M12 15V4M8 8l4-4 4 4M4 14v6h16v-6",
   gcode: "M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16",
+  pcb: "M4 4h16v16H4zM8 8h.1M16 16h.1M8 9.500V13l3 3h3.500M11 8h5v4.500",
   // edycja
   undo: "M4 9h10a5 5 0 0 1 0 10H9M4 9l4-4M4 9l4 4",
   redo: "M20 9H10a5 5 0 0 0 0 10h5M20 9l-4-4M20 9l-4 4",

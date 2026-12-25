@@ -121,3 +121,28 @@ Wynik (2026-11-08): **zgodne**.
 Uwagi z przeglądu zrzutów (poprawione przed zatwierdzeniem): w pierwszej wersji kolumna akcji zmieniała szerokość przy potwierdzeniu usunięcia, a linia pod wierszem kończyła się przed przyciskami (komórka z `display: flex`).
 
 Do sprawdzenia na sprzęcie: format odpowiedzi `$SD/List` i polecenie `$Xmodem/Receive` prawdziwego FluidNC (`UNVERIFIED`). W teście K40 okno sprawdza tylko komunikat o braku pamięci plików (checklista K40, punkt A17); sterownika FluidNC z kartą SD nie testowano na sprzęcie.
+
+## Okno „Płytka PCB” (REQ-11-042)
+
+Zrzuty: `BC_SCREENSHOTS=1 npx playwright test procedures-m3 -g pcb`, płytka wzorcowa 40 × 30 mm z `crates/bc-io/tests/fixtures/pcb`.
+
+| Okno (pl) | Ostrzeżenie o odstępie (pl) |
+|---|---|
+| ![Okno PCB](img/m3/pcb-window.png) | ![Ostrzeżenie](img/m3/pcb-warning.png) |
+
+| Window (en) | Gap warning (en) |
+|---|---|
+| ![PCB window](img/m3/pcb-window-en.png) | ![Warning](img/m3/pcb-warning-en.png) |
+
+| Wynik w dokumencie | Podgląd zadania |
+|---|---|
+| ![Obszar wypalania](img/m3/pcb-mask.png) | ![Podgląd](img/m3/pcb-preview.png) |
+
+Wynik (2026-12-25): **zgodne**.
+- Obrys i wiercenia dopisują się z folderu pliku miedzi. Każda kontrolka ma podpowiedź i polecenie rejestru.
+- Wiązka 0,25 mm przy odstępie 0,2 mm daje ostrzeżenie o możliwym zwarciu; przy 0,1 mm ostrzeżenia nie ma.
+- W podglądzie laser pracuje na całej płytce poza ścieżkami, polami i wylewką, a w środkach otworów wypala punkty pod wiertło.
+
+Uwagi z przeglądu zrzutów (poprawione przed zatwierdzeniem): listy wyboru ucinały tekst („Z całego t…”).
+
+Do sprawdzenia na laserze (nie wykonano): zmierzyć szerokość linii w farbie i wpisać ją jako szerokość wiązki, dobrać moc i prędkość na odpadzie, sprawdzić odbicie dolnej strony i wytrawić płytkę próbną.

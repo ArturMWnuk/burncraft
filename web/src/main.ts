@@ -19,6 +19,7 @@ import { Renderer, setCanvasTheme, THEME } from "./renderer";
 import { Preview, PreviewHost } from "./preview";
 import { LayerSettings } from "./layersettings";
 import { DriverFiles, FilesHost } from "./files";
+import { DRILL_EXT, GERBER_EXT, PcbDialog, PcbHost } from "./pcb";
 import { Rpc, RpcError } from "./rpc";
 import { drawRulers } from "./rulers";
 import { Scene, selectionBox } from "./scene";
@@ -59,7 +60,7 @@ const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers",
 /** Narzędzia ukryte w trybie początkującego (REQ-03-051). */
 const ADVANCED_TOOLS = new Set(["node", "trim", "eraser", "warp", "rotate2", "scale2"]);
 
-class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost {
+class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost, PcbHost {
   rpc = Rpc.fromPage();
   view = new View();
   scene: Scene | null = null;
@@ -82,6 +83,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   layerSettings = new LayerSettings(this);
   /** Okno Lista plików na sterowniku (REQ-03-042). */
   files = new DriverFiles(this);
+  pcb = new PcbDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -262,7 +264,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     const base = { command: id, name };
     const o = {
       "file.open": { ...base, name: "", title: t("file-title-open"), action: t("file-do-open"), save: false, types: [type("file-type-project", PROJECT_EXT)] },
-      "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [type("file-type-drawing", IMPORT_EXT)] },
+      "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [type("file-type-drawing", IMPORT_EXT), { label: `${t("file-type-pcb")} (.gbr, .gtl, .gbl, .drl…)`, ext: [...GERBER_EXT, ...DRILL_EXT] }] },
       "file.save": { ...base, title: t("file-title-save"), action: t("file-do-save"), save: true, types: [type("file-type-project", ["bcraft"])] },
       "file.export": { ...base, title: t("file-title-export"), action: t("file-do-export"), save: true,
         types: [type("file-type-svg", ["svg"]), type("file-type-dxf", ["dxf"]), type("file-type-hpgl", ["plt"])] },
@@ -272,6 +274,11 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     const path = await fileDialog(this, o);
     if (!path) return;
     if (id === "file.open") return this.openFile(path);
+    // warstwa Gerber: okno PCB proponuje negatyw do wypalania farby albo zwykły import
+    if (id === "file.import" && GERBER_EXT.includes(path.split(".").pop()!.toLowerCase())) {
+      this.exec("pcb.open", { path });
+      return;
+    }
     const r = await this.run(id, { path });
     if (r !== undefined && id === "file.save") rememberFile(path);
     await this.refresh();
@@ -398,6 +405,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.machine.retranslate();
     this.showPanel($("panels").dataset.tab as PanelTab);
     this.files.retranslate();
+    this.pcb.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -548,6 +556,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "layer.settings_close": () => this.layerSettings.close(),
     "files.open": () => this.files.open(),
     "files.close": () => this.files.close(),
+    "pcb.open": (p) => this.pcb.open(p),
+    "pcb.close": () => this.pcb.close(),
     "preview.set": (p) => this.preview.set(p),
     "jog.settings": (p) => this.machine.setJog(p),
     "dialog.open": (p) => {
@@ -1131,6 +1141,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       button("doc.new", "tb-new", "new", () => void this.newDocument(), "tb-new", false, "document.new"),
       file("file.open", "tb-open", "open", true),
       file("file.import", "tb-import", "import", true),
+      win("pcb.open", "tb-pcb", "pcb", {}, "tb-pcb"),
       file("file.save", "tb-save", "save", true),
       button("file.save", "tb-save-as", "save_as", () => void this.fileAction("file.save", true), "tb-file.save_as", false, ""),
       file("file.export", "tb-export", "export"),

@@ -37,6 +37,7 @@ fn req_11_039_mask_is_board_minus_copper() {
     let cu = 40.0 + 20.0 - 3.0 * 2.0;
     near(m.copper_area, cu, 1e-3);
     near(m.board_area, 1200.0, 1e-3);
+    near(m.burn_area, 1200.0 - cu, 1e-3);
     near(area(&m.region), 1200.0 - cu, 0.1);
     near(m.outside_area, 0.0, 1e-6);
     assert!(m.gaps.is_empty());
@@ -139,6 +140,7 @@ fn req_11_041_band_around_copper_only() {
     // tor: od 0,1 do 0,9 mm od miedzi (wypalony pas 1 mm), zaokrąglone rogi
     let ring = |d: f64| 100.0 + 40.0 * d + std::f64::consts::PI * d * d;
     near(area(&m.region), ring(0.9) - ring(0.1), 0.1);
+    near(m.burn_area, ring(1.0) - 100.0, 0.01);
     // pas nie wychodzi poza płytkę
     let edge = [rect_path(0.5, 10., 10., 10., 0.)];
     let m = etch_mask(&edge, &board, &[], &o).unwrap();

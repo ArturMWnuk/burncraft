@@ -147,8 +147,8 @@
 | REQ-02-079 | M6 | todo |  |  |
 | REQ-02-080 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_080_hpgl_import` |  |
 | REQ-02-081 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_081_hpgl_export_roundtrip` |  |
-| REQ-02-082 | M6 | todo |  |  |
-| REQ-02-083 | M6 | todo |  |  |
+| REQ-02-082 | M3 | verified | `crates/bc-io/tests/pcb_import.rs::req_02_082_coordinate_formats_and_units`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_standard_apertures`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_draws_have_aperture_shape`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_arcs_single_and_multi_quadrant`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_regions_with_arcs_and_cut_ins`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_polarity_follows_file_order`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_step_and_repeat`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_aperture_transform_and_blocks`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_aperture_macros`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_file_function_and_side`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_errors_name_the_problem`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_demo_board_image`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_083_import_file_into_document`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_083_mutated_files_never_panic_or_hang`<br>`web/e2e/pcb.spec.ts::req_02_082_import_of_gerber_offers_mask_or_plain_drawing` |  |
+| REQ-02-083 | M3 | verified | `crates/bc-io/tests/pcb_import.rs::req_02_083_excellon_number_formats`<br>`crates/bc-io/tests/pcb_import.rs::req_02_083_excellon_slots_repeat_and_modal`<br>`crates/bc-io/tests/pcb_import.rs::req_02_083_excellon_errors`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_083_import_file_into_document`<br>`crates/bc-io/tests/pcb_import.rs::req_02_082_083_mutated_files_never_panic_or_hang` |  |
 | REQ-02-084 | M7 | todo |  |  |
 | REQ-02-085 | M7 | todo |  |  |
 | REQ-02-086 | M7 | todo |  |  |
@@ -679,6 +679,10 @@
 | REQ-11-036 | M7 | todo |  |  |
 | REQ-11-037 | M7 | todo |  |  |
 | REQ-11-038 | M7 | todo |  |  |
+| REQ-11-039 | M3 | verified | `crates/bc-commands/tests/pcb_commands.rs::req_11_039_gcode_burns_paint_only_outside_copper`<br>`crates/bc-commands/tests/pcb_commands.rs::req_11_039_bottom_side_is_mirrored`<br>`crates/bc-commands/tests/pcb_commands.rs::req_11_039_board_without_outline_and_position`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_039_mask_is_board_minus_copper`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_039_board_from_outline_strokes`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_039_invalid_options_are_errors`<br>`crates/bc-io/tests/pcb_import.rs::req_11_039_board_outline_from_profile_file` |  |
+| REQ-11-040 | M3 | verified | `crates/bc-commands/tests/pcb_commands.rs::req_11_040_warns_about_gaps_narrower_than_beam`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_040_beam_radius_keeps_copper_width`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_040_gaps_narrower_than_beam_are_reported` |  |
+| REQ-11-041 | M3 | verified | `crates/bc-commands/tests/pcb_commands.rs::req_11_041_band_and_drill_marks`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_041_band_around_copper_only`<br>`crates/bc-geom/src/pcb_tests.rs::req_11_041_drill_marks_open_paint_on_pads` |  |
+| REQ-11-042 | M3 | verified | `crates/bc-cli/tests/pcb_cli.rs::req_11_042_pcb_from_command_line`<br>`crates/bc-commands/tests/pcb_commands.rs::req_11_042_layer_settings_survive_and_result_is_replaced`<br>`crates/bc-commands/tests/pcb_commands.rs::req_11_042_errors_leave_document_unchanged`<br>`crates/bc-commands/tests/pcb_commands.rs::req_11_042_k40_job_from_mask`<br>`web/e2e/pcb.spec.ts::req_11_042_pcb_window_from_toolbar_makes_mask`<br>`web/e2e/pcb.spec.ts::req_11_042_pcb_window_warnings_and_bottom_side_in_english`<br>`web/e2e/pcb.spec.ts::req_11_042_every_pcb_control_is_a_command_with_title` |  |
 | REQ-12-001 | M5 | todo |  |  |
 | REQ-12-002 | M5 | todo |  |  |
 | REQ-12-003 | M5 | todo |  |  |

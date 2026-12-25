@@ -6,11 +6,14 @@ import { defineConfig } from "@playwright/test";
 declare const process: { env: Record<string, string | undefined>; platform: string };
 
 const PORT = Number(process.env.BC_E2E_PORT ?? 7991);
+// osobny katalog i port pozwalają uruchomić kilka części zestawu naraz
+const OUT = process.env.BC_E2E_OUT ?? "test-results";
 const exe = process.platform === "win32" ? "burncraft-cli.exe" : "burncraft-cli";
 const cli = process.env.BURNCRAFT_CLI ?? `../target/debug/${exe}`;
 
 export default defineConfig({
   testDir: "e2e",
+  outputDir: OUT,
   fullyParallel: false,
   workers: 1,
   timeout: 30_000,
@@ -28,7 +31,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: `"${cli}" serve --port ${PORT} --web-dir dist --no-audit-log --autosave-minutes 0 --token-file test-results/control.token --prefs-dir test-results/prefs`,
+    command: `"${cli}" serve --port ${PORT} --web-dir dist --no-audit-log --autosave-minutes 0 --token-file "${OUT}/control.token" --prefs-dir "${OUT}/prefs"`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
     stdout: "ignore",

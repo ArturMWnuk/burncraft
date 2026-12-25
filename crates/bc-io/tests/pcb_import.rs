@@ -180,7 +180,7 @@ fn req_02_082_aperture_transform_and_blocks() {
     near(bounds(&r).height(), 4.0, 1e-3);
     let r = g("%ADD10R,4X1*%%LS0.5*%D10*X0Y0D03*");
     near(area(&r.image), 1.0, 1e-3);
-    let r = g("%AMP*4,1,3,0,0,3,0,0,1,0,0,0*%%ADD10P*%%LMX*%D10*X0Y0D03*");
+    let r = g("%AMTRI*4,1,3,0,0,3,0,0,1,0,0,0*%%ADD10TRI*%%LMX*%D10*X0Y0D03*");
     near(bounds(&r).x0, -3.0, 1e-3);
     // blok apertur użyty dwa razy
     let r = g("%ADD10R,1X1*%%ABD20*%D10*X0Y0D03*X3000000Y0D03*%AB*%D20*X0Y0D03*X0Y10000000D03*");

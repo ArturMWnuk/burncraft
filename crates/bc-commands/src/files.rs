@@ -46,7 +46,7 @@ fn yes() -> bool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ImportParams {
-    /// Plik .svg, .dxf, .plt/.hpgl, .lbrn2 albo G-code (.nc, .gc, .gcode).
+    /// Plik .svg, .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln) albo G-code (.nc, .gc, .gcode).
     path: String,
     #[serde(default)]
     layer_by: LayerByParam,
@@ -204,14 +204,14 @@ pub(crate) fn register_all(r: &mut Registry) {
             executor: crate::Executor::Document,
             id: "file.import",
             title: "Importuj",
-            description: "Importuje SVG, DXF, HPGL/PLT lub .lbrn2 do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia.",
+            description: "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber lub wiercenia Excellon do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
             params_schema: schema_of::<ImportParams>(),
             result_schema: schema_of::<ImportResult>(),
             undoable: true,
             requires_device: false,
             safety_tier: SafetyTier::Design,
             shortcut: Some("Ctrl+I"),
-            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-092", "REQ-15-029", "REQ-02-089"],
+            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-082", "REQ-02-083", "REQ-02-092", "REQ-15-029", "REQ-02-089"],
         },
         file_import,
     );

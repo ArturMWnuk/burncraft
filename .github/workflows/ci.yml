@@ -180,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [svg_import, dxf_import, lbrn2_import]
+        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
