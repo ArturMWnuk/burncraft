@@ -608,7 +608,7 @@ fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         };
         let d = g.to - g.from;
         let len = d.hypot();
-        let dir = (len > 1e-9).then(|| [d.x / len, d.y / len]);
+        let dir = (len > 1e-9).then_some([d.x / len, d.y / len]);
         let [t0, t1] = times.get(i).copied().unwrap_or([0.0, 0.0]);
         out.push(PreviewSeg {
             op: g.op,
