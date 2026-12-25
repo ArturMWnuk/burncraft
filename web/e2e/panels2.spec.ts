@@ -115,27 +115,37 @@ test("req_03_055_each_tool_has_its_own_cursor", async ({ page }) => {
   }
 });
 
-/** Najjaśniejszy i najciemniejszy piksel kanwy w kwadracie 9×9 px wokół punktu świata. */
+/**
+ * Najjaśniejszy i najciemniejszy piksel kanwy w kwadracie 9×9 px wokół punktu świata.
+ * Wygładzanie rozkłada linię 1 px na dwa rzędy, gdy wypada między nimi, więc jej kolor
+ * mierzymy przy kilku przesunięciach widoku o ułamek piksela (nie zależy od wysokości okna).
+ */
 async function brightness(page: Page, x: number, y: number) {
   return page.evaluate(([x, y]) => {
     const b = (window as any).burncraft;
-    b.paint();
     const c = document.getElementById("canvas") as HTMLCanvasElement;
     const o = document.createElement("canvas");
     o.width = c.width;
     o.height = c.height;
     const g = o.getContext("2d")!;
-    g.drawImage(c, 0, 0);
     const dpr = c.width / c.getBoundingClientRect().width;
-    const [sx, sy] = b.view.toScreen(x, y);
-    const d = g.getImageData(Math.round(sx * dpr) - 4, Math.round(sy * dpr) - 4, 9, 9).data;
+    const cy = b.view.cy;
     let max = 0;
     let min = 255;
-    for (let i = 0; i < d.length; i += 4) {
-      const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
-      max = Math.max(max, v);
-      min = Math.min(min, v);
+    for (let k = 0; k < 8; k++) {
+      b.view.cy = cy + k / 8 / dpr / b.view.scale;
+      b.paint();
+      g.drawImage(c, 0, 0);
+      const [sx, sy] = b.view.toScreen(x, y);
+      const d = g.getImageData(Math.round(sx * dpr) - 4, Math.round(sy * dpr) - 4, 9, 9).data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        max = Math.max(max, v);
+        min = Math.min(min, v);
+      }
     }
+    b.view.cy = cy;
+    b.paint();
     return { max, min };
   }, [x, y] as const);
 }
