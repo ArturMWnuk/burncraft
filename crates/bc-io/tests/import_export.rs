@@ -427,17 +427,58 @@ fn req_02_072_dxf_text_ignore_option() {
         },
     )
     .unwrap();
-    assert!(
-        not.warnings.iter().any(|w| w.contains("tekst")),
-        "{:?}",
-        not.warnings
-    );
+    assert_eq!(not.items.len(), 2);
+    assert!(not.warnings.is_empty(), "{:?}", not.warnings);
 }
 
-/// DEV-004: do M4 tekst DXF (MTEXT, tekst w blokach) jest pomijany z jednym
-/// ostrzeżeniem, a geometria obok niego importuje się bez zmian.
+/// Opis tekstu z elementu importu.
+fn text_of(i: &bc_io::Item) -> &bc_doc::text::TextSpec {
+    match &i.kind {
+        Kind::Text { spec, .. } => spec,
+        k => panic!("{k:?}"),
+    }
+}
+
+/// Pozycja, wysokość, obrót i wyrównanie tekstu z pliku (DEV-004).
 #[test]
-fn req_02_072_dxf_mtext_and_block_text_skipped() {
+fn req_02_072_dxf_text_position_height_rotation_alignment() {
+    let mut dr = dxf::Drawing::new();
+    dr.header.version = dxf::enums::AcadVersion::R2018;
+    dr.add_entity(entity(
+        "0",
+        dxf::entities::EntityType::Text(dxf::entities::Text {
+            value: "Opis %%c5 %%d".into(),
+            text_height: 5.,
+            rotation: 90.,
+            location: dxf::Point::new(10., 20., 0.),
+            ..Default::default()
+        }),
+    ));
+    dr.add_entity(entity(
+        "0",
+        dxf::entities::EntityType::Text(dxf::entities::Text {
+            value: "Środek".into(),
+            text_height: 3.,
+            horizontal_text_justification: dxf::enums::HorizontalTextJustification::Center,
+            second_alignment_point: dxf::Point::new(50., 60., 0.),
+            ..Default::default()
+        }),
+    ));
+    let imp = dxf_io::import(&dxf_bytes(&dr), &ImportOptions::default()).unwrap();
+    let s = text_of(&imp.items[0]);
+    assert_eq!(s.plain(), "Opis ⌀5 °");
+    assert_eq!(s.runs[0].size, 5.0);
+    let q = imp.items[0].transform * kurbo::Point::new(1.0, 0.0);
+    assert!((q - kurbo::Point::new(10.0, 21.0)).hypot() < 1e-9, "{q:?}");
+    let s = text_of(&imp.items[1]);
+    assert_eq!(s.align, bc_doc::text::Align::Center);
+    let q = imp.items[1].transform * kurbo::Point::ORIGIN;
+    assert!((q - kurbo::Point::new(50.0, 60.0)).hypot() < 1e-9, "{q:?}");
+}
+
+/// MTEXT z kilkoma wierszami i tekst w bloku; ignore_text pomija je bez ostrzeżenia.
+#[test]
+fn req_02_072_dxf_mtext_and_block_text() {
     let mut dr = dxf::Drawing::new();
     dr.header.version = dxf::enums::AcadVersion::R2018;
     let mut blk = dxf::Block {
@@ -489,15 +530,22 @@ fn req_02_072_dxf_mtext_and_block_text_skipped() {
             },
         )
         .unwrap();
-        // tylko okrąg z bloku; tekst nie daje geometrii
-        assert_eq!(imp.items.len(), 1, "ignore_text={ignore_text}");
-        let text_warnings = imp.warnings.iter().filter(|w| w.contains("tekst")).count();
-        assert_eq!(
-            text_warnings,
-            usize::from(!ignore_text),
-            "ignore_text={ignore_text}: {:?}",
-            imp.warnings
-        );
+        assert!(imp.warnings.is_empty(), "{:?}", imp.warnings);
+        let texts: Vec<_> = imp
+            .items
+            .iter()
+            .filter(|i| matches!(i.kind, Kind::Text { .. }))
+            .collect();
+        if ignore_text {
+            assert_eq!((imp.items.len(), texts.len()), (1, 0));
+            continue;
+        }
+        assert_eq!((imp.items.len(), texts.len()), (3, 2));
+        let blk = texts.iter().find(|i| text_of(i).plain() == "Nr 1").unwrap();
+        assert!((blk.transform * kurbo::Point::ORIGIN - kurbo::Point::new(20., 0.)).hypot() < 1e-9);
+        assert!(texts
+            .iter()
+            .any(|i| text_of(i).plain() == "Opis\ndrugi wiersz"));
     }
 }
 
