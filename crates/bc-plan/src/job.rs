@@ -30,6 +30,9 @@ pub struct OpSettings {
     /// M4 (moc dynamiczna) zamiast M3.
     pub dynamic_power: bool,
     pub pwm_hz: Option<u32>,
+    /// Szerokość impulsu, ns (galvo).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulse_ns: Option<f64>,
     pub air_assist: bool,
 }
 
@@ -316,6 +319,9 @@ impl Job {
                 op.pause,
                 op.label
             );
+            if let Some(v) = st.pulse_ns {
+                let _ = writeln!(s, "pulse {}", num(v));
+            }
             for m in &op.moves {
                 let _ = match *m {
                     Move::Travel { to, lift } => {

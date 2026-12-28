@@ -827,6 +827,7 @@ pub fn trace_job(trace: &[EgvMove], st: &Steps) -> bc_plan::Job {
                 power2_min: None,
                 dynamic_power: false,
                 pwm_hz: None,
+                pulse_ns: None,
                 air_assist: false,
             },
             pause: None,

@@ -192,6 +192,9 @@ pub struct LayerParams {
     /// Częstotliwość PWM, Hz (gdzie sterownik wspiera; REQ-07-024).
     #[serde(default)]
     pub pwm_hz: Option<u32>,
+    /// Szerokość impulsu, ns (Q-pulse; REQ-07-095). Wysyła ją dopiero sterownik galvo (M5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulse_ns: Option<f64>,
     /// Moc dynamiczna (GRBL M4) zamiast stałej (M3) (REQ-07-025).
     #[serde(default = "yes")]
     pub dynamic_power: bool,
@@ -304,6 +307,11 @@ impl LayerParams {
             }
         }
         nonneg("pass_delay", self.pass_delay)?;
+        if let Some(v) = self.pulse_ns {
+            if !(v > 0.0 && v <= 1e6) {
+                return Err("pulse_ns: 0–1 000 000 ns".into());
+            }
+        }
         if !(self.z_offset.is_finite() && self.z_step.is_finite()) {
             return Err("z_offset, z_step: liczby skończone".into());
         }
@@ -421,6 +429,127 @@ impl LayerParams {
                 t[t.len() - 1].offset
             }
         }
+    }
+}
+
+/// Własne ustawienia cięcia obiektu (ADR 0016 §4). Pole `None` = ustawienie warstwy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CutOverride {
+    /// mm/s
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f64>,
+    /// %
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_max: Option<f64>,
+    /// %
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_min: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub passes: Option<u32>,
+    /// Interwał linii wypełnienia, mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval: Option<f64>,
+    /// Częstotliwość, Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pwm_hz: Option<u32>,
+    /// Szerokość impulsu, ns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulse_ns: Option<f64>,
+    /// Z offset, mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub z_offset: Option<f64>,
+    /// Przesunięcie linii powrotnych, mm (zastępuje tabelę warstwy).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scan_offset: Option<f64>,
+    /// Kerf offset w obu osiach, mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kerf: Option<f64>,
+}
+
+impl CutOverride {
+    pub fn is_empty(&self) -> bool {
+        *self == CutOverride::default()
+    }
+
+    /// Pola obiektu, a gdy ich brak — pola grupy `parent`.
+    pub fn or(self, parent: CutOverride) -> CutOverride {
+        CutOverride {
+            speed: self.speed.or(parent.speed),
+            power_max: self.power_max.or(parent.power_max),
+            power_min: self.power_min.or(parent.power_min),
+            passes: self.passes.or(parent.passes),
+            interval: self.interval.or(parent.interval),
+            pwm_hz: self.pwm_hz.or(parent.pwm_hz),
+            pulse_ns: self.pulse_ns.or(parent.pulse_ns),
+            z_offset: self.z_offset.or(parent.z_offset),
+            scan_offset: self.scan_offset.or(parent.scan_offset),
+            kerf: self.kerf.or(parent.kerf),
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.speed.is_some_and(|v| !(v > 0.0 && v.is_finite())) {
+            return Err("speed: > 0".into());
+        }
+        for (n, v) in [("power_max", self.power_max), ("power_min", self.power_min)] {
+            if v.is_some_and(|v| !(0.0..=100.0).contains(&v)) {
+                return Err(format!("{n}: 0–100 %"));
+            }
+        }
+        if self.passes.is_some_and(|v| v == 0 || v > 1000) {
+            return Err("passes: 1–1000".into());
+        }
+        if self.pwm_hz == Some(0) {
+            return Err("pwm_hz: > 0".into());
+        }
+        if self.scan_offset.is_some_and(|v| !v.is_finite()) {
+            return Err("scan_offset: liczba skończona".into());
+        }
+        // pozostałe zakresy jak w parametrach warstwy
+        let mut l = crate::Layer::default_for(0);
+        self.apply(&mut l);
+        l.params.validate()
+    }
+
+    /// Ustawienia warstwy zmienione przez obiekt. Moc minimalna nie przekracza maksymalnej.
+    pub fn apply(&self, l: &mut crate::Layer) {
+        l.speed = self.speed.unwrap_or(l.speed);
+        l.power_max = self.power_max.unwrap_or(l.power_max);
+        l.power_min = self.power_min.unwrap_or(l.power_min).min(l.power_max);
+        l.passes = self.passes.unwrap_or(l.passes);
+        let p = &mut l.params;
+        p.interval = self.interval.unwrap_or(p.interval);
+        p.pwm_hz = self.pwm_hz.or(p.pwm_hz);
+        p.pulse_ns = self.pulse_ns.or(p.pulse_ns);
+        p.z_offset = self.z_offset.unwrap_or(p.z_offset);
+        if let Some(offset) = self.scan_offset {
+            p.scan_offsets = vec![ScanOffset {
+                speed: l.speed,
+                offset,
+            }];
+        }
+        if let Some(k) = self.kerf {
+            p.kerf = k;
+            p.kerf_x = None;
+            p.kerf_y = None;
+        }
+    }
+
+    /// Krótki opis do etykiety przebiegu, np. `30 %, 100 mm/s`.
+    pub fn describe(&self) -> String {
+        let mut v = Vec::new();
+        v.extend(self.power_max.map(|x| format!("{x} %")));
+        v.extend(self.power_min.map(|x| format!("min {x} %")));
+        v.extend(self.speed.map(|x| format!("{x} mm/s")));
+        v.extend(self.passes.map(|x| format!("x{x}")));
+        v.extend(self.interval.map(|x| format!("interval {x} mm")));
+        v.extend(self.pwm_hz.map(|x| format!("{x} Hz")));
+        v.extend(self.pulse_ns.map(|x| format!("{x} ns")));
+        v.extend(self.z_offset.map(|x| format!("Z {x} mm")));
+        v.extend(self.scan_offset.map(|x| format!("offset {x} mm")));
+        v.extend(self.kerf.map(|x| format!("kerf {x} mm")));
+        v.join(", ")
     }
 }
 

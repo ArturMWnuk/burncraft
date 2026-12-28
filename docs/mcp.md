@@ -87,6 +87,9 @@ burncraft-cli mcp --connect 7984
 | `save_file {path?}` | zapis `.bcraft` |
 | `import_file {path, options?}` | SVG (auto-DPI), DXF R12–2018, HPGL/PLT, `.lbrn2`, Gerber X2/RS-274X, wiercenia Excellon, G-code `.nc`/`.gc`/`.gcode` (jak `gcode.import`); `options`: `layer_by` (`color`/`name`/`single` + `layer`), `dpi`, `ignore_text`, `units`, `group` |
 | `export_file {path, format?, ids?, include_helpers?}` | `svg` (mm), `dxf` (AC1021), `dxf-r12` (AC1009), `hpgl`; `.gcode`/`.nc`/`.gc` albo `format: "gcode"` — G-code GRBL (jak `gcode.export`) |
+| `material_library_search {query?, material?, thickness?, device?, source?}` | wpisy biblioteki materiałów użytkownika; biblioteka zaczyna pusta (jak `material.list`) |
+| `apply_material {layer, entry_id}` | ustawienia wpisu do warstwy (jak `material.apply`) |
+| `create_material_test {kind, …}` | rysuje płytkę testową; **niczego nie wypala** (jak `test.create`) |
 
 Narzędzia-skróty mają schematy wejścia i wyjścia identyczne z poleceniami rejestru (`describe_command`). Pełna lista poleceń: `list_commands`. M1.1 dodaje m.in. `path.convert`, `path.reverse`, `path.set_start`, `path.break_apart`, `path.close`, `path.join`, `path.remove_duplicates`, `path.reduce_nodes`, `path.convex_hull`, `path.chamfer`, `path.fillet`, `object.order`, `object.equalize`, `measure.distance`, `measure.angle`, `layer.add`.
 
@@ -107,6 +110,15 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 - `path.resize_slots {ids?, from, to, tolerance? = 0, match_tolerance? = 0.05}` — zmiana grubości materiału w kształtach z wpustami i czopami. Wpust (nacięcie krawędzi albo otwór) o szerokości `from` dostaje szerokość `to + tolerance`, symetrycznie. Czop o długości `from` dostaje długość `to`. Rozpoznawane są kształty U z trzech odcinków na ścieżkach złożonych z odcinków. Wynik: `slots`, `tabs` (REQ-04-082).
 - `object.dock {ids?, direction: left|right|up|down, gap? = 0}` — przesuwa obiekty, aż ich obrys oprze się o obrys innego widocznego obiektu w pasie ruchu albo o krawędź obszaru roboczego. Zaznaczone obiekty układają się jeden za drugim (REQ-04-091).
 - `object.quick_nest {ids?, sheet?: {x, y, w, h}, spacing? = 0, rotate? = true}` — Quick Nest: rozmieszcza obrysy prostokątne na arkuszu (domyślnie obszar roboczy) metodą MaxRects z obrotem o 90°. Nie mieszczące się obiekty zostają na miejscu (`unplaced`). Wynik zawiera `utilization` (REQ-04-095). Prawdziwy nesting kształtów (narzędzie `nest`) przewiduje etap M6.
+
+**Materiały i testy** (M4.1, ADR 0016; przez `execute`):
+- `material.list`, `material.get {id}`, `material.save {entry}`, `material.from_layer {layer, object?, material, thickness?, operation, …}` (z `object` bierze także własne ustawienia pola płytki), `material.apply {layer, entry_id}`, `material.delete {ids}`.
+- `material.photo_add {id, path | data}` (PNG/JPEG do 8 MB), `material.photo {name}`, `material.photo_remove {id, name}`.
+- `material.export {path, ids?, separator?}` (`.json` ze zdjęciami, `.csv` bez), `material.import {path, conflict: keep|replace|newer|both, dry_run?}`.
+- `test.create {kind: grid|interval|scan_offset|focus|kerf, x?, y?, width?, height?, at?, …}` — oś to `{param, from, to, steps}` z `param`: `power_max`, `speed`, `passes`, `interval`, `pwm_hz`, `pulse_ns`, `z_offset`, `scan_offset`. Płytka do 400 × 400 mm. Wynik zawiera pola (`cells`) i ostrzeżenia, np. gdy laser nie zmienia parametru z programu.
+- `test.list`, `test.kerf_calc {method: strips|part|hole, nominal, measured, cuts?, layer?, axis?}` — kerf z pomiaru; z `layer` wpisuje kompensację (połowę kerfu).
+- `object.cut {ids?, cut}` — własne ustawienia cięcia obiektu ponad ustawieniami warstwy; `null` je usuwa.
+- `text.hershey {text, font: sans|serif|script|gothic, height, at?, layer?}` — napis jednokreskowy jako ścieżka.
 
 **Planer** (M2.1, ADR 0009; przez `execute`, te same polecenia wywołują GUI i CLI). Jednostki: mm, mm/s, mm/s², s, % mocy. Zmiany `layer.params` i `plan.settings` są częściowe: podane pola zastępują bieżące, obiekty (np. `tabs`, `lead_in`) łączą się rekurencyjnie, a warianty z polem `kind` (`overscan`) są zastępowane w całości.
 - `layer.params {index, params?, lpi?, dpi?}` — parametry cięcia warstwy z §7.2: `power2_max/min` (laser 2), `pass_delay` (s), `pause_message`, `z_offset`, `z_step`, `priority`, `pwm_hz`, `dynamic_power` (M4/M3), `kerf`, `kerf_x`, `kerf_y` (ten sam znak), `fill_kerf`, `tabs {enabled, size, count, spacing, skip_inner}`, `lead_in`/`lead_out {kind: none|line|arc, length, angle}`, `overcut`, `perforation {cut, gap}`, `dot_mode {dwell_ms, spacing}`, `ramp {length, outer_only}`, `corner_ramp`, `bidirectional`, `scan_angle`, `cross_hatch`, `interval` (albo `lpi`/`dpi`), `overscan {kind: off|auto|percent, percent?}`, `scan_offsets [{speed, offset}]`, `fill_grouping: all|groups|each`, `sublayers [{name, output, mode, speed?, power_max?, power_min?, passes?, interval?, scan_angle?}]`. Podstawowe pola (nazwa, tryb, prędkość, moc, przejścia, Output, Show, air assist) zmienia `layer.set`.
@@ -239,7 +251,7 @@ Start zadania (`start_job`, poziom `fire`), `test_fire` i zapis ustawień (`writ
 
 ## Zasoby
 
-`burncraft://document`, `burncraft://commands`, `burncraft://object/{id}`, `burncraft://layer/{color}` (indeks `0`–`29` albo `%23rrggbb`), `burncraft://command/{id}`, `burncraft://device/{id}/status` (= `machine.status`; `id` = nazwa profilu w kodowaniu procentowym, np. `Symulator`), `burncraft://job/{id}` (`{device, job, progress, log}`: stan zadania, postęp 0–1, dziennik wymiany ze sterownikiem; `id` z `device_status.job.id`). `resources/list` wymienia też zasoby podłączonych urządzeń i ich zadań.
+`burncraft://document`, `burncraft://commands`, `burncraft://materials` (biblioteka materiałów), `burncraft://object/{id}`, `burncraft://layer/{color}` (indeks `0`–`29` albo `%23rrggbb`), `burncraft://command/{id}`, `burncraft://device/{id}/status` (= `machine.status`; `id` = nazwa profilu w kodowaniu procentowym, np. `Symulator`), `burncraft://job/{id}` (`{device, job, progress, log}`: stan zadania, postęp 0–1, dziennik wymiany ze sterownikiem; `id` z `device_status.job.id`). `resources/list` wymienia też zasoby podłączonych urządzeń i ich zadań.
 
 **Subskrypcje** (`resources/subscribe {uri}`, `resources/unsubscribe {uri}`): serwer co 100 ms porównuje treść zasobu i wysyła subskrybującemu klientowi `notifications/resources/updated {uri}`; treść czyta się potem przez `resources/read`. Dla `burncraft://document` zmianą jest każdy krok historii, cofnięcie, zmiana zaznaczenia i zakładki. Przez HTTP powiadomienia idą strumieniem `GET /mcp`.
 
@@ -248,6 +260,7 @@ Start zadania (`start_job`, poziom `fire`), `test_fire` i zapis ustawień (`writ
 `prompts/list`, `prompts/get {name, arguments?}`.
 
 - `prepare_cut_file {selection_only?, material?}` — lista kontrolna przed cięciem (otwarte kształty w wypełnieniu, duplikaty, kerf, kolejność operacji, obszar roboczy i moc) z bieżącymi ostrzeżeniami `plan_job` i wskazaniem narzędzi (`plan_job`, `render_preview mode=toolpath`, `query_objects`). Prompt nie zmienia dokumentu.
+- `run_material_test {material, thickness?, operation?}` — prowadzi przez test: wyszukanie wpisu w bibliotece, przygotowanie płytki, wypalenie przez użytkownika i zapis wybranego pola. Nie uruchamia lasera.
 
 ## Postęp i anulowanie
 

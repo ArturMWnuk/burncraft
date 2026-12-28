@@ -85,6 +85,7 @@ pub fn import(text: &str, o: &ImportOptions) -> Result<Imported, SimError> {
             power2_min: None,
             dynamic_power: false,
             pwm_hz: None,
+            pulse_ns: None,
             air_assist: false,
         },
         pause,

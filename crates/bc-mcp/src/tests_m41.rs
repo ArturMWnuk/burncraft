@@ -48,13 +48,13 @@ fn req_15_048_req_15_049_search_and_apply_tools() {
         json!({"query": "sklejka 3mm"}),
     );
     assert_eq!(v["entries"][0]["id"], id);
-    let v = call(
-        &mut s,
-        "material_library_search",
-        json!({"query": "akryl"}),
-    );
+    let v = call(&mut s, "material_library_search", json!({"query": "akryl"}));
     assert_eq!(v["entries"], json!([]));
-    call(&mut s, "apply_material", json!({"layer": 2, "entry_id": id}));
+    call(
+        &mut s,
+        "apply_material",
+        json!({"layer": 2, "entry_id": id}),
+    );
     let l = s.bench.active().doc.layer(2).unwrap();
     assert_eq!((l.speed, l.power_max), (12.0, 60.0));
     let tools = rpc(&mut s, "tools/list", json!({}));

@@ -560,7 +560,7 @@ fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             passes: job
                 .ops
                 .iter()
-                .filter(|x| x.layer == o.layer && x.sublayer == o.sublayer)
+                .filter(|x| (x.layer, x.sublayer, &x.label) == (o.layer, o.sublayer, &o.label))
                 .count() as u32,
             color: s
                 .doc

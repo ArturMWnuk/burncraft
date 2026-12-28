@@ -221,7 +221,7 @@ requirements:
   - {id: "REQ-03-040", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Konsola z kolorowaniem skladni i historia", note: "Konsola: kolorowanie skladni, historia w ui.console_history + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-041", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Makra", note: "okno Makra (macro.save/run/delete) + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-042", sec: "3", pri: "MUST", ms: "M3", verify: "manual", status: "verified", text: "Okno Lista plikow na sterowniku", note: "M3.4: okno Lista plikow na sterowniku (files.open/close; lista z rozmiarem i suma, uruchom, usun z potwierdzeniem, wyslij projekt albo plik z dysku; komunikat dla urzadzen bez pamieci plikow) + testy E2E na emulatorze FluidNC; procedura reczna ze zrzutami zgodna", procedure: "docs/procedures/M3-gui-checks.md"}
-  - {id: "REQ-03-043", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "todo", text: "Okno Biblioteka materialow"}
+  - {id: "REQ-03-043", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "verified", text: "Okno Biblioteka materialow", note: "M4.1: okno Biblioteka materialow (material.open/close) + testy E2E; procedura reczna ze zrzutami (M4.1) zgodna", procedure: "docs/procedures/M4-gui-checks.md"}
   - {id: "REQ-03-044", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "todo", text: "Okno Biblioteka grafik"}
   - {id: "REQ-03-045", sec: "3", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Okno Kamera"}
   - {id: "REQ-03-046", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Podglad", note: "okno Podglad (plan.preview, preview.open/set/close) + testy E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
@@ -381,7 +381,7 @@ requirements:
   - {id: "REQ-04-117", sec: "4.5", pri: "SHOULD", ms: "M6", verify: "auto", status: "todo", text: "Kazdy generator jest poleceniem z parametrami dostepnym przez MCP"}
   - {id: "REQ-05-001", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty systemowe"}
   - {id: "REQ-05-002", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty z folderu uzytkownika"}
-  - {id: "REQ-05-003", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty jednokreskowe Hershey"}
+  - {id: "REQ-05-003", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Fonty jednokreskowe Hershey", note: "M4.1: bc_text::hershey (4 kroje, polskie znaki), text.hershey"}
   - {id: "REQ-05-004", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty SHX"}
   - {id: "REQ-05-005", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "SVG-fonts"}
   - {id: "REQ-05-006", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Stick fonts"}
@@ -561,27 +561,27 @@ requirements:
   - {id: "REQ-07-080", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Tryb Split"}
   - {id: "REQ-07-081", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Skok Z"}
   - {id: "REQ-07-082", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z"}
-  - {id: "REQ-07-083", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Biblioteka materialow: hierarchia material -> grubosc -> operacja"}
-  - {id: "REQ-07-084", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Przypisanie wpisu do urzadzenia/typu zrodla"}
-  - {id: "REQ-07-085", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Notatki przy wpisie", postulat: 33}
-  - {id: "REQ-07-086", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zdjecia przy wpisie", postulat: 30, conflict: true}
-  - {id: "REQ-07-087", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Ogniskowa obiektywu przy wpisie", postulat: 19}
-  - {id: "REQ-07-088", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Wybor materialu bezposrednio w edytorze ustawien warstwy", postulat: 27}
-  - {id: "REQ-07-089", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Laczenie bibliotek"}
-  - {id: "REQ-07-090", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Eksport/import CSV"}
-  - {id: "REQ-07-091", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Eksport/import JSON"}
+  - {id: "REQ-07-083", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Biblioteka materialow: hierarchia material -> grubosc -> operacja", note: "M4.1: material.list/save/delete: drzewo material -> grubosc -> operacja; okno Biblioteka materialow; zapis pola plytki testowej"}
+  - {id: "REQ-07-084", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przypisanie wpisu do urzadzenia/typu zrodla", note: "M4.1: wpis z urzadzeniem i typem zrodla; filtry device/source"}
+  - {id: "REQ-07-085", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Notatki przy wpisie", postulat: 33, note: "M4.1: notatka wpisu, przeszukiwana"}
+  - {id: "REQ-07-086", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zdjecia przy wpisie", postulat: 30, conflict: true, note: "M4.1: zdjecia PNG/JPEG do 8 MB obok biblioteki, w eksporcie JSON"}
+  - {id: "REQ-07-087", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Ogniskowa obiektywu przy wpisie", postulat: 19, note: "M4.1: lens_focal przy wpisie"}
+  - {id: "REQ-07-088", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Wybor materialu bezposrednio w edytorze ustawien warstwy", postulat: 27, note: "M4.1: grupa Material w ustawieniach warstwy (material.apply) + test E2E"}
+  - {id: "REQ-07-089", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Laczenie bibliotek", note: "M4.1: material.import: keep/replace/newer/both z podgladem (dry_run)"}
+  - {id: "REQ-07-090", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport/import CSV", note: "M4.1: CSV z separatorem i przecinkiem dziesietnym wg wyboru"}
+  - {id: "REQ-07-091", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport/import JSON", note: "M4.1: JSON ze zdjeciami"}
   - {id: "REQ-07-092", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import .clb"}
   - {id: "REQ-07-093", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk"}
-  - {id: "REQ-07-094", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu materialu: siatka moc x predkosc"}
-  - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)"}
-  - {id: "REQ-07-096", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu: etykiety"}
-  - {id: "REQ-07-097", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu: rozmiar do 400 mm"}
+  - {id: "REQ-07-094", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu materialu: siatka moc x predkosc", note: "M4.1: test.create grid: pola z wlasnymi ustawieniami ciecia (Object.cut, schemat 6)"}
+  - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)", note: "M4.1: dowolne 2 z 8 parametrow; Q-pulse w modelu i planie, wysylka do galvo w M5; ostrzezenie, gdy sterownik nie obsluguje parametru"}
+  - {id: "REQ-07-096", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: etykiety", note: "M4.1: etykiety fontem Hershey, na wlasnej warstwie, nie zachodza na pola"}
+  - {id: "REQ-07-097", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: rozmiar do 400 mm", note: "M4.1: 10-400 mm"}
   - {id: "REQ-07-098", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu: wlasne ksztalty/tekst/obraz jako probka", postulat: 35}
-  - {id: "REQ-07-099", sec: "7.5", pri: "MUST", ms: "M4", verify: "emu", status: "todo", text: "Generator testu: wysylka bezposrednio do lasera"}
-  - {id: "REQ-07-100", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Test ogniskowej (rampa Z lub pochylona linia)"}
-  - {id: "REQ-07-101", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Test interwalu"}
-  - {id: "REQ-07-102", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Test scan offset"}
-  - {id: "REQ-07-103", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Test kerfu z kreatorem obliczania kerfu", postulat: 17, conflict: true}
+  - {id: "REQ-07-099", sec: "7.5", pri: "MUST", ms: "M4", verify: "emu", status: "verified", text: "Generator testu: wysylka bezposrednio do lasera", note: "M4.1: job.start selection_only na emulatorze GRBL; w oknie dopiero drugie klikniecie uruchamia laser"}
+  - {id: "REQ-07-100", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test ogniskowej (rampa Z lub pochylona linia)", note: "M4.1: kroki Z albo jedna linia na pochylonym materiale"}
+  - {id: "REQ-07-101", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test interwalu", note: "M4.1: pola z roznym odstepem linii"}
+  - {id: "REQ-07-102", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test scan offset", note: "M4.1: paski z roznym przesunieciem linii powrotnych"}
+  - {id: "REQ-07-103", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test kerfu z kreatorem obliczania kerfu", postulat: 17, conflict: true, note: "M4.1: paski ciete przed obrysem + test.kerf_calc (paski/czesc/otwor) z wpisem do warstwy"}
   - {id: "REQ-07-104", sec: "7.5", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Test korekcji pola galvo"}
   - {id: "REQ-08-001", sec: "8", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Kolejnosc ciecia wg warstwy", note: "M2.1: kolejnosc/optymalizacja planera (ADR 0009 par. 4), ustawienia plan.settings"}
   - {id: "REQ-08-002", sec: "8", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Kolejnosc wg priorytetu", note: "M2.1: kolejnosc/optymalizacja planera (ADR 0009 par. 4), ustawienia plan.settings"}
@@ -989,9 +989,9 @@ requirements:
   - {id: "REQ-15-045", sec: "15.2", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Narzedzie generate {generator, params}"}
   - {id: "REQ-15-046", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie set_layer {color, settings}"}
   - {id: "REQ-15-047", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie assign_layer {ids, color}"}
-  - {id: "REQ-15-048", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie material_library_search"}
-  - {id: "REQ-15-049", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie apply_material"}
-  - {id: "REQ-15-050", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie create_material_test"}
+  - {id: "REQ-15-048", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie material_library_search", note: "M4.1: = material.list"}
+  - {id: "REQ-15-049", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie apply_material", note: "M4.1: = material.apply"}
+  - {id: "REQ-15-050", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie create_material_test", note: "M4.1: = test.create; tylko przygotowuje projekt"}
   - {id: "REQ-15-051", sec: "15.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Narzedzie plan_job: czas, dlugosc ciecia/przejazdow, przejscia, ostrzezenia, koszt", note: "M2.1: narzedzie MCP plan_job = plan.job (czas, dlugosci, przebiegi, operacje, ostrzezenia, koszt, hash)"}
   - {id: "REQ-15-052", sec: "15.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "plan_job: ostrzezenie o otwartych ksztaltach w Fill", note: "M2.1: ostrzezenie open_shape_in_fill (otwarte fragmenty pomijane)"}
   - {id: "REQ-15-053", sec: "15.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "plan_job: ostrzezenie o obiektach poza obszarem", note: "M2.1: ostrzezenie outside_workspace (z kerfem warstwy)"}
@@ -1026,12 +1026,12 @@ requirements:
   - {id: "REQ-15-082", sec: "15.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Zasob burncraft://command/{id}"}
   - {id: "REQ-15-083", sec: "15.3", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Zasob burncraft://device/{id}/status (subskrypcja)", note: "M2.4: burncraft://device/{id}/status (machine.status), szablon i lista, subskrypcja"}
   - {id: "REQ-15-084", sec: "15.3", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Zasob burncraft://job/{id} (postep, log)", note: "M2.4: burncraft://job/{id}: job.status + postep 0-1 + dziennik (machine.console)"}
-  - {id: "REQ-15-085", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zasob burncraft://materials"}
+  - {id: "REQ-15-085", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zasob burncraft://materials", note: "M4.1: wpisy biblioteki"}
   - {id: "REQ-15-086", sec: "15.3", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Zasob burncraft://history/jobs"}
   - {id: "REQ-15-087", sec: "15.3", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Prompt prepare_cut_file", note: "M2.4: prepare_cut_file: lista kontrolna (otwarte ksztalty, duplikaty, kerf, kolejnosc, obszar) + biezace ostrzezenia plan.job"}
   - {id: "REQ-15-088", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Prompt engrave_photo"}
   - {id: "REQ-15-089", sec: "15.3", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Prompt make_box"}
-  - {id: "REQ-15-090", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Prompt run_material_test"}
+  - {id: "REQ-15-090", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Prompt run_material_test", note: "M4.1: prompt nie uruchamia lasera"}
   - {id: "REQ-15-091", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Prompt batch_serial_numbers"}
   - {id: "REQ-15-092", sec: "15.4", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Poziomy bezpieczenstwa read < design < motion < config < fire"}
   - {id: "REQ-15-093", sec: "15.4", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Domyslna polityka: read + design bez pytan"}

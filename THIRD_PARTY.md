@@ -17,7 +17,8 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | jsonschema | 0.60 | MIT | walidacja `document.json` |
 | zip | 9 | MIT | kontener `.bcraft` |
 | tiny-skia | 0.12 | BSD-3-Clause | rasteryzacja podglądu |
-| base64 | 0.22 | MIT OR Apache-2.0 | obrazy w odpowiedziach MCP |
+| base64 | 0.22 | MIT OR Apache-2.0 | obrazy w odpowiedziach MCP, zdjęcia w bibliotece materiałów (bc-materials) |
+| csv | 1.4 | Unlicense OR MIT | eksport i import biblioteki materiałów (bc-materials, ADR 0016) |
 | clap | 4 | MIT OR Apache-2.0 | CLI |
 | tracing, tracing-subscriber | 0.1 / 0.3 | MIT | logi |
 | thiserror | 2 | MIT OR Apache-2.0 | typy błędów |
@@ -27,7 +28,7 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | tungstenite | 0.30 | MIT OR Apache-2.0 | klient WebSocket `mcp --connect` (bc-cli), testy hosta, transport WebSocket FluidNC/ESP3D (bc-drivers, ADR 0010) |
 | serialport | 4.10 | MPL-2.0 | transport serial / USB-CDC i lista portów z VID/PID (bc-drivers, ADR 0010); biblioteka bez zmian, licencja plikowa MPL zgodna z GPL aplikacji |
 | grbl-sim, GRBL | — | GPL-3.0 | tylko CI na Linuksie: budowane ze źródeł w trakcie testu porównawczego z emulatorem (REQ-19-007); nie trafiają do repozytorium ani produktu |
-| getrandom | 0.4 | MIT OR Apache-2.0 | losowy token sesji kanału (bc-host), identyfikator sesji MCP HTTP (bc-mcp) |
+| getrandom | 0.4 | MIT OR Apache-2.0 | losowy token sesji kanału (bc-host), identyfikator sesji MCP HTTP (bc-mcp), identyfikatory wpisów biblioteki materiałów (bc-materials) |
 | futures-core | 0.3 | MIT OR Apache-2.0 | trait `Stream` strumienia SSE (bc-mcp, ADR 0012); zależność axum, bez nowego pobrania |
 | nusb | 0.2.9 | MIT OR Apache-2.0 | transport USB bulk, lista urządzeń USB, sterownik urządzenia na Windows (bc-drivers, ADR 0013); czysty Rust, bez libusb; zgoda zleceniodawcy 2026-11-07 |
 
@@ -65,6 +66,12 @@ Otwarte projekty służą wyłącznie jako źródło wiedzy o zachowaniu protoko
 | Ucamco, „The Gerber Layer Format Specification” | dokument publiczny | format Gerber RS-274X i X2 (własna implementacja) | `bc-io/src/gerber.rs` |
 | publiczne opisy Excellon Format 2 i XNC | dokumenty publiczne | format plików wierceń (własna implementacja) | `bc-io/src/excellon.rs` |
 | `crates/bc-io/tests/fixtures/pcb/*` | własne | pliki wzorcowe testów | testy REQ-02-082/083, REQ-11-039…042 |
+
+## Dane fontów (REQ-05-003, ADR 0016)
+
+| Dane | Pochodzenie i warunki | Miejsce |
+|---|---|---|
+| fonty jednokreskowe Hershey (Sans, Serif, Script, Gothic) | A. V. Hershey, U.S. National Bureau of Standards; format danych: James Hurt, Cognition, Inc. Wolno używać w dowolnym celu, także komercyjnym, pod warunkiem dołączenia tych podziękowań i niekonwertowania do formatu NTIS. Pełna nota jest w nagłówku każdego pliku. Polskie litery złożono w programie z liter bazowych i własnych znaków diakrytycznych | `crates/bc-text/data/hershey-*.txt` |
 
 ## Pliki użytkownika (interoperacyjność, clean-room)
 

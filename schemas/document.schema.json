@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://burncraft.invalid/schemas/document/5.json",
-  "title": "BurnCraft document.json (schemat 5)",
+  "$id": "https://burncraft.invalid/schemas/document/6.json",
+  "title": "BurnCraft document.json (schemat 6)",
   "description": "Zawartość pliku document.json w archiwum .bcraft. Jednostki: mm, oś Y w górę (ADR 0003).",
   "type": "object",
   "required": ["schema", "name", "units", "workspace", "layers", "objects", "next_id"],
   "properties": {
-    "schema": { "const": 5 },
+    "schema": { "const": 6 },
     "name": { "type": "string" },
     "units": { "const": "mm" },
     "workspace": {
@@ -104,6 +104,7 @@
             }
           }
         },
+        "cut": { "type": "object", "description": "Własne ustawienia cięcia obiektu (ADR 0016); typy pól sprawdza bc-doc (CutOverride)" },
         "transform": { "$ref": "#/$defs/transform" },
         "type": { "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "group", "array", "clone"] }
       },

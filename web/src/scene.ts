@@ -41,6 +41,9 @@ export interface SceneObject {
   error: string | null;
   /** Parametry kształtu parametrycznego (okno Właściwości kształtu); `null` dla ścieżek i grup. */
   params?: Record<string, number | null> | null;
+  /** Własne ustawienia cięcia obiektu (opis) i czy mają je elementy grupy. */
+  cut?: string | null;
+  cut_children?: boolean;
 }
 
 export interface Scene {

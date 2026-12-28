@@ -31,6 +31,7 @@ impl Spec {
             power2_min: p.power2_min,
             dynamic_power: p.dynamic_power,
             pwm_hz: p.pwm_hz,
+            pulse_ns: p.pulse_ns,
             air_assist: self.air_assist,
         }
     }

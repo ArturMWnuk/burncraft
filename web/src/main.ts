@@ -19,7 +19,10 @@ import { Renderer, setCanvasTheme, THEME } from "./renderer";
 import { Preview, PreviewHost } from "./preview";
 import { LayerSettings } from "./layersettings";
 import { DriverFiles, FilesHost } from "./files";
+import { MaterialsDialog } from "./materials";
+import { MaterialTestDialog } from "./mattest";
 import { DRILL_EXT, GERBER_EXT, PcbDialog, PcbHost } from "./pcb";
+import { ToolDialogHost } from "./tooldialog";
 import { Rpc, RpcError } from "./rpc";
 import { drawRulers } from "./rulers";
 import { Scene, selectionBox } from "./scene";
@@ -60,7 +63,7 @@ const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers",
 /** Narzędzia ukryte w trybie początkującego (REQ-03-051). */
 const ADVANCED_TOOLS = new Set(["node", "trim", "eraser", "warp", "rotate2", "scale2"]);
 
-class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost, PcbHost {
+class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost, PcbHost, ToolDialogHost {
   rpc = Rpc.fromPage();
   view = new View();
   scene: Scene | null = null;
@@ -84,6 +87,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   /** Okno Lista plików na sterowniku (REQ-03-042). */
   files = new DriverFiles(this);
   pcb = new PcbDialog(this);
+  materials = new MaterialsDialog(this);
+  materialTest = new MaterialTestDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -406,6 +411,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.showPanel($("panels").dataset.tab as PanelTab);
     this.files.retranslate();
     this.pcb.retranslate();
+    this.materials.retranslate();
+    this.materialTest.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -558,6 +565,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "files.close": () => this.files.close(),
     "pcb.open": (p) => this.pcb.open(p),
     "pcb.close": () => this.pcb.close(),
+    "material.open": (p) => this.materials.open(p),
+    "material.close": () => this.materials.close(),
+    "test.open": (p) => this.materialTest.open(p),
+    "test.close": () => this.materialTest.close(),
     "preview.set": (p) => this.preview.set(p),
     "jog.settings": (p) => this.machine.setJog(p),
     "dialog.open": (p) => {
@@ -1158,6 +1169,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("view.zoom", "tb-zoom-out", "zoom_out", { factor: 0.8 }, "zoom-out"),
       sep(),
       win("preview.open", "tb-preview", "preview", {}, "tb-preview", true),
+      win("material.open", "tb-materials", "materials", {}, "tb-materials"),
+      win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),
       win("dialog.open", "tb-settings", "settings", { dialog: "settings" }, "open-settings"),
       win("dialog.open", "tb-shortcuts", "shortcuts", { dialog: "shortcuts" }, "open-shortcuts"),

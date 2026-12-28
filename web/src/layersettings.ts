@@ -6,6 +6,7 @@
 
 import { h, num, parseNum } from "./dom";
 import { t } from "./i18n";
+import { Entry, entryName, MaterialsDialog } from "./materials";
 import { Layer, Scene, noPwm } from "./scene";
 
 export interface LayerSettingsHost {
@@ -16,6 +17,7 @@ export interface LayerSettingsHost {
   /** Polecenie okna albo hosta (REQ-01-029). */
   exec(id: string, params?: unknown): unknown;
   refresh(): Promise<void>;
+  materials: MaterialsDialog;
 }
 
 export const LAYER_TABS = ["general", "cut", "scan", "advanced", "sublayers"] as const;
@@ -227,6 +229,45 @@ export class LayerSettings {
     return h("fieldset", { class: "ls-group" }, h("legend", {}, t(`ls-group-${key}`)), ...children);
   }
 
+  /** Wpis z biblioteki materiałów prosto do tej warstwy (REQ-07-088). */
+  private material(): HTMLElement {
+    const pick = h("select", { "data-testid": "ls-material", "data-command": "material.apply", title: t("ls-material") }, h("option", { value: "" }, t("ls-material-none")));
+    const button = (id: string, command: string, onclick: () => void) =>
+      h("button", { type: "button", "data-testid": `ls-material-${id}`, "data-command": command, title: t(`ls-material-${id}.title`), onclick }, t(`ls-material-${id}`));
+    const apply = button("apply", "material.apply", () => {
+      if (!pick.value) return;
+      const entry_id = pick.value;
+      // ta sama kolejka co pola, żeby zmiany się nie wyprzedzały
+      this.queue = this.queue.then(async () => {
+        try {
+          this.latest = (await this.host.call<{ layer: Layer }>("material.apply", { layer: this.state.index, entry_id })).layer;
+          this.error.textContent = "";
+        } catch (e) {
+          this.error.textContent = String((e as Error).message ?? e);
+        }
+        this.sync();
+        await this.host.refresh();
+        if (this.pending === 0) this.latest = null;
+        this.sync();
+      });
+    });
+    apply.disabled = true;
+    pick.addEventListener("change", () => (apply.disabled = !pick.value));
+    const leave = (fresh: boolean) => {
+      const layer = this.state.index;
+      this.host.exec("layer.settings_close");
+      this.host.exec("material.open", { layer });
+      if (fresh) this.host.materials.startNew();
+    };
+    void this.host.call<{ entries: Entry[] }>("material.list", {}).then((l) => {
+      pick.append(...l.entries.map((e) => h("option", { value: e.id }, `${entryName(e)}${e.device ? ` (${e.device})` : ""}`)));
+      if (!l.entries.length) pick.options[0].textContent = t("ls-material-empty");
+      pick.disabled = !l.entries.length;
+    }).catch((e) => (this.error.textContent = String((e as Error).message ?? e)));
+    return this.group("material", h("label", { class: "ls-field" }, h("span", {}, t("ls-material")), pick),
+      h("div", { class: "row ls-material-row" }, apply, button("save", "material.open", () => leave(true)), button("library", "material.open", () => leave(false))));
+  }
+
   // ---------- zakładki ----------
 
   private general(): HTMLElement[] {
@@ -234,6 +275,7 @@ export class LayerSettings {
       this.group("layer", this.lset("name", "text"), this.lset("color", "color"),
         this.lset("mode", "select", { options: MODES, optionKey: (m) => `mode-${m}` }),
         this.lset("output", "bool"), this.lset("show", "bool"), this.lset("air_assist", "bool")),
+      this.material(),
       // brak PWM (K40 M2 Nano): moc z pokrętła lasera — pola mocy nieaktywne (REQ-13-045)
       this.group("power", this.noPwmNote, this.lset("speed", "num"), this.lset("power_max", "num", { enabled: () => !noPwm(this.host.scene) }),
         this.lset("power_min", "num", { enabled: () => !noPwm(this.host.scene) }),

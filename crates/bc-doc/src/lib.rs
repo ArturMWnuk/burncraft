@@ -9,9 +9,10 @@ pub mod history;
 pub mod params;
 
 pub use params::{
-    AirCode, CutDirection, DotMode, FillGrouping, GcodeSettings, GcodeUnits, JobOrigin, Kinematics,
-    Laser2Settings, LayerParams, Lead, LeadKind, NoGoZone, Overscan, Perforation, PlanSettings,
-    Ramp, ScanOffset, StartFrom, StartSettings, SubLayer, Tab, TabParams,
+    AirCode, CutDirection, CutOverride, DotMode, FillGrouping, GcodeSettings, GcodeUnits,
+    JobOrigin, Kinematics, Laser2Settings, LayerParams, Lead, LeadKind, NoGoZone, Overscan,
+    Perforation, PlanSettings, Ramp, ScanOffset, StartFrom, StartSettings, SubLayer, Tab,
+    TabParams,
 };
 
 use bc_geom::{Affine, BezPath, Point, Rect, Vec2};
@@ -21,7 +22,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 5;
+pub const SCHEMA_VERSION: u32 = 6;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -363,6 +364,9 @@ pub struct Object {
     /// Mostki ręczne (REQ-04-083), schemat 4.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tabs: Vec<Tab>,
+    /// Własne ustawienia cięcia (ADR 0016, schemat 6); grupa przekazuje je dzieciom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut: Option<CutOverride>,
     #[serde(flatten)]
     pub kind: Kind,
 }
@@ -405,6 +409,7 @@ impl Object {
             helper: false,
             transform: Affine::IDENTITY.as_coeffs(),
             tabs: Vec::new(),
+            cut: None,
             kind,
         }
     }
@@ -940,6 +945,11 @@ impl Document {
                 )));
             }
             o.local_path()?;
+            if let Some(c) = &o.cut {
+                c.validate().map_err(|e| {
+                    DocError::Invalid(format!("obiekt {}: własne ustawienia cięcia: {e}", o.id))
+                })?;
+            }
             if let Kind::Clone { source } = o.kind {
                 self.find(source).ok_or_else(|| {
                     DocError::Invalid(format!(

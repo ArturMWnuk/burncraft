@@ -136,12 +136,46 @@ pub(crate) fn contains(outer: &Contour, ob: &[f64; 4], inner: &Contour, ib: &[f6
     outer.poly.closed
         && outer.area > inner.area + EPS
         && inside_bbox(ib, ob)
+        && if inner.poly.closed {
+            inner
+                .poly
+                .pts
+                .iter()
+                .take(4)
+                .all(|q| outer.poly.contains(*q))
+        } else {
+            open_inside(&outer.poly, &inner.poly)
+        }
+}
+
+/// Linia otwarta wewnątrz konturu; jej końce mogą leżeć na brzegu (np. linia działowa
+/// od krawędzi do krawędzi), więc o położeniu decydują środki odcinków.
+fn open_inside(outer: &Poly, inner: &Poly) -> bool {
+    inner
+        .pts
+        .windows(2)
+        .take(4)
+        .all(|w| outer.contains(w[0].midpoint(w[1])))
         && inner
-            .poly
             .pts
             .iter()
             .take(4)
-            .all(|q| outer.poly.contains(*q))
+            .all(|q| outer.contains(*q) || on_edge(outer, *q))
+}
+
+fn on_edge(outer: &Poly, q: Point) -> bool {
+    let n = outer.pts.len();
+    (0..n).any(|i| {
+        let (a, b) = (outer.pts[i], outer.pts[(i + 1) % n]);
+        let d = b - a;
+        let l = d.hypot2();
+        let t = if l > 0.0 {
+            ((q - a).dot(d) / l).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        (a + d * t).distance(q) <= 1e-6
+    })
 }
 
 fn nest(cs: &mut [Contour]) {

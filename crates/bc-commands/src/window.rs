@@ -309,6 +309,24 @@ struct PanelShowParams {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
+struct MaterialOpenParams {
+    /// Warstwa, do której okno zastosuje wpis; domyślnie aktywna.
+    #[serde(default)]
+    layer: Option<u8>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct TestOpenParams {
+    /// Rodzaj testu: grid, interval, scan_offset, focus, kerf.
+    #[serde(default)]
+    kind: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct PcbOpenParams {
     /// Plik Gerber warstwy miedzi wpisany w oknie.
     #[serde(default)]
@@ -525,6 +543,34 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij okno PCB",
         "Zamyka okno Płytka PCB.",
         &["REQ-01-029", "REQ-11-042"],
+    );
+    add_req::<MaterialOpenParams, Empty>(
+        r,
+        "material.open",
+        "Biblioteka materiałów",
+        "Otwiera okno Biblioteka materiałów: wpisy materiał → grubość → operacja, zdjęcia, import, eksport i zastosowanie do warstwy.",
+        &["REQ-01-029", "REQ-03-043"],
+    );
+    add_req::<NoParams, Empty>(
+        r,
+        "material.close",
+        "Zamknij bibliotekę materiałów",
+        "Zamyka okno Biblioteka materiałów.",
+        &["REQ-01-029", "REQ-03-043"],
+    );
+    add_req::<TestOpenParams, Empty>(
+        r,
+        "test.open",
+        "Test materiałowy",
+        "Otwiera okno Test materiałowy: siatka parametrów, odstęp linii, scan offset, ostrość i kerf.",
+        &["REQ-01-029", "REQ-07-094", "REQ-07-103"],
+    );
+    add_req::<NoParams, Empty>(
+        r,
+        "test.close",
+        "Zamknij test materiałowy",
+        "Zamyka okno Test materiałowy.",
+        &["REQ-01-029", "REQ-07-094"],
     );
     add::<PanelShowParams, Empty>(
         r,

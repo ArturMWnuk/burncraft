@@ -143,6 +143,7 @@ pub fn bitmap_op(layer: u8, label: &str, b: &Bitmap, p: &RasterParams, dynamic_p
             power2_min: None,
             dynamic_power,
             pwm_hz: None,
+            pulse_ns: None,
             air_assist: false,
         },
         pause: None,

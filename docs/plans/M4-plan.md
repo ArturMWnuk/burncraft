@@ -85,7 +85,7 @@ Bez nowych bibliotek: dithery, filtry obrazu, trasowanie, generatory kodów i pa
 
 Do podjęcia przed danym przyrostem, żadna nie blokuje M4.1 poza zgodą na `csv`:
 
-1. **M4.1** — pobranie `csv`. Rekomendacja: tak.
+1. **M4.1** — pobranie `csv`. Zgoda: 2026-12-28, „Zacznij M4.1”.
 2. **M4.4** — słowniki pisowni. Rekomendacja: program używa słowników wskazanych przez użytkownika i nie dołącza własnych, dopóki nie sprawdzimy ich licencji.
 3. **M4.6** — model usuwania tła. Rekomendacja: osobny plik pobierany za zgodą użytkownika, z licencją sprawdzoną przed wyborem, żeby nie powiększać programu.
 4. **M4.6** — pliki przykładowe `.clb`, `.lbart` i `.lbzip`. Bez nich REQ-02-093, 094, 095 i REQ-07-092 nie da się wykonać (zasada clean-room, REQ-00-017) i będą wymagały odstępstwa.
@@ -105,4 +105,5 @@ Przegląd według §21.3 w `docs/reviews/M4-review.md`, pełna macierz CI z fuzz
 
 ## Stan przyrostów
 
-Żaden przyrost nie został jeszcze rozpoczęty.
+- **M4.1** — gotowy 2026-12-28: 25 wymagań zweryfikowanych (24 testami, w tym REQ-07-099 na emulatorze GRBL; okno Biblioteka materiałów procedurą `docs/procedures/M4-gui-checks.md`). Zgoda na `csv` z „Zacznij M4.1”. Schemat dokumentu 6: własne ustawienia cięcia obiektu. Jakości wypalenia płytek na materiale nikt jeszcze nie sprawdził.
+- **M4.2–M4.6** — nierozpoczęte.

@@ -918,10 +918,11 @@ pub struct JobMap {
 }
 
 fn job_map(device: &str, job_id: u64, f: &MachineFile, job: &bc_plan::Job) -> JobMap {
-    let passes_of = |layer: u8, sub: u32| {
+    // pola o różnych ustawieniach (`cut`) to osobne przebiegi, nie kolejne przejścia
+    let passes_of = |op: &bc_plan::Op| {
         job.ops
             .iter()
-            .filter(|o| o.layer == layer && o.sublayer == sub)
+            .filter(|o| (o.layer, o.sublayer, &o.label) == (op.layer, op.sublayer, &op.label))
             .count() as u32
     };
     let mut rows = Vec::new();
@@ -932,12 +933,7 @@ fn job_map(device: &str, job_id: u64, f: &MachineFile, job: &bc_plan::Job) -> Jo
         if comment {
             if let Some(op) = job.ops.get(k) {
                 if l.contains(&format!("{} - pass {}", op.label, op.pass + 1)) {
-                    rows.push((
-                        kept,
-                        op.layer,
-                        op.pass + 1,
-                        passes_of(op.layer, op.sublayer),
-                    ));
+                    rows.push((kept, op.layer, op.pass + 1, passes_of(op)));
                     k += 1;
                 }
             }

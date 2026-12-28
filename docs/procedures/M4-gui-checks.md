@@ -1,0 +1,44 @@
+# Procedury ręczne GUI — etap M4
+
+Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/materials.spec.ts`. Zrzuty (2026-12-28) robi `web/e2e/procedures-m4.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
+
+```bash
+BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m4
+```
+
+Liczby na zrzutach są wymyślone. Nie są to ustawienia do żadnego materiału.
+
+## REQ-03-043 — okno Biblioteka materiałów
+
+Procedura:
+
+1. Na pasku głównym wybierz „Biblioteka materiałów”. Przy pierwszym uruchomieniu okno mówi, że biblioteka jest pusta i skąd wziąć wpisy.
+2. „Nowy wpis” otwiera formularz z ustawieniami warstwy. Po zapisie wpis pojawia się w drzewie materiał → grubość → operacja.
+3. Wpis pokazuje ustawienia, urządzenie, typ lasera, ogniskową, notatkę i zdjęcia. „Zastosuj” przepisuje ustawienia do wybranej warstwy.
+4. „Połącz z plikiem…” najpierw pokazuje liczbę nowych i różniących się wpisów, a zapisuje dopiero po „Połącz”.
+5. To samo okno otwiera grupa „Materiał” w ustawieniach warstwy.
+
+| Stan | Zrzut |
+|---|---|
+| drzewo i szczegóły wpisu | ![biblioteka](img/m4/library.png) |
+| edycja wpisu | ![edycja](img/m4/library-edit.png) |
+| wersja angielska | ![library](img/m4/library-en.png) |
+| wybór materiału w ustawieniach warstwy | ![warstwa](img/m4/layer-material.png) |
+
+Wynik (2026-12-28): **zgodne**. Zrzuty obejrzano. Podczas przeglądu poszerzono listy wyboru, które ucinały tekst.
+
+## Okno Test materiałowy (ilustracja do REQ-07-094…103)
+
+Te wymagania mają testy automatyczne. Zrzuty pokazują okno i narysowane płytki.
+
+| Test | Okno | Płytka |
+|---|---|---|
+| siatka | ![siatka](img/m4/test-grid.png) | ![płytka](img/m4/plate-grid.png) |
+| odstęp linii | ![odstęp](img/m4/test-interval.png) | ![płytka](img/m4/plate-interval.png) |
+| scan offset | ![scan offset](img/m4/test-scan_offset.png) | ![płytka](img/m4/plate-scan_offset.png) |
+| ostrość, pochylony materiał | ![ostrość](img/m4/test-focus.png) | ![płytka](img/m4/plate-focus.png) |
+| kerf | ![kerf](img/m4/test-kerf.png) | ![płytka](img/m4/plate-kerf.png) |
+
+Przegląd zrzutów wykrył dwie usterki, poprawione przed zatwierdzeniem: tytuł osi pionowej dotykał liczb, a w teście kerfu obrys był cięty przed paskami.
+
+**Niesprawdzone:** jakość wypalenia płytek na prawdziwym laserze i materiale.

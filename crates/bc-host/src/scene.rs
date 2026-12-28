@@ -59,6 +59,13 @@ fn shape_params(k: &bc_doc::Kind) -> Value {
     v
 }
 
+/// Czy elementy grupy mają własne ustawienia cięcia (np. płytka testowa).
+fn cut_inside(o: &bc_doc::Object) -> bool {
+    o.children()
+        .iter()
+        .any(|c| c.cut.is_some() || cut_inside(c))
+}
+
 /// Współrzędna zaokrąglona do 0,1 µm — krótszy JSON sceny (dokładne wartości
 /// węzłów do edycji daje `node.list`).
 fn r4(v: f64) -> f64 {
@@ -77,6 +84,7 @@ fn object_hash(
     tolerance.to_bits().hash(&mut h);
     (o.layer, o.visible, o.locked, o.helper, &o.name, &o.note).hash(&mut h);
     shape_params(&o.kind).to_string().hash(&mut h);
+    (o.cut.map(|c| c.describe()), cut_inside(o)).hash(&mut h);
     for v in o.transform {
         v.to_bits().hash(&mut h);
     }
@@ -209,6 +217,8 @@ pub fn build(
                 "polylines": polylines, "polyline_layers": layers, "closed": closed,
                 "nodes": nodes, "mids": mids, "error": error,
                 "params": shape_params(&o.kind),
+                "cut": o.cut.map(|c| c.describe()),
+                "cut_children": cut_inside(o),
             })
         })
         .collect();

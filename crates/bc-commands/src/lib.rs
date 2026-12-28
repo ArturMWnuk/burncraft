@@ -11,6 +11,8 @@ mod edit;
 mod files;
 pub mod gcode;
 mod machine;
+mod materials;
+mod mattest;
 mod nodes;
 mod panels;
 mod pcb;
@@ -202,6 +204,8 @@ impl Registry {
         structure::register_all(&mut r);
         files::register_all(&mut r);
         pcb::register_all(&mut r);
+        materials::register_all(&mut r);
+        mattest::register_all(&mut r);
         shaping::register_all(&mut r);
         plan::register_all(&mut r);
         gcode::register_all(&mut r);

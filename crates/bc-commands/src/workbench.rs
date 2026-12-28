@@ -687,7 +687,7 @@ fn prefs_restore(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
 // ---------- rejestracja ----------
 
 #[allow(clippy::too_many_arguments)]
-fn add<P: JsonSchema, R: JsonSchema>(
+pub(crate) fn add<P: JsonSchema, R: JsonSchema>(
     r: &mut Registry,
     id: &'static str,
     title: &'static str,

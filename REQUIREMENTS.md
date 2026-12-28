@@ -67,11 +67,11 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 36 | 0 | 0 | 8 | 0 |
 | 2 | 111 | 101 | 10 | 0 | 69 | 0 | 0 | 40 | 2 |
-| 3 | 83 | 83 | 0 | 0 | 53 | 0 | 0 | 30 | 0 |
+| 3 | 83 | 83 | 0 | 0 | 54 | 0 | 0 | 29 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 82 | 0 | 0 | 35 | 0 |
-| 5 | 58 | 58 | 0 | 0 | 0 | 0 | 0 | 58 | 0 |
+| 5 | 58 | 58 | 0 | 0 | 1 | 0 | 0 | 57 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 0 | 0 | 0 | 42 | 0 |
-| 7 | 104 | 104 | 0 | 0 | 51 | 0 | 0 | 53 | 0 |
+| 7 | 104 | 104 | 0 | 0 | 69 | 0 | 0 | 35 | 0 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 8 | 0 | 0 | 9 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
@@ -79,14 +79,14 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 74 | 0 | 0 | 34 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 79 | 0 | 0 | 29 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 7 | 0 | 0 | 6 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 12 | 1 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 574 | 0 | 4 | 532 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 599 | 0 | 4 | 507 | 38 |
 
 ### Etapy
 
@@ -96,7 +96,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
-| M4 | 170 | 0 | planned |
+| M4 | 170 | 25 | in_progress |
 | M5 | 108 | 0 | planned |
 | M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
@@ -341,7 +341,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-040 | 3 | MUST | M2 | manual | verified | Okno Konsola z kolorowaniem skladni i historia |
 | REQ-03-041 | 3 | MUST | M2 | manual | verified | Okno Makra |
 | REQ-03-042 | 3 | MUST | M3 | manual | verified | Okno Lista plikow na sterowniku |
-| REQ-03-043 | 3 | MUST | M4 | manual | todo | Okno Biblioteka materialow |
+| REQ-03-043 | 3 | MUST | M4 | manual | verified | Okno Biblioteka materialow |
 | REQ-03-044 | 3 | MUST | M4 | manual | todo | Okno Biblioteka grafik |
 | REQ-03-045 | 3 | MUST | M5 | manual | todo | Okno Kamera |
 | REQ-03-046 | 3 | MUST | M2 | manual | verified | Okno Podglad |
@@ -511,7 +511,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|
 | REQ-05-001 | 5 | MUST | M4 | auto | todo | Fonty systemowe |
 | REQ-05-002 | 5 | MUST | M4 | auto | todo | Fonty z folderu uzytkownika |
-| REQ-05-003 | 5 | MUST | M4 | auto | todo | Fonty jednokreskowe Hershey |
+| REQ-05-003 | 5 | MUST | M4 | auto | verified | Fonty jednokreskowe Hershey |
 | REQ-05-004 | 5 | MUST | M4 | auto | todo | Fonty SHX |
 | REQ-05-005 | 5 | MUST | M4 | auto | todo | SVG-fonts |
 | REQ-05-006 | 5 | MUST | M4 | auto | todo | Stick fonts |
@@ -701,27 +701,27 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-07-080 | 7.3 | MUST | M5 | emu | todo | Tryb Split |
 | REQ-07-081 | 7.3 | MUST | M5 | emu | todo | Skok Z |
 | REQ-07-082 | 7.3 | MUST | M5 | emu | todo | Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z |
-| REQ-07-083 | 7.4 | MUST | M4 | auto | todo | Biblioteka materialow: hierarchia material -> grubosc -> operacja |
-| REQ-07-084 | 7.4 | MUST | M4 | auto | todo | Przypisanie wpisu do urzadzenia/typu zrodla |
-| REQ-07-085 | 7.4 | MUST | M4 | auto | todo | Notatki przy wpisie [POSTULAT 33] |
-| REQ-07-086 | 7.4 | MUST | M4 | auto | todo | Zdjecia przy wpisie [POSTULAT 30] ⚠ konflikt priorytetu |
-| REQ-07-087 | 7.4 | MUST | M4 | auto | todo | Ogniskowa obiektywu przy wpisie [POSTULAT 19] |
-| REQ-07-088 | 7.4 | MUST | M4 | auto | todo | Wybor materialu bezposrednio w edytorze ustawien warstwy [POSTULAT 27] |
-| REQ-07-089 | 7.4 | MUST | M4 | auto | todo | Laczenie bibliotek |
-| REQ-07-090 | 7.4 | MUST | M4 | auto | todo | Eksport/import CSV |
-| REQ-07-091 | 7.4 | MUST | M4 | auto | todo | Eksport/import JSON |
+| REQ-07-083 | 7.4 | MUST | M4 | auto | verified | Biblioteka materialow: hierarchia material -> grubosc -> operacja |
+| REQ-07-084 | 7.4 | MUST | M4 | auto | verified | Przypisanie wpisu do urzadzenia/typu zrodla |
+| REQ-07-085 | 7.4 | MUST | M4 | auto | verified | Notatki przy wpisie [POSTULAT 33] |
+| REQ-07-086 | 7.4 | MUST | M4 | auto | verified | Zdjecia przy wpisie [POSTULAT 30] ⚠ konflikt priorytetu |
+| REQ-07-087 | 7.4 | MUST | M4 | auto | verified | Ogniskowa obiektywu przy wpisie [POSTULAT 19] |
+| REQ-07-088 | 7.4 | MUST | M4 | auto | verified | Wybor materialu bezposrednio w edytorze ustawien warstwy [POSTULAT 27] |
+| REQ-07-089 | 7.4 | MUST | M4 | auto | verified | Laczenie bibliotek |
+| REQ-07-090 | 7.4 | MUST | M4 | auto | verified | Eksport/import CSV |
+| REQ-07-091 | 7.4 | MUST | M4 | auto | verified | Eksport/import JSON |
 | REQ-07-092 | 7.4 | MUST | M4 | auto | todo | Import .clb |
 | REQ-07-093 | 7.4 | MUST | M4 | auto | todo | Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk |
-| REQ-07-094 | 7.5 | MUST | M4 | auto | todo | Generator testu materialu: siatka moc x predkosc |
-| REQ-07-095 | 7.5 | MUST | M4 | auto | todo | Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse) |
-| REQ-07-096 | 7.5 | MUST | M4 | auto | todo | Generator testu: etykiety |
-| REQ-07-097 | 7.5 | MUST | M4 | auto | todo | Generator testu: rozmiar do 400 mm |
+| REQ-07-094 | 7.5 | MUST | M4 | auto | verified | Generator testu materialu: siatka moc x predkosc |
+| REQ-07-095 | 7.5 | MUST | M4 | auto | verified | Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse) |
+| REQ-07-096 | 7.5 | MUST | M4 | auto | verified | Generator testu: etykiety |
+| REQ-07-097 | 7.5 | MUST | M4 | auto | verified | Generator testu: rozmiar do 400 mm |
 | REQ-07-098 | 7.5 | MUST | M4 | auto | todo | Generator testu: wlasne ksztalty/tekst/obraz jako probka [POSTULAT 35] |
-| REQ-07-099 | 7.5 | MUST | M4 | emu | todo | Generator testu: wysylka bezposrednio do lasera |
-| REQ-07-100 | 7.5 | MUST | M4 | auto | todo | Test ogniskowej (rampa Z lub pochylona linia) |
-| REQ-07-101 | 7.5 | MUST | M4 | auto | todo | Test interwalu |
-| REQ-07-102 | 7.5 | MUST | M4 | auto | todo | Test scan offset |
-| REQ-07-103 | 7.5 | MUST | M4 | auto | todo | Test kerfu z kreatorem obliczania kerfu [POSTULAT 17] ⚠ konflikt priorytetu |
+| REQ-07-099 | 7.5 | MUST | M4 | emu | verified | Generator testu: wysylka bezposrednio do lasera |
+| REQ-07-100 | 7.5 | MUST | M4 | auto | verified | Test ogniskowej (rampa Z lub pochylona linia) |
+| REQ-07-101 | 7.5 | MUST | M4 | auto | verified | Test interwalu |
+| REQ-07-102 | 7.5 | MUST | M4 | auto | verified | Test scan offset |
+| REQ-07-103 | 7.5 | MUST | M4 | auto | verified | Test kerfu z kreatorem obliczania kerfu [POSTULAT 17] ⚠ konflikt priorytetu |
 | REQ-07-104 | 7.5 | MUST | M5 | auto | todo | Test korekcji pola galvo |
 
 #### Sekcja 8
@@ -1169,9 +1169,9 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-045 | 15.2 | MUST | M6 | auto | todo | Narzedzie generate {generator, params} |
 | REQ-15-046 | 15.2 | MUST | M1 | auto | verified | Narzedzie set_layer {color, settings} |
 | REQ-15-047 | 15.2 | MUST | M1 | auto | verified | Narzedzie assign_layer {ids, color} |
-| REQ-15-048 | 15.2 | MUST | M4 | auto | todo | Narzedzie material_library_search |
-| REQ-15-049 | 15.2 | MUST | M4 | auto | todo | Narzedzie apply_material |
-| REQ-15-050 | 15.2 | MUST | M4 | auto | todo | Narzedzie create_material_test |
+| REQ-15-048 | 15.2 | MUST | M4 | auto | verified | Narzedzie material_library_search |
+| REQ-15-049 | 15.2 | MUST | M4 | auto | verified | Narzedzie apply_material |
+| REQ-15-050 | 15.2 | MUST | M4 | auto | verified | Narzedzie create_material_test |
 | REQ-15-051 | 15.2 | MUST | M2 | auto | verified | Narzedzie plan_job: czas, dlugosc ciecia/przejazdow, przejscia, ostrzezenia, koszt |
 | REQ-15-052 | 15.2 | MUST | M2 | auto | verified | plan_job: ostrzezenie o otwartych ksztaltach w Fill |
 | REQ-15-053 | 15.2 | MUST | M2 | auto | verified | plan_job: ostrzezenie o obiektach poza obszarem |
@@ -1206,12 +1206,12 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-082 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://command/{id} |
 | REQ-15-083 | 15.3 | MUST | M2 | auto | verified | Zasob burncraft://device/{id}/status (subskrypcja) |
 | REQ-15-084 | 15.3 | MUST | M2 | auto | verified | Zasob burncraft://job/{id} (postep, log) |
-| REQ-15-085 | 15.3 | MUST | M4 | auto | todo | Zasob burncraft://materials |
+| REQ-15-085 | 15.3 | MUST | M4 | auto | verified | Zasob burncraft://materials |
 | REQ-15-086 | 15.3 | MUST | M6 | auto | todo | Zasob burncraft://history/jobs |
 | REQ-15-087 | 15.3 | MUST | M2 | auto | verified | Prompt prepare_cut_file |
 | REQ-15-088 | 15.3 | MUST | M4 | auto | todo | Prompt engrave_photo |
 | REQ-15-089 | 15.3 | MUST | M6 | auto | todo | Prompt make_box |
-| REQ-15-090 | 15.3 | MUST | M4 | auto | todo | Prompt run_material_test |
+| REQ-15-090 | 15.3 | MUST | M4 | auto | verified | Prompt run_material_test |
 | REQ-15-091 | 15.3 | MUST | M4 | auto | todo | Prompt batch_serial_numbers |
 | REQ-15-092 | 15.4 | MUST | M0 | auto | verified | Poziomy bezpieczenstwa read < design < motion < config < fire |
 | REQ-15-093 | 15.4 | MUST | M0 | auto | verified | Domyslna polityka: read + design bez pytan |

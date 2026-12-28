@@ -257,7 +257,7 @@ fn req_15_078_to_082_resources() {
     let list = s
         .handle(json!({"jsonrpc": "2.0", "id": 9, "method": "resources/list"}))
         .unwrap();
-    assert_eq!(list["result"]["resources"].as_array().unwrap().len(), 2);
+    assert_eq!(list["result"]["resources"].as_array().unwrap().len(), 3); // + materials (M4.1)
     let t = s
         .handle(json!({"jsonrpc": "2.0", "id": 9, "method": "resources/templates/list"}))
         .unwrap();

@@ -602,6 +602,11 @@ export class Panels {
         if (o.params) parts.push(this.shapeParams(o.id, o.params));
         parts.push(h("label", { class: "field wide" }, h("span", {}, t("props-name")), name));
         parts.push(h("label", { class: "field wide" }, h("span", {}, t("props-note")), note));
+        if (o.cut || o.cut_children) {
+          parts.push(h("div", { class: "own-cut", "data-testid": "prop-cut" },
+            h("p", {}, o.cut ? t("props-cut", { text: o.cut }) : t("props-cut-children")),
+            h("button", { "data-testid": "prop-cut-clear", "data-command": "object.cut", title: t("props-cut-clear.title"), onclick: () => this.host.run("object.cut", { ids: [o.id], cut: null }) }, t("props-cut-clear"))));
+        }
         if (o.error) parts.push(h("p", { class: "error" }, o.error));
       }
     }

@@ -22,7 +22,7 @@ mod warn;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use bc_doc::{Document, Layer, LayerMode, LayerRole, ObjectId, PlanSettings, Tab};
+use bc_doc::{CutOverride, Document, Layer, LayerMode, LayerRole, ObjectId, PlanSettings, Tab};
 use bc_geom::Point;
 use sha2::{Digest, Sha256};
 
@@ -119,9 +119,12 @@ pub fn kerf_outlines(doc: &Document) -> Result<Vec<KerfOutline>, PlanError> {
         return Ok(out);
     }
     let items = collect::collect(doc, None)?;
-    for l in layers {
-        let (kx, ky) = kerf(l);
-        for it in items.iter().filter(|i| i.layer == l.index) {
+    for (l, items) in split_by_cut(&layers, &items) {
+        let (kx, ky) = kerf(&l);
+        if kx == 0.0 && ky == 0.0 {
+            continue;
+        }
+        for it in &items {
             let (closed, _) = vector::split_closed(&it.path);
             if closed.elements().is_empty() {
                 continue;
@@ -198,23 +201,16 @@ impl Planner {
         let selection: Option<BTreeSet<ObjectId>> =
             opts.selection.as_ref().map(|v| v.iter().copied().collect());
         let items = collect::collect(doc, selection.as_ref())?;
-        let layers: Vec<&Layer> = doc
+        let doc_layers: Vec<&Layer> = doc
             .layers
             .iter()
             .filter(|l| l.role == LayerRole::Cut && l.output)
             .filter(|l| items.iter().any(|i| i.layer == l.index))
             .collect();
+        let (split, per_layer): (Vec<Layer>, Vec<Vec<Item>>) =
+            split_by_cut(&doc_layers, &items).into_iter().unzip();
+        let layers: Vec<&Layer> = split.iter().collect();
         // klucze pamięci podręcznej
-        let per_layer: Vec<Vec<Item>> = layers
-            .iter()
-            .map(|l| {
-                items
-                    .iter()
-                    .filter(|i| i.layer == l.index)
-                    .cloned()
-                    .collect()
-            })
-            .collect();
         let keys: Vec<String> = layers
             .iter()
             .zip(&per_layer)
@@ -271,7 +267,7 @@ impl Planner {
         }
         self.cache = next_cache;
         let mut job = assemble(doc, &layers, &prepared)?;
-        warn::document_warnings(doc, &items, &layers, opts, &mut job);
+        warn::document_warnings(doc, &items, &doc_layers, &layers, opts, &mut job);
         if opts.selection_origin && opts.selection.is_some() {
             if let Some(b) = items
                 .iter()
@@ -283,6 +279,31 @@ impl Planner {
         }
         Ok(job)
     }
+}
+
+/// Podział warstw na zestawy ustawień (ADR 0016 §4): najpierw obiekty bez własnych
+/// ustawień, potem kolejne zestawy w kolejności obiektów.
+fn split_by_cut(layers: &[&Layer], items: &[Item]) -> Vec<(Layer, Vec<Item>)> {
+    let mut out = Vec::new();
+    for l in layers {
+        let mut sets: Vec<(CutOverride, Vec<Item>)> = Vec::new();
+        for it in items.iter().filter(|i| i.layer == l.index) {
+            match sets.iter_mut().find(|(c, _)| *c == it.cut) {
+                Some((_, v)) => v.push(it.clone()),
+                None => sets.push((it.cut, vec![it.clone()])),
+            }
+        }
+        sets.sort_by_key(|(c, _)| !c.is_empty());
+        for (cut, its) in sets {
+            let mut l = (*l).clone();
+            if !cut.is_empty() {
+                cut.apply(&mut l);
+                l.name = format!("{} [{}]", l.name, cut.describe());
+            }
+            out.push((l, its));
+        }
+    }
+    out
 }
 
 fn cache_key(l: &Layer, items: &[Item], ps: &PlanSettings) -> String {

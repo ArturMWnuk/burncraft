@@ -46,6 +46,8 @@ pub fn list(s: &mut Server) -> Value {
           "description": "Raport dokumentu (detail=full)", "mimeType": "application/json" }),
         json!({ "uri": "burncraft://commands", "name": "commands", "title": "Rejestr poleceń",
           "description": "Wszystkie polecenia z flagami", "mimeType": "application/json" }),
+        json!({ "uri": "burncraft://materials", "name": "materials", "title": "Biblioteka materiałów",
+          "description": "Wpisy użytkownika: materiał → grubość → operacja z ustawieniami", "mimeType": "application/json" }),
     ];
     // podłączone urządzenia i ich zadania
     let devices: Vec<(String, u64)> = {
@@ -110,6 +112,10 @@ pub fn read(s: &mut Server, params: &Value) -> Result<Value, RpcError> {
         )
         .unwrap_or_default(),
         None if rest == "commands" => serde_json::to_value(s.reg.list(None)).unwrap_or_default(),
+        None if rest == "materials" => s
+            .bench
+            .execute(&s.reg, "material.list", json!({}))
+            .map_err(|e| internal(e.to_string()))?,
         Some(("object", id)) => {
             let id: u64 = id.parse().map_err(|_| not_found())?;
             serde_json::to_value(s.bench.active().doc.find(id).ok_or_else(not_found)?)

@@ -132,10 +132,7 @@ fn req_07_094_uses_free_layers_and_keeps_drawing_settings() {
     let mut p = grid();
     p["layer"] = json!(2);
     p["label_layer"] = json!(2);
-    assert_eq!(
-        err(&r, &mut w, "test.create", p).code,
-        "invalid_params"
-    );
+    assert_eq!(err(&r, &mut w, "test.create", p).code, "invalid_params");
 }
 
 #[test]
@@ -143,10 +140,14 @@ fn req_07_095_any_two_parameters() {
     let r = Registry::builtin();
     for (x, y) in [
         (("interval", 0.05, 0.2, 4), ("passes", 1.0, 3.0, 3)),
-        (("pwm_hz", 20000.0, 60000.0, 3), ("pulse_ns", 50.0, 200.0, 4)),
+        (
+            ("pwm_hz", 20000.0, 60000.0, 3),
+            ("pulse_ns", 50.0, 200.0, 4),
+        ),
         (("speed", 10.0, 40.0, 4), ("z_offset", -1.0, 1.0, 3)),
     ] {
-        let ax = |a: (&str, f64, f64, u32)| json!({"param": a.0, "from": a.1, "to": a.2, "steps": a.3});
+        let ax =
+            |a: (&str, f64, f64, u32)| json!({"param": a.0, "from": a.1, "to": a.2, "steps": a.3});
         let mut w = Workbench::default();
         let v = run(
             &r,
@@ -174,9 +175,18 @@ fn req_07_095_any_two_parameters() {
     for p in [
         // ten sam parametr dwa razy, poza zakresem, ułamkowe przejścia, za dużo kroków
         bad(ok.clone(), ok.clone()),
-        bad(json!({"param": "power_max", "from": 10, "to": 120, "steps": 3}), ok.clone()),
-        bad(json!({"param": "passes", "from": 1, "to": 2, "steps": 4}), ok.clone()),
-        bad(json!({"param": "power_max", "from": 1, "to": 90, "steps": 90}), ok),
+        bad(
+            json!({"param": "power_max", "from": 10, "to": 120, "steps": 3}),
+            ok.clone(),
+        ),
+        bad(
+            json!({"param": "passes", "from": 1, "to": 2, "steps": 4}),
+            ok.clone(),
+        ),
+        bad(
+            json!({"param": "power_max", "from": 1, "to": 90, "steps": 90}),
+            ok,
+        ),
     ] {
         assert_eq!(err(&r, &mut w, "test.create", p).code, "invalid_params");
     }
@@ -203,7 +213,12 @@ fn req_07_095_warns_when_device_ignores_parameter() {
     );
     assert!(codes(&v).contains("z_disabled"), "{v}");
     // K40 z pokrętłem mocy: siatka mocy nie ma sensu
-    w.active().machines.lock().unwrap().set_store(tmp("k40")).unwrap();
+    w.active()
+        .machines
+        .lock()
+        .unwrap()
+        .set_store(tmp("k40"))
+        .unwrap();
     run(
         &r,
         &mut w,
@@ -224,7 +239,16 @@ fn req_07_096_labels_name_values_and_do_not_touch_samples() {
     let labels = v["labels"].as_array().unwrap();
     let text: Vec<&str> = labels.iter().map(|l| l["text"].as_str().unwrap()).collect();
     for t in [
-        "10", "20", "30", "40", "50", "100", "150", "200", "Moc [%]", "Prędkość [mm/s]",
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "100",
+        "150",
+        "200",
+        "Moc [%]",
+        "Prędkość [mm/s]",
         "Sklejka brzozowa 3 mm, łąka",
     ] {
         assert!(text.contains(&t), "brak {t}: {text:?}");
@@ -241,6 +265,12 @@ fn req_07_096_labels_name_values_and_do_not_touch_samples() {
             );
         }
     }
+    // tytuł osi pionowej nie dotyka liczb
+    let left = |t: &str| {
+        let l = labels.iter().find(|l| l["text"] == t).unwrap();
+        bbox(&w, &l["id"])
+    };
+    assert!(left("Prędkość [mm/s]")[2] + 1.0 < left("200")[0]);
     p["lang"] = json!("en");
     let v = run(&r, &mut w, "test.create", p.clone());
     assert!(v["labels"].to_string().contains("Power [%]"));
@@ -276,7 +306,12 @@ fn req_07_097_size_up_to_400_mm() {
 fn req_07_099_plate_sent_to_laser_burns_every_field() {
     let r = Registry::builtin();
     let mut w = Workbench::default();
-    w.active().machines.lock().unwrap().set_store(tmp("send")).unwrap();
+    w.active()
+        .machines
+        .lock()
+        .unwrap()
+        .set_store(tmp("send"))
+        .unwrap();
     run(
         &r,
         &mut w,
@@ -441,11 +476,7 @@ fn req_07_102_scan_offset_test_shifts_return_lines() {
     for (i, op) in job.ops.iter().enumerate().filter(|(_, o)| o.layer == layer) {
         let mut right = f64::MAX;
         let mut left = f64::MAX;
-        for s in job
-            .segments()
-            .iter()
-            .filter(|s| s.op == i && s.power > 0.0)
-        {
+        for s in job.segments().iter().filter(|s| s.op == i && s.power > 0.0) {
             if s.to.x > s.from.x {
                 right = right.min(s.from.x);
             } else {
@@ -479,6 +510,23 @@ fn req_07_103_kerf_strips_and_wizard() {
         .map(|s| s.from.distance(s.to))
         .sum();
     assert!((len - (9.0 * 40.0 + 280.0)).abs() < 1e-6, "{len}");
+    let on: Vec<_> = job
+        .segments()
+        .into_iter()
+        .filter(|s| s.power > 0.0)
+        .collect();
+    let edge = |s: &bc_plan::Seg| {
+        [
+            (s.from.x, s.to.x, 10.0),
+            (s.from.x, s.to.x, 110.0),
+            (s.from.y, s.to.y, 10.0),
+            (s.from.y, s.to.y, 50.0),
+        ]
+        .iter()
+        .any(|(a, b, v)| (a - v).abs() < 1e-6 && (b - v).abs() < 1e-6)
+    };
+    let first = on.iter().position(edge).unwrap();
+    assert!(on[first..].iter().all(edge), "obrys przed paskami: {on:?}");
     let calc = |w: &mut Workbench, p| run(&r, w, "test.kerf_calc", p);
     let k = calc(
         &mut w,
@@ -538,7 +586,12 @@ fn req_07_103_corrected_cut_gives_nominal_part() {
         json!({"method": "part", "nominal": 20, "measured": 20.0 - real, "layer": 0}),
     );
     let job = bc_plan::plan(&w.active().doc, &Default::default()).unwrap();
-    let xs: Vec<f64> = job.segments().iter().filter(|s| s.power > 0.0).map(|s| s.to.x).collect();
+    let xs: Vec<f64> = job
+        .segments()
+        .iter()
+        .filter(|s| s.power > 0.0)
+        .map(|s| s.to.x)
+        .collect();
     let (a, b) = xs
         .iter()
         .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
@@ -550,8 +603,10 @@ fn req_07_103_corrected_cut_gives_nominal_part() {
 fn req_07_083_chosen_field_saved_in_library_after_reopen() {
     let r = Registry::builtin();
     let dir = tmp("field");
-    let mut w = Workbench::default();
-    w.prefs = Some(PrefStore::new(&dir));
+    let mut w = Workbench {
+        prefs: Some(PrefStore::new(&dir)),
+        ..Default::default()
+    };
     run(&r, &mut w, "test.create", grid());
     let f = dir.join("plytka.bcraft");
     std::fs::create_dir_all(&dir).unwrap();
@@ -561,7 +616,10 @@ fn req_07_083_chosen_field_saved_in_library_after_reopen() {
     let v = run(&r, &mut w, "test.list", json!({}));
     let t = &v["tests"][0];
     assert_eq!(t["kind"], "grid");
-    assert_eq!((&t["x_param"], &t["y_param"]), (&json!("power_max"), &json!("speed")));
+    assert_eq!(
+        (&t["x_param"], &t["y_param"]),
+        (&json!("power_max"), &json!("speed"))
+    );
     let c = t["cells"]
         .as_array()
         .unwrap()

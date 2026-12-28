@@ -1008,6 +1008,7 @@ pub fn trace_job(trace: &[Block], s_max: f64) -> bc_plan::Job {
             power2_min: None,
             dynamic_power: true,
             pwm_hz: None,
+            pulse_ns: None,
             air_assist: false,
         },
         pause: None,

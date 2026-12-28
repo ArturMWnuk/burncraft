@@ -25,9 +25,10 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 fn bench(dir: &Path) -> Workbench {
-    let mut w = Workbench::default();
-    w.prefs = Some(PrefStore::new(dir));
-    w
+    Workbench {
+        prefs: Some(PrefStore::new(dir)),
+        ..Default::default()
+    }
 }
 
 fn png() -> Vec<u8> {
@@ -93,7 +94,10 @@ fn req_07_083_hierarchy_material_thickness_operation() {
         .collect();
     assert_eq!(th, [&Value::Null, &json!(3.0), &json!(6.0)]);
     assert_eq!(t[1]["thicknesses"][1]["operations"][0]["id"], json!(a));
-    assert_eq!(t[1]["thicknesses"][1]["operations"][0]["operation"], "Cięcie");
+    assert_eq!(
+        t[1]["thicknesses"][1]["operations"][0]["operation"],
+        "Cięcie"
+    );
     assert_eq!(ids(&v), [d, c, a.clone(), b]);
     // edycja zachowuje identyfikator, zmiana częściowa zachowuje resztę
     let v = run(
@@ -125,8 +129,14 @@ fn req_07_083_bad_entries_and_damaged_file_change_nothing() {
         ("lens_focal", json!(0)),
         ("source", json!("latarka")),
         ("settings", json!({"mode": "line", "speed": 0})),
-        ("settings", json!({"mode": "line", "speed": 5, "power_max": 200})),
-        ("settings", json!({"mode": "line", "speed": 5, "params": {"interval": 0}})),
+        (
+            "settings",
+            json!({"mode": "line", "speed": 5, "power_max": 200}),
+        ),
+        (
+            "settings",
+            json!({"mode": "line", "speed": 5, "params": {"interval": 0}}),
+        ),
     ] {
         let mut e = plywood();
         e[k] = v;
@@ -182,9 +192,9 @@ fn req_15_048_search_words_thickness_and_polish_letters() {
     e["thickness"] = json!(0.3);
     let b = save(&r, &mut w, e);
     let got = |w: &mut Workbench, q: &str| ids(&run(&r, w, "material.list", json!({ "query": q })));
-    assert_eq!(got(&mut w, "sklejka 3 mm"), [a.clone()]);
-    assert_eq!(got(&mut w, "SKLEJKA 3mm ciecie"), [a.clone()]);
-    assert_eq!(got(&mut w, "0,3"), [b.clone()]);
+    assert_eq!(got(&mut w, "sklejka 3 mm"), std::slice::from_ref(&a));
+    assert_eq!(got(&mut w, "SKLEJKA 3mm ciecie"), std::slice::from_ref(&a));
+    assert_eq!(got(&mut w, "0,3"), std::slice::from_ref(&b));
     assert_eq!(got(&mut w, "garaz ladna"), [b, a]);
     assert!(got(&mut w, "akryl").is_empty());
 }
@@ -399,9 +409,8 @@ fn req_07_089_merge_conflicts() {
         "material.save",
         json!({"entry": {"id": a, "note": "moje"}}),
     );
-    let note = |w: &mut Workbench| {
-        run(&r, w, "material.get", json!({ "id": a }))["entry"]["note"].clone()
-    };
+    let note =
+        |w: &mut Workbench| run(&r, w, "material.get", json!({ "id": a }))["entry"]["note"].clone();
     let dry = run(
         &r,
         &mut w,
@@ -429,10 +438,7 @@ fn req_07_089_merge_conflicts() {
         json!({"path": f, "conflict": "both"}),
     );
     assert_eq!(v["added"], 1);
-    assert_eq!(
-        ids(&run(&r, &mut w, "material.list", json!({}))).len(),
-        2
-    );
+    assert_eq!(ids(&run(&r, &mut w, "material.list", json!({}))).len(), 2);
     let v = run(
         &r,
         &mut w,

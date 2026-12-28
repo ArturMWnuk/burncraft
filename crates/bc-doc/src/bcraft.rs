@@ -107,6 +107,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 4 -> 5: ustawienia startu, kompilatora G-code i makra warstw (ADR 0011) mają wartości domyślne
         v["schema"] = Value::from(5);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(5) as u32;
+    if version == 5 {
+        // 5 -> 6: własne ustawienia cięcia obiektu i szerokość impulsu (ADR 0016) są opcjonalne
+        v["schema"] = Value::from(6);
+    }
     Ok(v)
 }
 

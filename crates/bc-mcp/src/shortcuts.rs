@@ -14,6 +14,24 @@ use crate::{Ctx, RpcError, Server};
 /// (narzędzie, polecenie, tytuł, opis) — narzędzia przekazujące argumenty bez zmian.
 const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
     (
+        "material_library_search",
+        "material.list",
+        "Szukaj w bibliotece materiałów",
+        "Wpisy biblioteki użytkownika (materiał, grubość, operacja, ustawienia, notatka). Biblioteka zaczyna pusta; nie zgaduj ustawień, gdy nie ma wpisu — zaproponuj test (create_material_test).",
+    ),
+    (
+        "apply_material",
+        "material.apply",
+        "Zastosuj materiał",
+        "Przepisuje ustawienia wpisu biblioteki (entry_id) do warstwy (layer).",
+    ),
+    (
+        "create_material_test",
+        "test.create",
+        "Utwórz test materiałowy",
+        "Rysuje w projekcie płytkę testową (grid, interval, scan_offset, focus, kerf). Niczego nie wypala: wysłanie do lasera to osobne job.start i zgoda użytkownika.",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",
@@ -137,7 +155,8 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             desc,
             cmd_schema(reg, cmd, true),
             cmd_schema(reg, cmd, false),
-            false,
+            reg.get(cmd)
+                .is_some_and(|c| c.spec.safety_tier == bc_commands::SafetyTier::Read),
         ));
     }
     v

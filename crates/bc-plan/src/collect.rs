@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use bc_doc::{Document, Kind, Object, ObjectId, MAX_CLONE_DEPTH};
+use bc_doc::{CutOverride, Document, Kind, Object, ObjectId, MAX_CLONE_DEPTH};
 use bc_geom::{Affine, BezPath, Point};
 
 use crate::PlanError;
@@ -21,6 +21,8 @@ pub(crate) struct Item {
     pub path: BezPath,
     /// Mostki ręczne: punkt w świecie i rozmiar.
     pub tabs: Vec<(Point, Option<f64>)>,
+    /// Własne ustawienia cięcia (z grupami nadrzędnymi).
+    pub cut: CutOverride,
 }
 
 struct Ctx<'a> {
@@ -41,11 +43,21 @@ pub(crate) fn collect(
     };
     for (gi, top) in doc.objects.iter().enumerate() {
         let sel = selection.is_some_and(|s| s.contains(&top.id));
-        walk(&mut cx, top, Affine::IDENTITY, 0, gi, top, sel)?;
+        walk(
+            &mut cx,
+            top,
+            Affine::IDENTITY,
+            0,
+            gi,
+            top,
+            sel,
+            CutOverride::default(),
+        )?;
     }
     Ok(cx.out)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn walk(
     cx: &mut Ctx,
     o: &Object,
@@ -54,23 +66,25 @@ fn walk(
     group: usize,
     top: &Object,
     selected: bool,
+    cut: CutOverride,
 ) -> Result<(), PlanError> {
     if !o.visible || o.helper {
         return Ok(());
     }
     let a = parent * o.affine();
+    let cut = o.cut.unwrap_or_default().or(cut);
     let selected = selected || cx.selection.is_some_and(|s| s.contains(&o.id));
     match &o.kind {
         Kind::Group { children } => {
             for c in children {
-                walk(cx, c, a, depth, group, top, selected)?;
+                walk(cx, c, a, depth, group, top, selected, cut)?;
             }
         }
         Kind::Array { children, .. } => {
             let copies = cx.doc.array_copies(o).map_err(PlanError::doc)?;
             for t in copies {
                 for c in children {
-                    walk(cx, c, a * t, depth, group, top, selected)?;
+                    walk(cx, c, a * t, depth, group, top, selected, cut)?;
                 }
             }
         }
@@ -89,7 +103,7 @@ fn walk(
                 ))
             })?;
             let pa = doc.parent_affine(*source).unwrap_or(Affine::IDENTITY);
-            walk(cx, src, a * pa, depth + 1, group, top, selected)?;
+            walk(cx, src, a * pa, depth + 1, group, top, selected, cut)?;
         }
         _ => {
             if cx.selection.is_some() && !selected {
@@ -116,6 +130,7 @@ fn walk(
                 layer: o.layer,
                 path,
                 tabs,
+                cut,
             });
         }
     }

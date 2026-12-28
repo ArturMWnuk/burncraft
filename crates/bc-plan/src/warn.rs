@@ -55,6 +55,8 @@ pub(crate) fn document_warnings(
     doc: &Document,
     items: &[Item],
     layers: &[&Layer],
+    // warstwy podzielone według własnych ustawień obiektów
+    split: &[&Layer],
     opts: &PlanOptions,
     job: &mut Job,
 ) {
@@ -153,15 +155,18 @@ pub(crate) fn document_warnings(
     // moc powyżej limitu
     if let Some(limit) = opts.power_limit {
         for l in layers {
-            let mut powers = vec![l.power_max];
-            powers.extend(l.params.power2_max);
-            powers.extend(
-                l.params
-                    .sublayers
-                    .iter()
-                    .filter(|s| s.output)
-                    .filter_map(|s| s.power_max),
-            );
+            let mut powers = Vec::new();
+            for l in split.iter().filter(|s| s.index == l.index) {
+                powers.push(l.power_max);
+                powers.extend(l.params.power2_max);
+                powers.extend(
+                    l.params
+                        .sublayers
+                        .iter()
+                        .filter(|s| s.output)
+                        .filter_map(|s| s.power_max),
+                );
+            }
             let max = powers.into_iter().fold(0.0f64, f64::max);
             if max > limit + 1e-9 {
                 job.warnings.push(Warning::new(
