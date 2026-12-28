@@ -1,9 +1,10 @@
 //! Raster z bitmapy (ADR 0011 §6): każdy piksel ma własną moc, przebiegi pikseli
-//! o tej samej mocy są scalone w jeden odcinek. Obrazy w dokumencie dojdą w M4;
-//! do tego czasu operację buduje się z bitmapy podanej wprost (np. w testach golden).
+//! o tej samej mocy są scalone w jeden odcinek. Obrazy dokumentu idą przez
+//! [`image_moves`] (ADR 0017 §8); [`bitmap_op`] buduje operację z bitmapy podanej wprost.
 
 use bc_doc::LayerMode;
-use bc_geom::Point;
+use bc_geom::{Affine, Point};
+use bc_image::Raster;
 
 use crate::job::{Move, Op, OpKind, OpSettings};
 
@@ -152,4 +153,79 @@ pub fn bitmap_op(layer: u8, label: &str, b: &Bitmap, p: &RasterParams, dynamic_p
         objects: Vec::new(),
         moves: bitmap_moves(b, p),
     }
+}
+
+/// Najwięcej ruchów jednego obrazu.
+pub const MAX_IMAGE_MOVES: usize = 20_000_000;
+
+/// Ruchy wypalania obrazu: wiersze od góry, pod kątem siatki obrazu. `offset` to korekta
+/// linii powrotnych (scan offset). `None` = ponad [`MAX_IMAGE_MOVES`] ruchów.
+pub(crate) fn image_moves(r: &Raster, p: &RasterParams, offset: f64) -> Option<Vec<Move>> {
+    let g = *r.grid();
+    let rot = Affine::rotate(g.angle.to_radians());
+    let powers: [f64; 256] = std::array::from_fn(|v| pixel_power(v as u8, p));
+    let mut out = Vec::new();
+    let mut line = vec![255u8; r.cols() as usize];
+    let mut runs: Vec<(usize, usize, f64)> = Vec::new();
+    let mut forward = true;
+    for row in 0..r.rows() {
+        r.row(row, &mut line);
+        let Some(first) = line.iter().position(|&v| powers[usize::from(v)] > 0.0) else {
+            continue;
+        };
+        let last = line
+            .iter()
+            .rposition(|&v| powers[usize::from(v)] > 0.0)
+            .unwrap_or(first);
+        runs.clear();
+        for (i, &v) in line[first..=last].iter().enumerate() {
+            let w = powers[usize::from(v)];
+            match runs.last_mut() {
+                Some((_, e, pw)) if *pw == w => *e = first + i + 1,
+                _ => runs.push((first + i, first + i + 1, w)),
+            }
+        }
+        let y = g.origin.y + (f64::from(r.rows() - row) - 0.5) * g.py;
+        let shift = if forward { 0.0 } else { offset };
+        let at = |c: usize, d: f64| rot * Point::new(g.origin.x + c as f64 * g.px + shift + d, y);
+        let dir = if forward { 1.0 } else { -1.0 };
+        let (start, end) = if forward {
+            (first, last + 1)
+        } else {
+            (last + 1, first)
+        };
+        out.push(Move::Travel {
+            to: at(start, -dir * p.overscan),
+            lift: false,
+        });
+        let mut cut = |to: Point, power: f64| {
+            out.push(Move::Cut {
+                to,
+                power,
+                speed: p.speed,
+            })
+        };
+        if p.overscan > 0.0 {
+            cut(at(start, 0.0), 0.0);
+        }
+        if forward {
+            for &(_, e, w) in &runs {
+                cut(at(e, 0.0), w);
+            }
+        } else {
+            for &(a, _, w) in runs.iter().rev() {
+                cut(at(a, 0.0), w);
+            }
+        }
+        if p.overscan > 0.0 {
+            cut(at(end, dir * p.overscan), 0.0);
+        }
+        if out.len() > MAX_IMAGE_MOVES {
+            return None;
+        }
+        if p.bidirectional {
+            forward = !forward;
+        }
+    }
+    Some(out)
 }

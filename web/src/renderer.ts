@@ -3,6 +3,7 @@
 // Kafelkowanie i LOD dla dużych scen — M1.4c.
 
 import { hexToRgb, Scene, selectionBox } from "./scene";
+import type { ImageTiles } from "./tiles";
 import { gridStep, Rect, View } from "./view";
 
 const VS = `#version 300 es
@@ -122,7 +123,7 @@ export class Renderer {
   private moveKey = "";
 
   constructor(private canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true, alpha: false });
+    const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true, alpha: false, stencil: true });
     if (!gl) throw new Error("WebGL2 niedostępny");
     this.gl = gl;
     this.prog = link(gl, VS, FS);
@@ -222,6 +223,8 @@ export class Renderer {
       kerf?: { points: number[]; closed: boolean }[];
       /** Położenie głowicy lasera w mm (REQ-03-004). */
       head?: [number, number] | null;
+      /** Obrazy: rysowane pod kształtami. */
+      tiles?: ImageTiles | null;
     } = {},
   ) {
     const gl = this.gl;
@@ -261,8 +264,13 @@ export class Renderer {
     this.dyn(gl.LINES, major, THEME.gridMajor);
     this.dyn(gl.LINE_LOOP, [0, 0, ww, 0, ww, wh, 0, wh], THEME.border);
 
-    // obiekty: jedno wywołanie rysowania
     const off = opts.dragOffset ?? [0, 0];
+    if (opts.tiles) {
+      opts.tiles.draw(view, scene, new Set(scene.selection), off);
+      gl.useProgram(this.prog);
+      gl.bindVertexArray(this.vao);
+    }
+    // obiekty: jedno wywołanie rysowania
     if (this.vertexCount) {
       this.setMoving(scene.selection);
       gl.useProgram(this.sceneProg);
@@ -340,7 +348,7 @@ export class Renderer {
   }
 }
 
-function link(gl: WebGL2RenderingContext, vs: string, fs: string, attrs: string[] = ["a_pos"]): WebGLProgram {
+export function link(gl: WebGL2RenderingContext, vs: string, fs: string, attrs: string[] = ["a_pos"]): WebGLProgram {
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);

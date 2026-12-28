@@ -42,3 +42,20 @@ Te wymagania mają testy automatyczne. Zrzuty pokazują okno i narysowane płytk
 Przegląd zrzutów wykrył dwie usterki, poprawione przed zatwierdzeniem: tytuł osi pionowej dotykał liczb, a w teście kerfu obrys był cięty przed paskami.
 
 **Niesprawdzone:** jakość wypalenia płytek na prawdziwym laserze i materiale.
+
+## Okno Obraz (ilustracja do REQ-06-042 i REQ-02-017)
+
+Te wymagania mają testy automatyczne (`web/e2e/images.spec.ts`). Zdjęcie na zrzutach to kula wyliczona w teście.
+
+| Widok | Zrzut |
+|---|---|
+| punkty lasera 1:1 | ![obraz](img/m4/image.png) |
+| cały obraz, tryb Jarvis | ![całość](img/m4/image-whole.png) |
+| powiększenie 8:1 ze śladem plamki 0,15 mm | ![plamka](img/m4/image-spot.png) |
+| wersja angielska | ![image](img/m4/image-en.png) |
+| obraz z maską na obszarze roboczym | ![maska](img/m4/image-canvas.png) |
+| ten sam obraz w podglądzie zadania | ![zadanie](img/m4/image-job.png) |
+
+Przegląd zrzutów wykrył trzy usterki, poprawione przed zatwierdzeniem: ślad plamki był włączony od razu i bez wyjaśnienia, więc obraz wyglądał na za ciemny; pole DPI ucinało tekst; odrzucona wartość zostawała w polu bez komunikatu.
+
+**Niesprawdzone:** jakość wypalenia zdjęcia na prawdziwym laserze i materiale.

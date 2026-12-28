@@ -88,6 +88,8 @@ pub struct Workbench {
     pub clipboard: Vec<Object>,
     /// Warstwy używane przez obiekty w schowku (dla dokumentów, które ich nie mają).
     pub clipboard_layers: Vec<Layer>,
+    /// Dane obrazów ze schowka.
+    pub clipboard_images: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
     pub autosave: Option<Autosave>,
     pub prefs: Option<PrefStore>,
     /// Okno GUI wykonujące polecenia okna (widok, narzędzia; REQ-01-029).
@@ -109,6 +111,7 @@ impl Workbench {
             active: 0,
             clipboard: Vec::new(),
             clipboard_layers: Vec::new(),
+            clipboard_images: Default::default(),
             autosave: None,
             prefs: None,
             window: None,
@@ -386,6 +389,7 @@ fn copy_to_clipboard(
     let ids = top_most(&s.doc, s.targets(ids)?);
     let mut objs = Vec::new();
     let mut layers: Vec<Layer> = Vec::new();
+    let mut images = std::collections::BTreeMap::new();
     for id in &ids {
         let o = s.doc.find(*id).expect("sprawdzone");
         let mut m = s.doc.materialize(o)?;
@@ -403,8 +407,16 @@ fn copy_to_clipboard(
                 }
             }
         }
+        for (leaf, _) in s.doc.leaves_of(*id)? {
+            if let bc_doc::Kind::Image { source, .. } = &leaf.kind {
+                if let Some(d) = s.doc.images.get(source) {
+                    images.insert(source.clone(), d.clone());
+                }
+            }
+        }
         objs.push(m);
     }
+    w.clipboard_images = images;
     w.clipboard = objs;
     w.clipboard_layers = layers;
     Ok(ids)
@@ -453,6 +465,24 @@ struct PasteParams {
     offset: Option<[f64; 2]>,
 }
 
+/// Obrazy ze schowka trafiają na warstwę w trybie Image także w dokumencie, w którym
+/// warstwa o tym numerze ma inny tryb — inaczej zadanie by je pominęło.
+fn image_layers(doc: &mut bc_doc::Document, objs: &mut [Object]) -> Result<(), CmdError> {
+    for o in objs {
+        if matches!(o.kind, bc_doc::Kind::Image { .. }) {
+            let fits = doc.layer(o.layer).is_ok()
+                && bc_io::image_file::use_layer(doc, o.layer).map_err(crate::files::io_err)?;
+            if !fits {
+                o.layer = bc_io::image_file::image_layer(doc).map_err(crate::files::io_err)?;
+            }
+        }
+        if let Some(c) = o.children_mut() {
+            image_layers(doc, c)?;
+        }
+    }
+    Ok(())
+}
+
 fn edit_paste(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
     let p: PasteParams = parse(p)?;
     if w.clipboard.is_empty() {
@@ -465,7 +495,13 @@ fn edit_paste(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
     };
     let clip = w.clipboard.clone();
     let layers = w.clipboard_layers.clone();
+    let images = w.clipboard_images.clone();
     let s = w.active_mut();
+    for (name, data) in images {
+        s.doc.images.entry(name).or_insert(data);
+    }
+    let mut clip = clip;
+    image_layers(&mut s.doc, &mut clip)?;
     for l in layers {
         if s.doc.layer(l.index).is_err() {
             s.doc.layers.push(l);

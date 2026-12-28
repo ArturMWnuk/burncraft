@@ -58,12 +58,12 @@ Rozpraszanie błędu zależy od wszystkich wcześniejszych pikseli. Kafelek poli
 - Tryby z rozpraszaniem liczą **cały** obraz raz i trzymają wynik po jednym bicie na piksel (20 000 × 20 000 px to 50 MB). Kafelki są z niego wycinane.
 - Podgląd, eksport bitmapy i planer używają tej samej klasy `Raster` i tej samej pamięci podręcznej. Zgodność wynika z konstrukcji i jest sprawdzana testem.
 
-Podgląd 1:1 rysuje plamkę o zadanej średnicy na każdym wypalonym pikselu. Pokazuje, czy linie się zlewają; nie jest symulacją wypalenia materiału (M4.3).
+Podgląd 1:1 rysuje plamkę o zadanej średnicy na każdym wypalonym pikselu. Wiązka świeci na całej długości piksela, więc ślad wystaje poza niego o promień plamki. Domyślnie okno pokazuje same punkty (plamka 0). Ślad pokazuje, czy linie się zlewają; nie jest symulacją wypalenia materiału (M4.3).
 
 ### 7. Wyświetlanie na obszarze roboczym
 
 - Dekoder buduje piramidę: każdy poziom ma połowę boku poprzedniego. Okno pobiera kafelki 512 × 512 px potrzebnego poziomu metodą kanału `gui.image_tile` i trzyma je w teksturach z limitem.
-- Korekty tonalne, negatyw, lustro i maska działają w shaderze (tablica 256 wartości z rdzenia). Przesunięcie suwaka nie wymaga nowych kafelków.
+- Korekty tonalne, negatyw, lustro i maska działają na GPU (tablica 256 wartości z rdzenia, maska w buforze szablonu). Przesunięcie suwaka nie wymaga nowych kafelków.
 - Obszar roboczy pokazuje obraz przed ditherem. Wynik ditheru jest w oknie Obraz.
 
 ### 8. Planer

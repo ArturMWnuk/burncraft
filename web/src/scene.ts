@@ -17,6 +17,25 @@ export interface Layer {
   air_assist: boolean;
 }
 
+// Obraz do narysowania (`images` obiektu: sam obraz albo obrazy w grupie, tablicy, klonie).
+export interface SceneImage {
+  id: number;
+  layer: number;
+  source: string;
+  /** Rozmiar oryginału w pikselach i liczba poziomów kafelków. */
+  size: [number, number];
+  levels: number;
+  /** Prostokąt lokalny w mm i jego transformacja do świata. */
+  w: number;
+  h: number;
+  matrix: [number, number, number, number, number, number];
+  crop: [number, number, number, number];
+  mirror: [boolean, boolean];
+  /** Korekty tonalne: 256 wartości (base64). */
+  lut: string;
+  mask: { polygons: number[][]; invert: boolean } | null;
+}
+
 export interface SceneObject {
   id: number;
   /** Skrót geometrii i wyglądu — scena przyrostowa (`gui.scene {have}`). */
@@ -44,6 +63,7 @@ export interface SceneObject {
   /** Własne ustawienia cięcia obiektu (opis) i czy mają je elementy grupy. */
   cut?: string | null;
   cut_children?: boolean;
+  images?: SceneImage[];
 }
 
 export interface Scene {

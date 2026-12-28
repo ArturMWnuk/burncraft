@@ -64,7 +64,7 @@ async function openDialog(page: Page) {
 }
 
 test("req_02_096_import_image_and_show_on_canvas", async ({ page }) => {
-  await page.getByTestId("tb-import").click();
+  await page.getByTestId("tb-file.import").click();
   await pickPath(page, gradient());
   await expect.poll(() => objects(page)).toBe(1);
   await run(page, "edit.undo");

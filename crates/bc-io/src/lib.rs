@@ -7,10 +7,13 @@ pub mod dxf_io;
 pub mod excellon;
 pub mod gerber;
 pub mod hpgl;
+pub mod image_file;
 pub mod lbrn;
 pub mod svg;
 
+use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use bc_doc::{Document, Kind, Layer, Object, ObjectId, DEFAULT_PALETTE};
 use bc_geom::{Affine, BezPath};
@@ -107,6 +110,8 @@ pub struct Item {
     pub color_key: Option<LayerKey>,
     /// Klucz wg nazwy.
     pub name_key: Option<LayerKey>,
+    /// Nazwa obiektu.
+    pub name: Option<String>,
 }
 
 /// Definicja warstwy niesiona przez plik (np. CutSetting w .lbrn2).
@@ -125,6 +130,10 @@ pub struct Imported {
     pub items: Vec<Item>,
     pub layers: Vec<LayerDef>,
     pub warnings: Vec<String>,
+    /// Dane obrazów użytych w `items` (nazwa = skrót treści).
+    pub images: BTreeMap<String, Arc<[u8]>>,
+    /// Zmniejsz obrazy większe niż obszar roboczy.
+    pub fit_images: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -133,6 +142,7 @@ pub struct Applied {
     pub ids: Vec<ObjectId>,
     /// Utworzone warstwy (indeksy).
     pub layers_added: Vec<u8>,
+    pub warnings: Vec<String>,
 }
 
 /// Wstawia wynik importu do dokumentu.
@@ -163,6 +173,12 @@ pub fn apply(doc: &mut Document, imp: &Imported, opt: &ImportOptions) -> Result<
             l.power_min = v.min(l.power_max);
         }
     }
+    let mut warnings = Vec::new();
+    for (name, data) in &imp.images {
+        doc.images
+            .entry(name.clone())
+            .or_insert_with(|| data.clone());
+    }
     let mut objs = Vec::new();
     for it in &imp.items {
         let key = match &opt.layer_by {
@@ -170,18 +186,47 @@ pub fn apply(doc: &mut Document, imp: &Imported, opt: &ImportOptions) -> Result<
             LayerBy::Name => it.name_key.clone().or_else(|| it.color_key.clone()),
             LayerBy::Single(i) => Some(LayerKey::Index(*i)),
         };
+        let is_image = matches!(it.kind, Kind::Image { .. });
         let layer = match key {
+            Some(LayerKey::Index(i)) if is_image => {
+                let i = resolve_layer(doc, &LayerKey::Index(i), &mut added)?;
+                if !image_file::use_layer(doc, i)? {
+                    warnings.push(format!(
+                        "warstwa {i} nie jest w trybie Image — obraz nie zostanie wypalony"
+                    ));
+                }
+                i
+            }
+            _ if is_image => image_file::image_layer(doc)?,
             Some(k) => resolve_layer(doc, &k, &mut added)?,
             None => 0,
         };
         let mut o = Object::new(doc.alloc_id(), layer, it.kind.clone());
+        o.name = it.name.clone();
         o.transform = it.transform.as_coeffs();
+        if imp.fit_images {
+            if let Kind::Image { w, h, .. } = &mut o.kind {
+                let k = (doc.workspace.width / *w).min(doc.workspace.height / *h);
+                if k < 1.0 {
+                    warnings.push(format!(
+                        "obraz {:.0} × {:.0} mm zmniejszony do obszaru roboczego ({:.1} %)",
+                        *w,
+                        *h,
+                        k * 100.0
+                    ));
+                    *w *= k;
+                    *h *= k;
+                }
+            }
+        }
         // dzieci grup z importu (np. .lbrn2) dostają identyfikatory dokumentu i istniejące warstwy
         bc_doc::renumber_kind(&mut o.kind, &mut doc.next_id);
         ensure_child_layers(doc, &o, &mut added);
         objs.push(o);
     }
-    let ids = if opt.group && !objs.is_empty() {
+    // pojedynczy obraz nie potrzebuje grupy
+    let lone = objs.len() == 1 && matches!(objs[0].kind, Kind::Image { .. });
+    let ids = if opt.group && !objs.is_empty() && !lone {
         let layer = objs[0].layer;
         let gid = doc.alloc_id();
         doc.objects
@@ -195,6 +240,7 @@ pub fn apply(doc: &mut Document, imp: &Imported, opt: &ImportOptions) -> Result<
     Ok(Applied {
         ids,
         layers_added: added,
+        warnings,
     })
 }
 
@@ -315,37 +361,52 @@ pub(crate) fn hex(r: u8, g: u8, b: u8) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-/// Geometria do eksportu: (warstwa, ścieżki świata) w kolejności warstw.
-pub(crate) fn export_paths(
-    doc: &Document,
+/// Liście do eksportu z transformacją do świata.
+pub(crate) fn export_leaves<'a>(
+    doc: &'a Document,
     opt: &ExportOptions,
-) -> Result<Vec<(Layer, Vec<BezPath>)>, IoError> {
-    let mut leaves: Vec<(u8, ObjectId, BezPath)> = match &opt.ids {
-        None => doc.world_paths()?,
+) -> Result<Vec<(&'a Object, Affine)>, IoError> {
+    let mut leaves = match &opt.ids {
+        None => doc.world_leaves()?,
         Some(ids) => {
             let mut v = Vec::new();
             for id in ids {
-                v.extend(doc.paths_of(*id)?);
+                v.extend(doc.leaves_of(*id)?);
             }
             v
         }
     };
     if !opt.include_helpers {
-        leaves.retain(|(layer, id, _)| {
-            let helper = doc.find(*id).is_some_and(|o| o.helper);
+        leaves.retain(|(o, _)| {
             let tool = doc
-                .layer(*layer)
+                .layer(o.layer)
                 .map(|l| l.role != bc_doc::LayerRole::Cut)
                 .unwrap_or(false);
-            !helper && !tool
+            !o.helper && !tool
         });
+    }
+    Ok(leaves)
+}
+
+/// Geometria do eksportu (bez obrazów): (warstwa, ścieżki świata) w kolejności warstw.
+pub(crate) fn export_paths(
+    doc: &Document,
+    opt: &ExportOptions,
+) -> Result<Vec<(Layer, Vec<BezPath>)>, IoError> {
+    let mut leaves: Vec<(u8, BezPath)> = Vec::new();
+    for (o, a) in export_leaves(doc, opt)? {
+        if !matches!(o.kind, Kind::Image { .. }) {
+            let mut p = o.local_path()?;
+            p.apply_affine(a);
+            leaves.push((o.layer, p));
+        }
     }
     let mut out: Vec<(Layer, Vec<BezPath>)> = Vec::new();
     for l in &doc.layers {
         let paths: Vec<BezPath> = leaves
             .iter()
-            .filter(|(li, _, _)| *li == l.index)
-            .map(|(_, _, p)| p.clone())
+            .filter(|(li, _)| *li == l.index)
+            .map(|(_, p)| p.clone())
             .collect();
         if !paths.is_empty() {
             out.push((l.clone(), paths));
@@ -366,6 +427,8 @@ pub enum Format {
     Gerber,
     /// Wiercenia Excellon.
     Excellon,
+    /// PNG, JPG, BMP, GIF, TIFF, WebP.
+    Image,
 }
 
 impl Format {
@@ -381,6 +444,7 @@ impl Format {
                 Some(Format::Gerber)
             }
             "drl" | "xln" | "xnc" | "exc" | "drd" => Some(Format::Excellon),
+            "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tif" | "tiff" | "webp" => Some(Format::Image),
             _ => None,
         }
     }
@@ -390,7 +454,7 @@ impl Format {
 pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError> {
     let unsupported = || {
         IoError::Unsupported(format!(
-            "{} (obsługiwane: svg, dxf, plt/hpgl, lbrn2, gerber, excellon)",
+            "{} (obsługiwane: svg, dxf, plt/hpgl, lbrn2, gerber, excellon, png, jpg, bmp, gif, tiff, webp)",
             path.display()
         ))
     };
@@ -402,6 +466,7 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
     // pliki produkcyjne PCB mają różne rozszerzenia (.txt, .cmp, .g2l…), a wiercenia
     // bywają zapisane jako Gerber — decyduje zawartość
     let fmt = match known {
+        None if bc_image::is_image(&data) => Some(Format::Image),
         None | Some(Format::Gerber | Format::Excellon) if gerber::sniff(&data) => {
             Some(Format::Gerber)
         }
@@ -419,6 +484,13 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
         Format::Lbrn => lbrn::import_lbrn(&data, opt),
         Format::Gerber => gerber::import(&data, opt),
         Format::Excellon => excellon::import(&data, opt),
+        Format::Image => {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            image_file::import_dpi(&data, &name, opt.dpi)
+        }
     }
 }
 

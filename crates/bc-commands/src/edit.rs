@@ -23,11 +23,29 @@ pub(crate) fn geom(e: GeomError) -> CmdError {
 
 // ---------- pomocnicze ----------
 
+/// Czy obiekt jest obrazem albo go zawiera (grupa, tablica, klon).
+pub(crate) fn has_image(doc: &Document, id: ObjectId) -> Result<bool, CmdError> {
+    Ok(doc
+        .leaves_of(id)?
+        .iter()
+        .any(|(o, _)| matches!(o.kind, Kind::Image { .. })))
+}
+
+/// Odmowa poleceń zmieniających kształt ścieżki (ADR 0017 §1).
+pub(crate) fn no_image(id: ObjectId) -> CmdError {
+    invalid(format!(
+        "obiekt {id} to obraz — to polecenie działa tylko na kształtach"
+    ))
+}
+
 /// Geometria obiektu we współrzędnych świata (wszystkie liście połączone).
 pub(crate) fn world_path(doc: &Document, id: ObjectId) -> Result<BezPath, CmdError> {
     let o = doc
         .find(id)
         .ok_or_else(|| CmdError::new("not_found", format!("nie znaleziono obiektu {id}")))?;
+    if has_image(doc, id)? {
+        return Err(no_image(id));
+    }
     let mut out = Vec::new();
     o.world_paths(
         doc,
@@ -75,7 +93,7 @@ pub(crate) fn apply_world(doc: &mut Document, id: ObjectId, t: Affine) {
 #[derive(Clone, Copy)]
 pub(crate) struct Place {
     parent: Option<ObjectId>,
-    index: usize,
+    pub(crate) index: usize,
 }
 
 /// Miejsce pierwszego z obiektów w jego kontenerze (wyniki operacji trafiają tam).
@@ -149,6 +167,9 @@ pub(crate) fn ensure_path(doc: &mut Document, id: ObjectId) -> Result<BezPath, C
         return Err(invalid(format!(
             "obiekt {id} jest grupą — rozgrupuj go albo wskaż elementy"
         )));
+    }
+    if matches!(o.kind, Kind::Image { .. }) {
+        return Err(no_image(id));
     }
     if o.locked {
         return Err(CmdError::new(
@@ -595,7 +616,11 @@ fn path_close(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let ids = s.targets(&p.ids)?;
     let mut total = 0;
     for id in &ids {
-        if matches!(s.doc.find(*id).map(|o| &o.kind), Some(Kind::Group { .. })) {
+        // grupy i obrazy nie mają własnych podścieżek
+        if matches!(
+            s.doc.find(*id).map(|o| &o.kind),
+            Some(Kind::Group { .. } | Kind::Image { .. })
+        ) {
             continue;
         }
         let path = ensure_path(&mut s.doc, *id)?;
@@ -628,7 +653,13 @@ fn path_join(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 
 fn path_remove_duplicates(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: Ids = parse(p)?;
-    let ids = top_most(&s.doc, s.targets(&p.ids)?);
+    let mut ids = Vec::new();
+    for id in top_most(&s.doc, s.targets(&p.ids)?) {
+        // dwa obrazy o tej samej ramce to nie duplikaty
+        if !has_image(&s.doc, id)? {
+            ids.push(id);
+        }
+    }
     let paths: Vec<BezPath> = ids
         .iter()
         .map(|id| world_path(&s.doc, *id))

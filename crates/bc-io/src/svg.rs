@@ -1,12 +1,17 @@
 //! Import SVG (usvg) i eksport SVG w mm (ADR 0008).
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
-use bc_doc::{Document, Kind};
+use bc_doc::{Document, ImageSettings, Kind};
 use bc_geom::{Affine, BezPath, Point};
 use usvg::tiny_skia_path::PathSegment;
 
-use crate::{export_paths, hex, ExportOptions, ImportOptions, Imported, IoError, Item, LayerKey};
+use crate::{
+    export_leaves, export_paths, hex, ExportOptions, ImportOptions, Imported, IoError, Item,
+    LayerKey,
+};
 
 const INKSCAPE_NS: &str = "http://www.inkscape.org/namespaces/inkscape";
 
@@ -19,7 +24,6 @@ struct Meta {
     /// id grupy -> inkscape:label.
     labels: HashMap<String, String>,
     texts: usize,
-    images: usize,
     /// SVG po dodaniu brakujących id grup z etykietami.
     patched: String,
 }
@@ -86,13 +90,12 @@ fn meta(text: &str) -> Result<Meta, IoError> {
         }
     }
     let mut labels = HashMap::new();
-    let (mut texts, mut images) = (0, 0);
+    let mut texts = 0;
     // grupy z etykietą, ale bez id — usvg by je usunął; dostaną id przed parsowaniem
     let mut inject: Vec<usize> = Vec::new();
     for n in doc.descendants().filter(|n| n.is_element()) {
         match n.tag_name().name() {
             "text" => texts += 1,
-            "image" => images += 1,
             "g" => {
                 if let Some(label) = n.attribute((INKSCAPE_NS, "label")) {
                     let id = match n.attribute("id") {
@@ -122,7 +125,6 @@ fn meta(text: &str) -> Result<Meta, IoError> {
         dpi,
         labels,
         texts,
-        images,
         patched,
     })
 }
@@ -227,18 +229,83 @@ fn walk(g: &usvg::Group, view: Affine, label: Option<&str>, meta: &Meta, out: &m
                     transform: Affine::IDENTITY,
                     color_key: color.map(LayerKey::Color),
                     name_key: label.map(|l| LayerKey::Name(l.to_string())),
+                    name: None,
                 });
             }
-            usvg::Node::Image(_) | usvg::Node::Text(_) => {}
+            usvg::Node::Image(im) => {
+                if im.is_visible() {
+                    image(im, view, label, out);
+                }
+            }
+            usvg::Node::Text(_) => {}
         }
     }
+}
+
+/// Obraz osadzony w SVG: dane i transformacja z pikseli do mm.
+fn image(im: &usvg::Image, view: Affine, label: Option<&str>, out: &mut Imported) {
+    let bytes = match im.kind() {
+        usvg::ImageKind::JPEG(d)
+        | usvg::ImageKind::PNG(d)
+        | usvg::ImageKind::GIF(d)
+        | usvg::ImageKind::WEBP(d) => d,
+        usvg::ImageKind::SVG(_) => {
+            out.warnings
+                .push("pominięto SVG zagnieżdżony jako obraz".into());
+            return;
+        }
+    };
+    let source = bc_image::embed(bytes)
+        .map_err(crate::image_file::image_err)
+        .and_then(|e| crate::image_file::add_data(out, e.data));
+    let source = match source {
+        Ok(s) => s,
+        Err(e) => {
+            out.warnings.push(format!("pominięto obraz SVG: {e}"));
+            return;
+        }
+    };
+    let (pw, ph) = (im.size().width() as f64, im.size().height() as f64);
+    let px = view * to_affine(im.abs_transform());
+    let [a, b, c, d, _, _] = px.as_coeffs();
+    let (w, h) = (a.hypot(b) * pw, c.hypot(d) * ph);
+    if !(w > 0.0 && h > 0.0 && w.is_finite() && h.is_finite()) {
+        return;
+    }
+    // prostokąt w × h mm (y w górę) → piksele obrazu (y w dół) → mm strony
+    let local = Affine::new([pw / w, 0.0, 0.0, -ph / h, 0.0, ph]);
+    out.items.push(Item {
+        kind: Kind::Image {
+            source,
+            w,
+            h,
+            settings: ImageSettings::default(),
+        },
+        transform: px * local,
+        color_key: None,
+        name_key: label.map(|l| LayerKey::Name(l.to_string())),
+        name: None,
+    });
 }
 
 pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
     let text = std::str::from_utf8(data)
         .map_err(|_| IoError::Parse("SVG: plik nie jest w UTF-8".into()))?;
     let m = meta(text)?;
-    let tree = usvg::Tree::from_data(m.patched.as_bytes(), &usvg::Options::default())
+    // cudzy SVG nie może wczytać pliku z dysku: odnośniki spoza pliku są pomijane
+    let external = Arc::new(AtomicUsize::new(0));
+    let seen = external.clone();
+    let options = usvg::Options {
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_data: usvg::ImageHrefResolver::default_data_resolver(),
+            resolve_string: Box::new(move |_, _| {
+                seen.fetch_add(1, Ordering::Relaxed);
+                None
+            }),
+        },
+        ..Default::default()
+    };
+    let tree = usvg::Tree::from_data(m.patched.as_bytes(), &options)
         .map_err(|e| IoError::Parse(format!("SVG: {e}")))?;
     // usvg przelicza jednostki fizyczne na px przy 96 DPI
     let dpi = if m.physical_units {
@@ -258,10 +325,10 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
     if m.texts > 0 {
         out.warnings.push(format!("pominięto tekst SVG ({} elementów) — import tekstu wymaga fontów (M4); zamień tekst na krzywe w programie źródłowym", m.texts));
     }
-    if m.images > 0 {
+    let external = external.load(Ordering::Relaxed);
+    if external > 0 {
         out.warnings.push(format!(
-            "pominięto obrazy SVG ({}) — import obrazów od M4",
-            m.images
+            "pominięto obrazy spoza pliku SVG ({external}) — osadź je w SVG albo zaimportuj osobno"
         ));
     }
     Ok(out)
@@ -274,6 +341,56 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Element `<image>`: PNG z danymi oryginału albo z przyciętym i odbitym obrazem.
+fn image_tag(doc: &Document, o: &bc_doc::Object, a: Affine) -> Result<Option<String>, IoError> {
+    let Kind::Image {
+        source,
+        w,
+        h,
+        settings: s,
+    } = &o.kind
+    else {
+        return Ok(None);
+    };
+    let Some(data) = doc.images.get(source) else {
+        return Ok(None);
+    };
+    let plain = s.crop.is_none() && !s.mirror_x && !s.mirror_y && s.mask.is_none();
+    let png = if plain && source.ends_with(".png") {
+        data.to_vec()
+    } else {
+        let one = ImageSettings {
+            pass_through: true,
+            ..s.clone()
+        };
+        let p = bc_image::Placement {
+            w: *w,
+            h: *h,
+            affine: Affine::IDENTITY,
+        };
+        bc_image::raster(source, data, &one, &p, 1.0, 0.0)
+            .and_then(|r| {
+                let dpi = 25.4 / r.grid().px;
+                bc_image::encode(
+                    &r.render(),
+                    r.cols(),
+                    r.rows(),
+                    dpi,
+                    bc_image::OutFormat::Png,
+                )
+            })
+            .map_err(crate::image_file::image_err)?
+    };
+    // SVG ma y w dół: obraz stoi w (0, 0)–(w, h) po odbiciu układu lokalnego
+    let m = a * Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, *h]);
+    let c = m.as_coeffs().map(|v| v.to_string()).join(" ");
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(png);
+    Ok(Some(format!(
+        "<image width=\"{w}\" height=\"{h}\" preserveAspectRatio=\"none\" transform=\"matrix({c})\" xlink:href=\"data:image/png;base64,{b64}\"/>\n"
+    )))
+}
+
 /// SVG 1.1 w mm: grupa na warstwę (id i inkscape:label = nazwa), obrys w kolorze warstwy.
 pub fn export(doc: &Document, opt: &ExportOptions) -> Result<String, IoError> {
     let (w, h) = (doc.workspace.width, doc.workspace.height);
@@ -281,13 +398,19 @@ pub fn export(doc: &Document, opt: &ExportOptions) -> Result<String, IoError> {
     let mut s = String::new();
     s.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     s.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"{INKSCAPE_NS}\" version=\"1.1\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:inkscape=\"{INKSCAPE_NS}\" version=\"1.1\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n"
     ));
     s.push_str(&format!(
         "<!-- BurnCraft {} : {} -->\n",
         env!("CARGO_PKG_VERSION"),
         esc(&doc.name).replace("--", "- -")
     ));
+    // obrazy pod kształtami
+    for (o, a) in export_leaves(doc, opt)? {
+        if let Some(t) = image_tag(doc, o, flip * a)? {
+            s.push_str(&t);
+        }
+    }
     for (layer, paths) in export_paths(doc, opt)? {
         s.push_str(&format!(
             "<g id=\"layer-{}\" inkscape:groupmode=\"layer\" inkscape:label=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"0.1\">\n",

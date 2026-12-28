@@ -1,9 +1,12 @@
 //! Scena dla kanwy GUI: polilinie obiektów we współrzędnych świata (mm),
 //! warstwy, zaznaczenie, karty dokumentów i historia (`gui.scene`).
 
+use base64::Engine;
 use bc_commands::Workbench;
 use bc_geom::{Affine, BezPath, PathEl, Point};
 use serde_json::{json, Value};
+
+const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
 
 /// Punkty przyciągania ścieżki (płaskie tablice x,y): węzły w numeracji
 /// poleceń `node.*` (bc_geom::nodes) i środki segmentów (t = 0,5).
@@ -66,6 +69,70 @@ fn cut_inside(o: &bc_doc::Object) -> bool {
         .any(|c| c.cut.is_some() || cut_inside(c))
 }
 
+/// Bok kafelka obrazu w pikselach (`gui.image_tile`).
+pub const TILE: u32 = 512;
+
+/// Kafelek (x, y) poziomu piramidy: szarość 8 bitów, base64.
+pub fn image_tile(source: &str, data: &[u8], level: u64, x: u64, y: u64) -> Result<Value, String> {
+    let d = bc_image::decode_cached(source, data).map_err(|e| e.to_string())?;
+    let level = usize::try_from(level).unwrap_or(usize::MAX);
+    if level >= d.level_count() {
+        return Err(format!("obraz nie ma poziomu {level}"));
+    }
+    let (w, h) = d.level_size(level);
+    let at = |v: u64, max: u32| {
+        u32::try_from(v)
+            .ok()
+            .and_then(|v| v.checked_mul(TILE))
+            .filter(|v| *v < max)
+            .ok_or_else(|| format!("brak kafelka {x}, {y}"))
+    };
+    let t = d.level_tile(level, at(x, w)?, at(y, h)?, TILE, TILE);
+    Ok(json!({"w": t.w, "h": t.h, "data": B64.encode(&t.px)}))
+}
+
+/// Dane do rysowania obrazu: transformacja do świata, korekty i maska.
+fn drawn_image(doc: &bc_doc::Document, o: &bc_doc::Object, a: Affine) -> Option<Value> {
+    let bc_doc::Kind::Image {
+        source,
+        w,
+        h,
+        settings,
+    } = &o.kind
+    else {
+        return None;
+    };
+    let d = doc
+        .images
+        .get(source)
+        .and_then(|d| bc_image::decode_cached(source, d).ok())?;
+    // poziomy dla okna: ostatni mieści się w jednym kafelku
+    let levels = (0..d.level_count())
+        .position(|l| {
+            let (w, h) = d.level_size(l);
+            w <= TILE && h <= TILE
+        })
+        .map_or(d.level_count(), |l| l + 1);
+    let mask = settings.mask.as_ref().map(|m| {
+        let polys: Vec<Vec<f64>> = bc_geom::parse_svg_path(&m.d)
+            .map(|p| bc_geom::flatten(&p, 0.02))
+            .unwrap_or_default()
+            .iter()
+            .map(|q| q.iter().flat_map(|p| [r4(p.x), r4(p.y)]).collect())
+            .collect();
+        json!({"polygons": polys, "invert": m.invert})
+    });
+    Some(json!({
+        "id": o.id, "layer": o.layer, "source": source,
+        "size": [d.width, d.height], "levels": levels,
+        "w": w, "h": h, "matrix": a.as_coeffs(),
+        "crop": settings.crop.unwrap_or([0, 0, d.width, d.height]),
+        "mirror": [settings.mirror_x, settings.mirror_y],
+        "lut": B64.encode(bc_image::tone_lut(settings)),
+        "mask": mask,
+    }))
+}
+
 /// Współrzędna zaokrąglona do 0,1 µm — krótszy JSON sceny (dokładne wartości
 /// węzłów do edycji daje `node.list`).
 fn r4(v: f64) -> f64 {
@@ -77,6 +144,7 @@ fn r4(v: f64) -> f64 {
 fn object_hash(
     o: &bc_doc::Object,
     paths: &[(u8, bc_doc::ObjectId, BezPath)],
+    images: &[(&bc_doc::Object, Affine)],
     tolerance: f64,
 ) -> String {
     use std::hash::{Hash, Hasher};
@@ -87,6 +155,12 @@ fn object_hash(
     (o.cut.map(|c| c.describe()), cut_inside(o)).hash(&mut h);
     for v in o.transform {
         v.to_bits().hash(&mut h);
+    }
+    for (o, a) in images {
+        serde_json::to_string(&o.kind)
+            .unwrap_or_default()
+            .hash(&mut h);
+        a.as_coeffs().map(f64::to_bits).hash(&mut h);
     }
     for (layer, id, p) in paths {
         (layer, id).hash(&mut h);
@@ -166,7 +240,9 @@ pub fn build(
             if let Err(e) = o.world_paths(doc, Affine::IDENTITY, &mut paths) {
                 error = Some(e.to_string());
             }
-            let hash = object_hash(o, &paths, tolerance);
+            let mut images = doc.leaves_of(o.id).unwrap_or_default();
+            images.retain(|(l, _)| matches!(l.kind, bc_doc::Kind::Image { .. }));
+            let hash = object_hash(o, &paths, &images, tolerance);
             if have
                 .and_then(|m| m.get(&o.id.to_string()))
                 .and_then(Value::as_str)
@@ -210,7 +286,13 @@ pub fn build(
                 .unwrap_or(Value::Null);
             let nodes: Vec<f64> = nodes.into_iter().map(r4).collect();
             let mids: Vec<f64> = mids.into_iter().map(r4).collect();
+            let images: Vec<Value> = images
+                .iter()
+                .filter_map(|(l, a)| drawn_image(doc, l, *a))
+                .collect();
+            let own = matches!(o.kind, bc_doc::Kind::Image { .. });
             json!({
+                "image": if own { images.first().cloned() } else { None }, "images": images,
                 "id": o.id, "hash": hash, "name": o.name, "type": kind, "layer": o.layer,
                 "visible": o.visible, "locked": o.locked, "helper": o.helper,
                 "note": o.note, "transform": o.transform, "bbox": bbox,

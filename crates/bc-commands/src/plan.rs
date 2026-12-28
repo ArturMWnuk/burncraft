@@ -476,6 +476,9 @@ struct PreviewParams {
 
 #[derive(Serialize, JsonSchema)]
 struct PreviewSeg {
+    /// Numer pierwszego odcinka zadania (from_segment w job.start). Wiersz obrazu to jeden
+    /// odcinek podglądu zamiast tysięcy, więc numery nie są kolejne.
+    index: usize,
     /// Indeks operacji w `ops`.
     op: usize,
     /// travel | cut | dwell
@@ -514,7 +517,7 @@ struct PreviewPart {
     op: usize,
     /// Obiekt, z którego powstała część (jeśli jednoznaczny).
     object: Option<ObjectId>,
-    /// Pierwszy segment cięcia części.
+    /// Pierwszy segment cięcia części: pozycja na liście `segments`.
     segment: usize,
     /// Punkt startowy (REQ-09-006).
     start: [f64; 2],
@@ -533,6 +536,26 @@ struct PreviewResult {
     kerf: Vec<bc_plan::KerfOutline>,
     /// Szerokość cięcia każdej operacji (2 × kerf), mm; 0 = bez kerfu.
     kerf_width: Vec<f64>,
+    /// Przetworzone obrazy zadania.
+    images: Vec<crate::images::PlanImage>,
+}
+
+/// Czy odcinek `i` jest dalszym ciągiem wiersza obrazu (ta sama prosta i prędkość).
+fn row_continues(job: &bc_plan::Job, segs: &[bc_plan::Seg], i: usize) -> bool {
+    let Some(a) = i.checked_sub(1).map(|k| &segs[k]) else {
+        return false;
+    };
+    let b = &segs[i];
+    let cut = bc_plan::SegKind::Cut;
+    if job.ops[b.op].mode != bc_doc::LayerMode::Image
+        || (a.op, a.kind, b.kind) != (b.op, cut, cut)
+        || a.speed != b.speed
+    {
+        return false;
+    }
+    let (u, v) = (a.to - a.from, b.to - b.from);
+    let n = u.hypot() * v.hypot();
+    n > 0.0 && u.dot(v) > 0.999_999 * n
 }
 
 fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
@@ -610,7 +633,17 @@ fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         let len = d.hypot();
         let dir = (len > 1e-9).then_some([d.x / len, d.y / len]);
         let [t0, t1] = times.get(i).copied().unwrap_or([0.0, 0.0]);
+        // piksele jednego wiersza obrazu: jeden odcinek ze średnią mocą
+        if row_continues(&job, &segs, i) {
+            let last: &mut PreviewSeg = out.last_mut().expect("poprzedni odcinek wiersza");
+            let to = doc_pt(g.to);
+            let done = (last.to[0] - last.from[0]).hypot(last.to[1] - last.from[1]);
+            last.power = (last.power * done + g.power * len) / (done + len);
+            (last.to, last.t1) = (to, t1);
+            continue;
+        }
         out.push(PreviewSeg {
+            index: i,
             op: g.op,
             kind,
             from: doc_pt(g.from),
@@ -659,7 +692,7 @@ fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             index: parts.len() + 1,
             op: g.op,
             object,
-            segment: i,
+            segment: out.len() - 1,
             start,
         });
     }
@@ -681,6 +714,7 @@ fn plan_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         parts,
         kerf,
         kerf_width,
+        images: crate::images::plan_images(s, p.selection_only)?,
     })
 }
 

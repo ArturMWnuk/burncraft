@@ -218,6 +218,7 @@ dependencies = [
  "bc-doc",
  "bc-drivers",
  "bc-geom",
+ "bc-image",
  "bc-io",
  "bc-materials",
  "bc-plan",
@@ -239,6 +240,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "zip",
 ]
@@ -249,6 +251,7 @@ version = "0.1.0"
 dependencies = [
  "bc-doc",
  "bc-geom",
+ "bc-image",
  "bc-plan",
  "bc-sim",
  "nusb",
@@ -280,6 +283,7 @@ dependencies = [
  "bc-commands",
  "bc-doc",
  "bc-geom",
+ "bc-image",
  "bc-mcp",
  "getrandom 0.4.3",
  "serde",
@@ -294,15 +298,20 @@ dependencies = [
 name = "bc-image"
 version = "0.1.0"
 dependencies = [
+ "bc-doc",
+ "bc-geom",
  "image",
+ "thiserror",
 ]
 
 [[package]]
 name = "bc-io"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "bc-doc",
  "bc-geom",
+ "bc-image",
  "dxf",
  "kurbo",
  "roxmltree",
@@ -335,6 +344,7 @@ dependencies = [
  "bc-doc",
  "bc-drivers",
  "bc-geom",
+ "bc-image",
  "bc-plan",
  "bc-sim",
  "futures-core",
@@ -352,6 +362,7 @@ version = "0.1.0"
 dependencies = [
  "bc-doc",
  "bc-geom",
+ "bc-image",
  "schemars",
  "serde",
  "serde_json",
@@ -369,6 +380,7 @@ version = "0.1.0"
 dependencies = [
  "bc-doc",
  "bc-geom",
+ "bc-image",
  "bc-plan",
  "thiserror",
  "tiny-skia",

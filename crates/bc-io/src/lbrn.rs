@@ -386,6 +386,7 @@ fn import_any(data: &[u8], what: &str) -> Result<Imported, IoError> {
                         transform: t,
                         color_key: Some(LayerKey::Index(layer)),
                         name_key: Some(LayerKey::Index(layer)),
+                        name: None,
                     });
                 }
             }

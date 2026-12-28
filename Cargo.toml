@@ -62,5 +62,17 @@ axum = { version = "0.8", features = ["ws"] }
 tungstenite = "0.30"
 getrandom = "0.4"
 
+# Obrazy: przetwarzanie milionów pikseli bez optymalizacji spowalnia testy i okno
+# w kompilacji deweloperskiej kilkadziesiąt razy.
+[profile.dev.package]
+bc-image = { opt-level = 3 }
+image = { opt-level = 3 }
+png = { opt-level = 3 }
+fdeflate = { opt-level = 3 }
+miniz_oxide = { opt-level = 3 }
+zune-jpeg = { opt-level = 3 }
+tiff = { opt-level = 3 }
+sha2 = { opt-level = 3 }
+
 [profile.release]
 lto = "thin"

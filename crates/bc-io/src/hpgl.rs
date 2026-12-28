@@ -27,6 +27,7 @@ impl State {
                 transform: Affine::IDENTITY,
                 color_key: Some(LayerKey::Pen(self.pen.max(1))),
                 name_key: None,
+                name: None,
             });
         }
         self.path = BezPath::new();

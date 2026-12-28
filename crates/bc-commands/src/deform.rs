@@ -17,12 +17,16 @@ fn pt([x, y]: [f64; 2]) -> Result<Point, CmdError> {
     Ok(Point::new(finite("x", x)?, finite("y", y)?))
 }
 
-/// Widoczne liście dokumentu (bez obiektów pomocniczych) we współrzędnych świata.
+/// Widoczne kształty dokumentu (bez obrazów i obiektów pomocniczych) we współrzędnych świata.
 fn visible_leaves(s: &Session) -> Result<Vec<(ObjectId, bc_geom::BezPath)>, CmdError> {
     Ok(s.doc
         .world_paths()?
         .into_iter()
-        .filter(|(_, id, _)| s.doc.find(*id).is_some_and(|o| !o.helper))
+        .filter(|(_, id, _)| {
+            s.doc
+                .find(*id)
+                .is_some_and(|o| !o.helper && !matches!(o.kind, bc_doc::Kind::Image { .. }))
+        })
         .map(|(_, id, p)| (id, p))
         .collect())
 }
@@ -103,6 +107,9 @@ fn path_erase(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             .doc
             .find(id)
             .ok_or_else(|| CmdError::new("not_found", format!("nie znaleziono obiektu {id}")))?;
+        if matches!(o.kind, bc_doc::Kind::Image { .. }) {
+            return Err(crate::edit::no_image(id));
+        }
         let mut world = o.local_path()?;
         world.apply_affine(s.doc.parent_affine(id).unwrap_or_default() * o.affine());
         let out = cut::erase(&world, &stroke, width).map_err(geom)?;

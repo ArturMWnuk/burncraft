@@ -4,7 +4,7 @@
 //! M2: ścieżki zadania z planera (`toolpath`). Tryb `burn_sim` dochodzi w M4.
 
 use bc_doc::Document;
-use bc_geom::{BezPath, PathEl, Rect};
+use bc_geom::{Affine, BezPath, PathEl, Rect};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
 #[derive(Debug, thiserror::Error)]
@@ -153,6 +153,63 @@ fn canvas(
     Ok((pm, tf, area, s))
 }
 
+/// Rysuje obraz (ADR 0017): szarość po korektach, mnożona z tłem — biel jest przezroczysta.
+fn draw_image(pm: &mut Pixmap, doc: &Document, o: &bc_doc::Object, a: Affine, area: Rect, s: f64) {
+    let bc_doc::Kind::Image {
+        source,
+        w,
+        h,
+        settings,
+    } = &o.kind
+    else {
+        return;
+    };
+    let place = bc_image::Placement {
+        w: *w,
+        h: *h,
+        affine: a,
+    };
+    // brak danych i błędy zgłasza planer; podgląd pokazuje resztę projektu
+    let Some(data) = doc.images.get(source) else {
+        return;
+    };
+    let Ok(r) = bc_image::view(source, data, settings, &place, 1.0 / s) else {
+        return;
+    };
+    let g = *r.grid();
+    let top = g.origin.y + f64::from(r.rows()) * g.py;
+    let (pw, ph) = (pm.width() as usize, pm.height() as usize);
+    let px = pm.pixels_mut();
+    let mut line = vec![255u8; r.cols() as usize];
+    let mut have = u32::MAX;
+    for y in 0..ph {
+        let row = (top - (area.y1 - (y as f64 + 0.5) / s)) / g.py;
+        if row < 0.0 || row >= f64::from(r.rows()) {
+            continue;
+        }
+        if have != row as u32 {
+            have = row as u32;
+            r.row(have, &mut line);
+        }
+        for x in 0..pw {
+            let col = (area.x0 + (x as f64 + 0.5) / s - g.origin.x) / g.px;
+            if col < 0.0 || col >= f64::from(r.cols()) {
+                continue;
+            }
+            blend(&mut px[y * pw + x], [line[col as usize]; 3]);
+        }
+    }
+}
+
+/// Mnoży piksel przez kolor (255 = bez zmian).
+fn blend(p: &mut tiny_skia::PremultipliedColorU8, c: [u8; 3]) {
+    let m = |a: u8, b: u8| ((u32::from(a) * u32::from(b) + 127) / 255) as u8;
+    let (r, g, b) = (m(p.red(), c[0]), m(p.green(), c[1]), m(p.blue(), c[2]));
+    if let Some(q) = tiny_skia::PremultipliedColorU8::from_rgba(r, g, b, p.alpha()) {
+        *p = q;
+    }
+}
+
 fn encode(pm: Pixmap, area: Rect, s: f64) -> Result<Preview, RenderError> {
     let (width, height) = (pm.width(), pm.height());
     let png = pm
@@ -174,11 +231,17 @@ pub fn render_design(doc: &Document, opt: &PreviewOptions) -> Result<Preview, Re
         width: (1.5 / s) as f32,
         ..Stroke::default()
     };
-    for (layer, _id, path) in doc.world_paths()? {
-        let l = doc.layer(layer)?;
+    for (o, a) in doc.world_leaves()? {
+        let l = doc.layer(o.layer)?;
         if !l.show {
             continue;
         }
+        if matches!(o.kind, bc_doc::Kind::Image { .. }) {
+            draw_image(&mut pm, doc, o, a, area, s);
+            continue;
+        }
+        let mut path = o.local_path()?;
+        path.apply_affine(a);
         let Some(sp) = to_skia(&path) else { continue };
         let mut paint = Paint::default();
         paint.set_color(parse_hex(&l.color));
@@ -199,6 +262,43 @@ pub fn render_design(doc: &Document, opt: &PreviewOptions) -> Result<Preview, Re
         pm.stroke_path(&sp, &paint, &stroke, tf, None);
     }
     encode(pm, area, s)
+}
+
+/// Ślad obrazu: w każdym pikselu udział długości z wiązką, ważony mocą.
+fn coverage<'a>(
+    pm: &mut Pixmap,
+    segs: impl Iterator<Item = &'a bc_plan::Seg>,
+    power_max: f64,
+    color: Color,
+    area: Rect,
+    s: f64,
+) {
+    let (w, h) = (pm.width() as usize, pm.height() as usize);
+    let mut acc = vec![(0f32, 0f32); w * h];
+    for g in segs {
+        let (ax, ay) = ((g.from.x - area.x0) * s, (area.y1 - g.from.y) * s);
+        let (bx, by) = ((g.to.x - area.x0) * s, (area.y1 - g.to.y) * s);
+        let len = (bx - ax).hypot(by - ay);
+        // próbki co najwyżej co pół piksela
+        let n = (len * 2.0).ceil().clamp(1.0, 65536.0);
+        let k = (g.power / power_max.max(1e-9)).clamp(0.0, 1.0);
+        for i in 0..n as usize {
+            let t = (i as f64 + 0.5) / n;
+            let (x, y) = ((ax + (bx - ax) * t).floor(), (ay + (by - ay) * t).floor());
+            if x >= 0.0 && y >= 0.0 && x < w as f64 && y < h as f64 {
+                let a = &mut acc[y as usize * w + x as usize];
+                a.0 += (len / n * k) as f32;
+                a.1 += (len / n) as f32;
+            }
+        }
+    }
+    for (p, (on, all)) in pm.pixels_mut().iter_mut().zip(acc) {
+        if on > 0.0 {
+            let k = on / all;
+            let c = |v: f32| (255.0 * (1.0 - k * (1.0 - v))).round() as u8;
+            blend(p, [c(color.red()), c(color.green()), c(color.blue())]);
+        }
+    }
 }
 
 /// Renderuje ścieżki zadania (`render_preview mode=toolpath`, REQ-15-023):
@@ -224,7 +324,19 @@ pub fn render_toolpath(
         pb.line_to(b.x as f32, b.y as f32);
         pb.finish()
     };
-    let segs = job.segments();
+    let mut segs = job.segments();
+    // obrazy mają miliony odcinków: zamiast kresek liczony jest udział wiązki w pikselu
+    let image = |op: usize| job.ops[op].mode == bc_doc::LayerMode::Image;
+    for (i, op) in job.ops.iter().enumerate() {
+        if op.show && image(i) {
+            let c = parse_hex(&doc.layer(op.layer)?.color);
+            let cut = segs
+                .iter()
+                .filter(|g| g.op == i && g.kind == bc_plan::SegKind::Cut);
+            coverage(&mut pm, cut, op.settings.power_max, c, area, s);
+        }
+    }
+    segs.retain(|g| !image(g.op) || g.kind == bc_plan::SegKind::Travel);
     // kolejność warstw rysowania: przejazdy, ruch bez wiązki, cięcie
     for pass in 0..3 {
         for sg in &segs {

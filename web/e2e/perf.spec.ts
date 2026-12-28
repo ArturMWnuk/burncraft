@@ -123,6 +123,7 @@ test("req_01_024_60fps_with_50_mpix_image", async ({ page }) => {
     await bc(page, `(b) => { b.zoomPage(); b.view.zoomAt(b.view.width / 2, b.view.height / 2, ${zoom}); b.paint(); }`);
     await loaded();
     const t = await frameTimes(page, 60);
+    console.log(`50 MPix, powiększenie ${zoom}: p95 klatki ${p95(t).toFixed(1)} ms (limit ${limit})`);
     expect(p95(t), `powiększenie ${zoom}: p95 klatki ${p95(t).toFixed(1)} ms`).toBeLessThan(limit);
   }
   // tekstury mają limit, a nie 50 MB na obraz

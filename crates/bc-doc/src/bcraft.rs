@@ -5,6 +5,7 @@
 //! - `document.json` — dokument wg `schemas/document.schema.json`,
 //! - `notes.md` — notatki dokumentu,
 //! - `notes/<nazwa>.png|jpg` — obrazy notatek (REQ-03-049),
+//! - `images/<skrót>.png|tif` — obrazy dokumentu (ADR 0017); nazwa = skrót treści,
 //! - `thumbnail.png` — miniatura (opcjonalnie).
 //!
 //! Odczyt: JSON → migracja do bieżącego schematu → walidacja schematem JSON →
@@ -22,6 +23,9 @@ pub const MIMETYPE: &str = "application/x-burncraft";
 /// Szablon `.bcraft-template`: ten sam kontener, otwiera się jako nowy dokument (REQ-02-053).
 pub const TEMPLATE_MIMETYPE: &str = "application/x-burncraft-template";
 pub const SCHEMA_JSON: &str = include_str!("../../../schemas/document.schema.json");
+
+/// Największy obraz wczytywany z archiwum.
+pub const MAX_IMAGE_BYTES: u64 = 4 << 30;
 
 /// Dodatkowe zasoby archiwum poza samym dokumentem.
 #[derive(Debug, Default, Clone)]
@@ -112,6 +116,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 5 -> 6: własne ustawienia cięcia obiektu i szerokość impulsu (ADR 0016) są opcjonalne
         v["schema"] = Value::from(6);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(6) as u32;
+    if version == 6 {
+        // 6 -> 7: nowy typ obiektu image (ADR 0017) — stare dokumenty go nie używają
+        v["schema"] = Value::from(7);
+    }
     Ok(v)
 }
 
@@ -160,6 +169,20 @@ pub fn to_bytes(doc: &Document, extras: &Extras) -> Result<Vec<u8>, DocError> {
         zw.write_all(data)
             .map_err(|e| DocError::Io(e.to_string()))?;
     }
+    for name in doc.image_sources() {
+        let Some(data) = doc.images.get(name) else {
+            continue;
+        };
+        // PNG jest już skompresowany, TIFF 16-bit nie
+        let opt = if name.ends_with(".png") {
+            stored
+        } else {
+            deflated
+        };
+        zw.start_file(format!("images/{name}"), opt).map_err(io)?;
+        zw.write_all(data)
+            .map_err(|e| DocError::Io(e.to_string()))?;
+    }
     if let Some(png) = &extras.thumbnail_png {
         zw.start_file("thumbnail.png", stored).map_err(io)?;
         zw.write_all(png).map_err(|e| DocError::Io(e.to_string()))?;
@@ -201,6 +224,19 @@ pub fn from_bytes(bytes: &[u8]) -> Result<(Document, Extras), DocError> {
     for i in 0..za.len() {
         let mut f = za.by_index(i).map_err(io)?;
         let full = f.name().map_err(io)?.into_owned();
+        if let Some(name) = full.strip_prefix("images/") {
+            if name.is_empty() || f.size() > MAX_IMAGE_BYTES {
+                continue;
+            }
+            let mut buf = Vec::new();
+            f.read_to_end(&mut buf)
+                .map_err(|e| DocError::Io(e.to_string()))?;
+            // nazwa to skrót treści: zmienione albo uszkodzone dane są pomijane
+            if crate::image_name(&buf).as_deref() == Some(name) {
+                doc.images.insert(name.to_string(), buf.into());
+            }
+            continue;
+        }
         let Some(name) = full
             .strip_prefix("notes/")
             .filter(|n| crate::valid_note_image_name(n))

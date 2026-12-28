@@ -157,10 +157,12 @@ pub fn import(data: &[u8], _opt: &ImportOptions) -> Result<Imported, IoError> {
                 transform: Affine::IDENTITY,
                 color_key: None,
                 name_key: Some(key.clone()),
+                name: None,
             })
             .collect(),
         layers: Vec::new(),
         warnings: g.warnings,
+        ..Default::default()
     };
     crate::retain_in_range(&mut out);
     Ok(out)

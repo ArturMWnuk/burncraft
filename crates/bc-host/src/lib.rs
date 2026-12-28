@@ -544,6 +544,23 @@ fn handle(sh: &Shared, client: u64, msg: Value) -> Option<Value> {
                 have_tree,
             )))
         }
+        // kafelek obrazu do tekstury okna (ADR 0017 §7); dekodowanie poza blokadą rdzenia
+        "gui.image_tile" => {
+            let source = params.get("source").and_then(Value::as_str).unwrap_or("");
+            let data = {
+                let core = sh.server.lock().unwrap();
+                let bench = core.mcp.workbench();
+                bench
+                    .docs
+                    .iter()
+                    .find_map(|s| s.doc.images.get(source).cloned())
+            };
+            let n = |k: &str| params.get(k).and_then(Value::as_u64).unwrap_or(0);
+            let r = data
+                .ok_or_else(|| format!("brak danych obrazu {source}"))
+                .and_then(|d| scene::image_tile(source, &d, n("level"), n("x"), n("y")));
+            reply(r.map_err(|e| rpc_err(rid.clone(), -32000, &e, None)))
+        }
         // okno plików GUI; folder domyślny = folder bieżącego dokumentu
         "gui.browse" => {
             let near = {

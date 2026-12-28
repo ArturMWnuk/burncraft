@@ -78,7 +78,8 @@ pub struct Op {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Warning {
     /// Kod: open_shape_in_fill, outside_workspace, duplicate, cut_before_engrave,
-    /// power_above_limit, beam_no_go, travel_lift, image_mode, empty_fill.
+    /// power_above_limit, beam_no_go, travel_lift, image_on_vector_layer, shape_on_image_layer,
+    /// image_missing, pass_through_rotated, empty_fill.
     pub code: String,
     pub message: String,
     pub layer: Option<u8>,

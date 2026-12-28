@@ -518,6 +518,7 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
             transform: Affine::IDENTITY,
             color_key: entity_color(e, &drawing).map(LayerKey::Color),
             name_key: Some(LayerKey::Name(e.common.layer.clone())),
+            name: None,
         });
     }
     crate::retain_in_range(&mut out);

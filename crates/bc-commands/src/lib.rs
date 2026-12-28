@@ -10,6 +10,7 @@ mod deform;
 mod edit;
 mod files;
 pub mod gcode;
+mod images;
 mod machine;
 mod materials;
 mod mattest;
@@ -203,6 +204,7 @@ impl Registry {
         panels::register_all(&mut r);
         structure::register_all(&mut r);
         files::register_all(&mut r);
+        images::register_all(&mut r);
         pcb::register_all(&mut r);
         materials::register_all(&mut r);
         mattest::register_all(&mut r);

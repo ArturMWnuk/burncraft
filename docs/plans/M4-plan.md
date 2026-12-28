@@ -106,4 +106,5 @@ Przegląd według §21.3 w `docs/reviews/M4-review.md`, pełna macierz CI z fuzz
 ## Stan przyrostów
 
 - **M4.1** — gotowy 2026-12-28: 25 wymagań zweryfikowanych (24 testami, w tym REQ-07-099 na emulatorze GRBL; okno Biblioteka materiałów procedurą `docs/procedures/M4-gui-checks.md`). Zgoda na `csv` z „Zacznij M4.1”. Schemat dokumentu 6: własne ustawienia cięcia obiektu. Jakości wypalenia płytek na materiale nikt jeszcze nie sprawdził.
-- **M4.2–M4.6** — nierozpoczęte.
+- **M4.2** — gotowy 2026-12-28: 36 wymagań zweryfikowanych testami. Zdjęcie przechodzi drogę od pliku do G-code i EGV na emulatorach GRBL i K40, a DEV-003 (płynność przy 50 MPix) jest domknięte. Podgląd ditheru 20 000 × 20 000 px na Ryzen 5 7530U: od 0,8 do 1,4 s zależnie od trybu. Zgoda na dekodery GIF, TIFF i WebP: 2026-12-28. Schemat dokumentu 7. Jakości wypalenia zdjęć na materiale nikt jeszcze nie sprawdził.
+- **M4.3–M4.6** — nierozpoczęte.

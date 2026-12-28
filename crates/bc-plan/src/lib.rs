@@ -118,7 +118,8 @@ pub fn kerf_outlines(doc: &Document) -> Result<Vec<KerfOutline>, PlanError> {
     if layers.is_empty() {
         return Ok(out);
     }
-    let items = collect::collect(doc, None)?;
+    let mut items = collect::collect(doc, None)?;
+    items.retain(|i| i.image.is_none());
     for (l, items) in split_by_cut(&layers, &items) {
         let (kx, ky) = kerf(&l);
         if kx == 0.0 && ky == 0.0 {
@@ -150,6 +151,8 @@ enum Content {
     /// Części i ograniczenia kolejności (a przed b).
     Vector(Vec<Part>, Vec<(usize, usize)>),
     Raster(Vec<fill::FillGroup>),
+    /// Obrazy w kolejności wypalania (cross-hatch = drugi raster pod kątem +90°).
+    Image(Vec<Arc<bc_image::Raster>>),
 }
 
 #[derive(Debug, Clone)]
@@ -165,6 +168,7 @@ struct Prepared {
     specs: Vec<PreparedSpec>,
     warnings: Vec<Warning>,
     objects: Vec<ObjectId>,
+    images: Vec<ObjectId>,
     /// Kontury zamknięte trybu Line (do „cięcie na końcu”, REQ-07-051).
     line_contours: Vec<Poly>,
 }
@@ -332,13 +336,38 @@ fn cache_key(l: &Layer, items: &[Item], ps: &PlanSettings) -> String {
             )
             .as_bytes(),
         );
+        // nazwa danych jest skrótem ich treści
+        if let Some(im) = &it.image {
+            h.update(
+                format!(
+                    "{}|{}|{:?}|{:?}\n",
+                    im.source,
+                    im.data.is_some(),
+                    im.settings,
+                    im.placement
+                )
+                .as_bytes(),
+            );
+        }
     }
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Przygotowanie warstwy: geometria, kerf, wypełnienia, mostki, strefy dla wiązki.
-fn prepare(l: &Layer, items: &[Item], ps: &PlanSettings) -> Result<Prepared, PlanError> {
+fn prepare(l: &Layer, all: &[Item], ps: &PlanSettings) -> Result<Prepared, PlanError> {
     let mut warnings = Vec::new();
+    let (images, shapes): (Vec<Item>, Vec<Item>) =
+        all.iter().cloned().partition(|i| i.image.is_some());
+    let items = &shapes[..];
+    let runs = spec::specs(l);
+    let image_run = runs.iter().any(|s| s.mode == LayerMode::Image);
+    let vector_run = runs.iter().any(|s| s.mode != LayerMode::Image);
+    if !images.is_empty() && !image_run {
+        warnings.push(warn::image_on_vector_layer(l, &images));
+    }
+    if !shapes.is_empty() && !vector_run {
+        warnings.push(warn::shape_on_image_layer(l, &shapes));
+    }
     let beam: Vec<[f64; 4]> = ps
         .no_go_zones
         .iter()
@@ -430,7 +459,7 @@ fn prepare(l: &Layer, items: &[Item], ps: &PlanSettings) -> Result<Prepared, Pla
         Ok(Content::Vector(parts, cons))
     };
     let mut specs = Vec::new();
-    for sp in spec::specs(l) {
+    for sp in runs {
         let mut contents = Vec::new();
         match sp.mode {
             LayerMode::Line => {
@@ -456,14 +485,9 @@ fn prepare(l: &Layer, items: &[Item], ps: &PlanSettings) -> Result<Prepared, Pla
                 }
             }
             LayerMode::Image => {
-                warnings.push(Warning::new(
-                    "image_mode",
-                    format!(
-                        "warstwa {}: tryb Image będzie dostępny razem z obrazami (M4) — pominięta",
-                        sp.label
-                    ),
-                    Some(sp.layer),
-                    items.iter().map(|i| i.id).collect(),
+                contents.push((
+                    OpKind::Raster,
+                    Content::Image(image_rasters(&images, &sp, &mut warnings)?),
                 ));
             }
         }
@@ -482,15 +506,61 @@ fn prepare(l: &Layer, items: &[Item], ps: &PlanSettings) -> Result<Prepared, Pla
             beam_hit,
         ));
     }
-    let mut objects: Vec<ObjectId> = items.iter().map(|i| i.id).collect();
-    objects.dedup();
+    let ids = |items: &[Item]| {
+        let mut v: Vec<ObjectId> = items.iter().map(|i| i.id).collect();
+        v.dedup();
+        v
+    };
+    let (objects, images) = (ids(items), ids(&images));
     Ok(Prepared {
         layer: l.index,
         specs,
         warnings,
         objects,
+        images,
         line_contours,
     })
+}
+
+/// Obrazy przebiegu na siatce lasera, w kolejności priorytetu i dokumentu.
+fn image_rasters(
+    images: &[Item],
+    sp: &Spec,
+    warnings: &mut Vec<Warning>,
+) -> Result<Vec<Arc<bc_image::Raster>>, PlanError> {
+    let p = &sp.params;
+    let mut order: Vec<&Item> = images.iter().collect();
+    order.sort_by_key(|i| (i.priority, i.order));
+    let mut angles = vec![p.scan_angle];
+    if p.cross_hatch {
+        angles.push(p.scan_angle + 90.0);
+    }
+    let (mut missing, mut rotated) = (Vec::new(), Vec::new());
+    let mut out = Vec::new();
+    for it in order {
+        let Some(im) = &it.image else { continue };
+        let Some(data) = &im.data else {
+            missing.push(it.id);
+            continue;
+        };
+        for &angle in &angles {
+            let r = bc_image::raster(
+                &im.source,
+                data,
+                &im.settings,
+                &im.placement,
+                p.interval,
+                angle,
+            )
+            .map_err(|e| PlanError::Invalid(format!("obraz {}: {e}", it.id)))?;
+            if im.settings.pass_through && !r.exact() {
+                rotated.push(it.id);
+            }
+            out.push(Arc::new(r));
+        }
+    }
+    warnings.extend(warn::images(sp, missing, rotated));
+    Ok(out)
 }
 
 /// Kolejność warstw (REQ-08-001, REQ-07-023, REQ-07-051).
@@ -668,8 +738,40 @@ fn assemble(
                             }
                             moves = route_moves(tmp, op_start, &mut tr);
                         }
+                        Content::Image(rasters) => {
+                            let mut tmp = Vec::new();
+                            for r in rasters {
+                                let rp = raster::RasterParams {
+                                    speed: sp.speed,
+                                    power_min: sp.power_min,
+                                    power_max: sp.power_max,
+                                    bidirectional: sp.params.bidirectional,
+                                    overscan: fill::overscan(sp, r.grid().angle, k),
+                                };
+                                let offset = sp.params.scan_offset_at(sp.speed);
+                                let m = raster::image_moves(r, &rp, offset).ok_or_else(|| {
+                                    PlanError::Invalid(format!(
+                                        "warstwa {}: obraz daje ponad {} mln ruchów — zwiększ odstęp linii albo zmniejsz DPI obrazu",
+                                        sp.label,
+                                        raster::MAX_IMAGE_MOVES / 1_000_000
+                                    ))
+                                })?;
+                                tmp.extend(m);
+                            }
+                            if !beam.is_empty() {
+                                tmp = beam_off(tmp, op_start, &beam);
+                            }
+                            moves = route_moves(tmp, op_start, &mut tr);
+                            for m in moves.iter().rev() {
+                                if let Move::Cut { to, .. } | Move::Travel { to, .. } = m {
+                                    cur = *to;
+                                    break;
+                                }
+                            }
+                        }
                     }
-                    if sp.params.corner_ramp {
+                    let image = matches!(content, Content::Image(_));
+                    if sp.params.corner_ramp && !image {
                         moves = time::corner_ramp(&moves, op_start, sp.power_min, k);
                     }
                     if moves.is_empty() {
@@ -693,7 +795,11 @@ fn assemble(
                             0.0
                         },
                         z: sp.params.z_offset - sp.params.z_step * pass as f64,
-                        objects: pr.objects.clone(),
+                        objects: if image {
+                            pr.images.clone()
+                        } else {
+                            pr.objects.clone()
+                        },
                         moves,
                     });
                 }
@@ -827,8 +933,13 @@ pub fn tabs_wizard(
         }
     }
     let sel: BTreeSet<ObjectId> = ids.iter().copied().collect();
-    let items = collect::collect(doc, Some(&sel))?;
-    let all = collect::collect(doc, None)?;
+    let shapes = |sel: Option<&BTreeSet<ObjectId>>| {
+        let mut v = collect::collect(doc, sel)?;
+        v.retain(|i| i.image.is_none());
+        Ok::<_, PlanError>(v)
+    };
+    let items = shapes(Some(&sel))?;
+    let all = shapes(None)?;
     let mut out: Vec<(ObjectId, Vec<Tab>)> = Vec::new();
     for it in &items {
         // zagnieżdżenie liczone w obrębie warstwy (wszystkie obiekty warstwy)

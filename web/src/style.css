@@ -550,3 +550,35 @@ details.setup summary:hover { color: var(--text); }
 .dialog .ls-material-row { justify-content: flex-start; flex-wrap: wrap; }
 .own-cut { border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; margin-top: 6px; }
 .own-cut p { margin: 0 0 6px; }
+
+/* Okno Obraz (M4.2) */
+.dialog.images { width: min(1000px, 96vw); height: min(760px, 92vh); overflow: hidden; display: flex; flex-direction: column; }
+.dialog.images p { margin: 0; line-height: 1.45; }
+.dialog.images .error { color: var(--error); }
+.dialog.images .error:empty, .img-message:empty { display: none; }
+.img-body { display: flex; gap: 16px; flex: 1; min-height: 0; }
+.img-side { flex: 1; min-width: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; }
+.img-side .td-field > span:first-child { width: 84px; }
+.img-side .td-field input[type="range"] { flex: 1; min-width: 60px; }
+.dialog .img-side .td-field select { flex: 1; width: auto; }
+.img-side .td-field input.short { width: 64px; }
+.img-side .td-field .td-input input[data-testid="img-dpi"] { width: 104px; }
+.img-bar .td-input { display: flex; align-items: center; gap: 7px; }
+.img-side .td-input .unit { width: auto; }
+.img-flags { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.img-crop { display: flex; gap: 8px; }
+.img-crop label { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.img-crop label > span { color: var(--muted); font-size: 12px; }
+.img-crop input { width: 100%; min-width: 0; }
+.img-preview { width: 512px; flex: none; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.img-bar { display: flex; gap: 18px; align-items: center; }
+.img-bar label { display: flex; gap: 7px; align-items: center; }
+.img-bar input.short { width: 64px; }
+.img-canvas { width: 512px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: none; }
+.img-canvas:active { cursor: grabbing; }
+@media (max-width: 860px) {
+  .dialog.images { overflow-y: auto; }
+  .img-body { flex-direction: column; flex: none; }
+  .img-side { overflow: visible; min-width: 0; }
+  .img-preview { width: 100%; }
+}

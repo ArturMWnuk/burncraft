@@ -17,6 +17,9 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | jsonschema | 0.60 | MIT | walidacja `document.json` |
 | zip | 9 | MIT | kontener `.bcraft` |
 | tiny-skia | 0.12 | BSD-3-Clause | rasteryzacja podglądu |
+| image | 0.25 | MIT OR Apache-2.0 | odczyt i zapis obrazów (bc-image, ADR 0017) |
+| gif 0.14, image-webp 0.2, zune-jpeg i zune-core 0.5, half 2.7, weezl 0.1 | — | MIT OR Apache-2.0 (zune także Zlib) | dekodery używane przez `image` |
+| tiff 0.11, fax 0.2, color_quant 1.1, quick-error 2.0 | — | MIT (quick-error także Apache-2.0) | dekodery używane przez `image` |
 | base64 | 0.22 | MIT OR Apache-2.0 | obrazy w odpowiedziach MCP, zdjęcia w bibliotece materiałów (bc-materials) |
 | csv | 1.4 | Unlicense OR MIT | eksport i import biblioteki materiałów (bc-materials, ADR 0016) |
 | clap | 4 | MIT OR Apache-2.0 | CLI |

@@ -135,6 +135,9 @@ fn node_list(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             p.id
         )));
     }
+    if matches!(o.kind, bc_doc::Kind::Image { .. }) {
+        return Err(crate::edit::no_image(p.id));
+    }
     let mut path = o.local_path()?;
     path.apply_affine(parent(s, p.id) * o.affine());
     ok(NodeListResult {

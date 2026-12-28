@@ -46,7 +46,7 @@ fn yes() -> bool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ImportParams {
-    /// Plik .svg, .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln) albo G-code (.nc, .gc, .gcode).
+    /// Plik .svg, .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln), obraz (.png, .jpg, .bmp, .gif, .tif, .webp) albo G-code (.nc, .gc, .gcode).
     path: String,
     #[serde(default)]
     layer_by: LayerByParam,
@@ -112,13 +112,16 @@ fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         }),
         group: p.group,
     };
-    let imp = bc_io::import_file(std::path::Path::new(&p.path), &opt).map_err(io_err)?;
+    let mut imp = bc_io::import_file(std::path::Path::new(&p.path), &opt).map_err(io_err)?;
     let applied = bc_io::apply(&mut s.doc, &imp, &opt).map_err(io_err)?;
     s.selection = applied.ids.clone();
     ok(ImportResult {
         ids: applied.ids,
         layers_added: applied.layers_added,
-        warnings: imp.warnings,
+        warnings: {
+            imp.warnings.extend(applied.warnings);
+            imp.warnings
+        },
     })
 }
 
@@ -204,14 +207,14 @@ pub(crate) fn register_all(r: &mut Registry) {
             executor: crate::Executor::Document,
             id: "file.import",
             title: "Importuj",
-            description: "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber lub wiercenia Excellon do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
+            description: "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
             params_schema: schema_of::<ImportParams>(),
             result_schema: schema_of::<ImportResult>(),
             undoable: true,
             requires_device: false,
             safety_tier: SafetyTier::Design,
             shortcut: Some("Ctrl+I"),
-            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-082", "REQ-02-083", "REQ-02-092", "REQ-15-029", "REQ-02-089"],
+            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-082", "REQ-02-083", "REQ-02-092", "REQ-15-029", "REQ-02-089", "REQ-02-067", "REQ-02-096", "REQ-02-097", "REQ-02-098", "REQ-02-099", "REQ-02-100", "REQ-02-101", "REQ-02-102"],
         },
         file_import,
     );

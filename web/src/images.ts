@@ -1,0 +1,471 @@
+// Okno „Obraz” (M4.2, ADR 0017): tryb i korekty zapisywane od razu poleceniem
+// `image.set`, przycięcie, maska, zapis bitmapy i podgląd siatki lasera 1:1
+// (REQ-06-042) — te same piksele, które wypali zadanie.
+
+import { h, num } from "./dom";
+import { fileDialog, FileType } from "./filedialog";
+import { getLang, t } from "./i18n";
+import type { SceneObject } from "./scene";
+import { ToolDialog, ToolDialogHost } from "./tooldialog";
+
+/** Obrazy rozpoznawane przez rdzeń (ADR 0017 §3). */
+export const IMAGE_EXT = ["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"];
+
+const MODES = ["dither", "atkinson", "stucki", "jarvis", "sierra", "burkes", "ordered", "newsprint", "threshold", "grayscale"];
+const ZOOMS = [0, 1, 2, 4, 8, 16];
+const VIEW = { w: 512, h: 384 };
+/** Zakresy suwaków; pole obok przyjmuje dowolną wartość dozwoloną przez polecenie. */
+const RANGES: Record<string, [number, number, number]> = { threshold: [0, 255, 1], brightness: [-100, 100, 1], contrast: [-100, 100, 1], gamma: [0.2, 5, 0.05] };
+
+interface Settings {
+  mode: string;
+  threshold: number;
+  brightness: number;
+  contrast: number;
+  gamma: number;
+  negative: boolean;
+  mirror_x: boolean;
+  mirror_y: boolean;
+  pass_through: boolean;
+  dpi?: number | null;
+  crop?: [number, number, number, number] | null;
+  mask?: { d: string; invert: boolean } | null;
+}
+
+interface Info {
+  id: number;
+  name: string | null;
+  layer: number;
+  pixels: [number, number];
+  bits: number;
+  size: [number, number];
+  settings: Settings;
+}
+
+interface Shown {
+  grid: [number, number];
+  tile: [number, number, number, number];
+  size: [number, number];
+  dpi: number;
+  burned: number;
+  png: string;
+}
+
+const local = (v: number) => (getLang() === "pl" ? num(v).replace(".", ",") : num(v));
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+export class ImagesDialog extends ToolDialog {
+  private id: number | null = null;
+  private info: Info | null = null;
+  /** Wpisany, jeszcze niezatwierdzony tekst pól — przeżywa przerysowanie okna. */
+  private drafts = new Map<string, string>();
+  /** Pole z odrzuconą wartością: jego tekst znika razem z komunikatem. */
+  private bad: string | null = null;
+  private message = "";
+  private zoom = 1;
+  /** Średnica plamki w mm; 0 = same punkty siatki. */
+  private spot = 0;
+  /** Środek podglądu jako ułamek siatki lasera. */
+  private at: [number, number] = [0.5, 0.5];
+  private shown: Shown | null = null;
+  private canvas = h("canvas", { class: "img-canvas", width: VIEW.w, height: VIEW.h, "data-testid": "img-canvas" });
+  /** Kolejka zmian: szybkie kolejne edycje nie giną i nie blokują pól. */
+  private queue: Promise<unknown> = Promise.resolve();
+  private previewing = false;
+  private previewAgain = false;
+  private trial: Partial<Settings> | null = null;
+  private drawing = false;
+
+  constructor(host: ToolDialogHost) {
+    super(host, "img", "images", "images.close");
+    this.bindCanvas();
+  }
+
+  open() {
+    this.message = "";
+    this.drafts.clear();
+    this.trial = null;
+    this.id = this.chosen()?.id ?? null;
+    this.info = null;
+    this.shown = null;
+    this.show();
+    void this.load();
+    return {};
+  }
+
+  /** Scena się zmieniła (także z innego klienta albo po cofnięciu). */
+  refresh() {
+    if (this.root) void this.load();
+  }
+
+  /** Liczba różnych poziomów szarości w pokazanym podglądzie (diagnostyka, testy). */
+  previewLevels(): number {
+    if (!this.shown) return 0;
+    const [w, ht] = this.shown.size;
+    const px = this.canvas.getContext("2d")!.getImageData(0, 0, Math.min(w, VIEW.w), Math.min(ht, VIEW.h)).data;
+    const s = new Set<number>();
+    for (let i = 0; i < px.length; i += 4) s.add(px[i]);
+    return s.size;
+  }
+
+  private objects(): SceneObject[] {
+    return (this.host.scene?.objects ?? []).filter((o) => o.type === "image");
+  }
+
+  /** Zaznaczony obraz; bez zaznaczenia ostatnio pokazywany albo pierwszy. */
+  private chosen(): SceneObject | undefined {
+    const all = this.objects();
+    const sel = new Set(this.host.scene?.selection ?? []);
+    return all.find((o) => sel.has(o.id) && o.id === this.id) ?? all.find((o) => sel.has(o.id)) ?? all.find((o) => o.id === this.id) ?? all[0];
+  }
+
+  private async load() {
+    const o = this.chosen();
+    if (o?.id !== this.id) {
+      this.drafts.clear();
+      this.at = [0.5, 0.5];
+      this.shown = null;
+    }
+    this.id = o?.id ?? null;
+    if (this.id === null) {
+      this.info = null;
+      return this.redraw();
+    }
+    const id = this.id;
+    try {
+      const info = await this.host.rpc.execute<Info>("image.info", { id });
+      // w tym czasie mogło się zmienić zaznaczenie
+      if (this.id !== id) return;
+      this.info = info;
+    } catch (e) {
+      if (this.id !== id) return;
+      this.info = null;
+      this.error = String((e as Error).message ?? e);
+    }
+    this.redraw();
+    void this.preview();
+  }
+
+  /** Przerysowanie: usuwane pole z fokusem nie może zatwierdzić niedokończonego tekstu. */
+  private redraw() {
+    this.drawing = true;
+    try {
+      this.render();
+    } finally {
+      this.drawing = false;
+    }
+  }
+
+  /** Polecenie zmieniające dokument, w kolejności zgłoszeń. */
+  private change<T>(id: string, params: unknown): Promise<T | undefined> {
+    const run = async () => {
+      this.error = "";
+      if (this.bad) {
+        this.drafts.delete(this.bad);
+        this.bad = null;
+      }
+      this.host.commandLog.push(id);
+      try {
+        const r = await this.host.rpc.execute<T>(id, params);
+        await this.host.refresh();
+        return r;
+      } catch (e) {
+        this.error = String((e as Error).message ?? e);
+        this.redraw();
+        return undefined;
+      }
+    };
+    const p = this.queue.then(run);
+    this.queue = p;
+    return p;
+  }
+
+  private async set(settings: Partial<Settings>) {
+    this.trial = null;
+    this.message = "";
+    return (await this.change("image.set", { ids: [this.id], settings })) !== undefined;
+  }
+
+  // ---------- podgląd ----------
+
+  /** Pobiera podgląd; zmiany w trakcie łączą się w jedno kolejne pobranie. */
+  private async preview() {
+    if (this.previewing) {
+      this.previewAgain = true;
+      return;
+    }
+    this.previewing = true;
+    try {
+      do {
+        this.previewAgain = false;
+        const id = this.id;
+        if (id === null || !this.root) break;
+        const z = Math.max(1, this.zoom);
+        const [w, ht] = this.zoom === 0 ? [VIEW.h, VIEW.h] : [Math.ceil(VIEW.w / z), Math.ceil(VIEW.h / z)];
+        const g = this.shown?.grid ?? [0, 0];
+        const start = (i: 0 | 1, n: number) => Math.round(clamp(this.at[i] * g[i] - n / 2, 0, Math.max(0, g[i] - n)));
+        const r = await this.host.rpc.execute<Shown>("image.preview", { id, x: start(0, w), y: start(1, ht), w, h: ht, zoom: this.zoom, spot: this.zoom === 0 ? 0 : this.spot, ...(this.trial ? { settings: this.trial } : {}) });
+        const img = new Image();
+        img.src = `data:image/png;base64,${r.png}`;
+        await img.decode();
+        if (this.id !== id) continue;
+        // pierwszy podgląd i zmiana siatki: fragment trzeba policzyć dla nowego rozmiaru
+        if (r.grid[0] !== g[0] || r.grid[1] !== g[1]) this.previewAgain = true;
+        this.shown = r;
+        const c = this.canvas.getContext("2d")!;
+        c.fillStyle = "#808080";
+        c.fillRect(0, 0, VIEW.w, VIEW.h);
+        c.drawImage(img, 0, 0);
+        this.labels();
+      } while (this.previewAgain);
+    } catch (e) {
+      this.error = String((e as Error).message ?? e);
+      this.redraw();
+    } finally {
+      this.previewing = false;
+    }
+  }
+
+  private gridText(): string {
+    const s = this.shown;
+    return s ? t("img-grid", { grid: `${s.grid[0]} × ${s.grid[1]}`, dpi: local(Math.round(s.dpi * 10) / 10) }) : "";
+  }
+
+  private burnedText(): string {
+    return this.shown ? t("img-burned", { n: String(Math.round(this.shown.burned * 100)) }) : "";
+  }
+
+  private labels() {
+    const put = (id: string, text: string) => {
+      const e = this.box?.querySelector(`[data-testid="${id}"]`);
+      if (e) e.textContent = text;
+    };
+    put("img-grid", this.gridText());
+    put("img-burned", this.burnedText());
+  }
+
+  private bindCanvas() {
+    let from: { x: number; y: number; at: [number, number] } | null = null;
+    const k = () => {
+      const r = this.canvas.getBoundingClientRect();
+      return VIEW.w / Math.max(1, r.width);
+    };
+    this.canvas.addEventListener("pointerdown", (e) => {
+      if (!this.shown) return;
+      if (this.zoom === 0) {
+        // klik w cały obraz: powiększenie tego miejsca
+        const r = this.canvas.getBoundingClientRect();
+        this.at = [clamp(((e.clientX - r.left) * k()) / this.shown.size[0], 0, 1), clamp(((e.clientY - r.top) * k()) / this.shown.size[1], 0, 1)];
+        this.zoom = 4;
+        this.redraw();
+        void this.preview();
+        return;
+      }
+      from = { x: e.clientX, y: e.clientY, at: [...this.at] };
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener("pointermove", (e) => {
+      if (!from || !this.shown) return;
+      const [gw, gh] = this.shown.grid;
+      const z = this.zoom / k();
+      // środek nie wychodzi poza zakres, w którym fragment się przesuwa
+      const lim = (v: number, n: number, view: number) => (n <= view ? 0.5 : clamp(v, view / 2 / n, 1 - view / 2 / n));
+      this.at = [lim(from.at[0] - (e.clientX - from.x) / z / gw, gw, VIEW.w / this.zoom), lim(from.at[1] - (e.clientY - from.y) / z / gh, gh, VIEW.h / this.zoom)];
+      void this.preview();
+    });
+    for (const ev of ["pointerup", "pointercancel"]) this.canvas.addEventListener(ev, () => (from = null));
+  }
+
+  // ---------- pliki ----------
+
+  private async pick(o: { title: string; action: string; save: boolean; types: FileType[]; command: string; name?: string }) {
+    const path = await fileDialog(this.host, o);
+    if (this.root) this.host.modal = true;
+    return this.root ? path : null;
+  }
+
+  private async insert() {
+    const path = await this.pick({ title: t("img-insert"), action: t("img-insert-do"), save: false, command: "image.place", types: [{ label: `${t("file-type-image")} (${IMAGE_EXT.map((x) => `.${x}`).join(", ")})`, ext: IMAGE_EXT }] });
+    if (path) await this.change("image.place", { path });
+  }
+
+  private async exportFile() {
+    const base = (this.info?.name ?? "").replace(/\.[^.]+$/, "") || t("img-title");
+    const path = await this.pick({ title: t("img-export"), action: t("img-export-do"), save: true, name: `${base}-laser.png`, command: "image.export",
+      types: ["png", "tif", "bmp", "jpg"].map((x) => ({ label: `${x.toUpperCase()} (.${x})`, ext: [x] })) });
+    if (!path) return;
+    const r = await this.change<{ path: string; pixels: [number, number] }>("image.export", { id: this.id, path });
+    if (r) this.message = t("img-exported", { name: r.path.replace(/^.*[\\/]/, ""), size: `${r.pixels[0]} × ${r.pixels[1]}` });
+    this.redraw();
+  }
+
+  // ---------- pola ----------
+
+  private attr(id: string, command: string) {
+    return { "data-testid": `img-${id}`, "data-command": command, title: t(`img-${id}.title`), "aria-label": t(`img-${id}`) };
+  }
+
+  /** Pole liczby zatwierdzane Enterem albo wyjściem z pola. */
+  private value(id: string, command: string, current: string, commit: (v: number | null) => Promise<boolean> | boolean, o: { unit?: string; disabled?: boolean; placeholder?: string } = {}) {
+    const el = h("input", { type: "text", inputmode: "decimal", class: "short", ...this.attr(id, command), value: this.drafts.get(id) ?? current, disabled: o.disabled, placeholder: o.placeholder, autocomplete: "off", spellcheck: "false" });
+    const done = async () => {
+      const text = this.drafts.get(id);
+      if (this.drawing || text === undefined) return;
+      let v: number | null;
+      try {
+        v = this.number(id, text);
+      } catch (e) {
+        this.error = String((e as Error).message ?? e);
+        return this.redraw();
+      }
+      // błędna wartość zostaje w polu razem z komunikatem
+      const ok = await commit(v);
+      this.bad = ok ? null : id;
+      if (ok && this.drafts.get(id) === text) {
+        this.drafts.delete(id);
+        this.redraw();
+      }
+    };
+    el.addEventListener("input", () => this.drafts.set(id, el.value));
+    el.addEventListener("change", () => void done());
+    el.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter") void done();
+    });
+    return h("span", { class: "td-input" }, el, o.unit ? h("span", { class: "unit" }, o.unit) : null);
+  }
+
+  private row(id: string, ...el: HTMLElement[]) {
+    return h("div", { class: "td-field" }, h("span", {}, t(`img-${id}`)), ...el);
+  }
+
+  private tone(id: "threshold" | "brightness" | "contrast" | "gamma", s: Settings, disabled: boolean) {
+    const [min, max, step] = RANGES[id];
+    const slider = h("input", { type: "range", min, max, step, value: s[id], ...this.attr(id, "image.set"), "data-testid": `img-${id}-range`, disabled });
+    // przesuwanie: tylko podgląd; zapis po puszczeniu suwaka
+    slider.addEventListener("input", () => {
+      this.trial = { [id]: Number(slider.value) };
+      void this.preview();
+    });
+    slider.addEventListener("change", () => {
+      if (this.drawing) return;
+      this.drafts.delete(id);
+      void this.set({ [id]: Number(slider.value) });
+    });
+    return this.row(id, slider, this.value(id, "image.set", local(s[id]), (v) => (v === null ? this.set({ [id]: null } as unknown as Partial<Settings>) : this.set({ [id]: v })), { disabled }));
+  }
+
+  private flag(id: "negative" | "mirror_x" | "mirror_y" | "pass_through", s: Settings, disabled = false) {
+    const el = h("input", { type: "checkbox", ...this.attr(id, "image.set"), checked: s[id], disabled });
+    el.addEventListener("change", () => void this.set({ [id]: el.checked }));
+    return h("label", { class: "td-check" }, el, h("span", {}, t(`img-${id}`)));
+  }
+
+  private crop(): HTMLElement {
+    const i = this.info!;
+    const c = i.settings.crop ?? [0, 0, ...i.pixels];
+    const keys = ["x", "y", "w", "h"] as const;
+    const apply = async () => {
+      let rect: number[];
+      try {
+        rect = keys.map((k, n) => Math.round(this.number(`crop-${k}`, this.drafts.get(`crop-${k}`) ?? "") ?? c[n]));
+      } catch (e) {
+        this.error = String((e as Error).message ?? e);
+        this.redraw();
+        return false;
+      }
+      if (rect.some((v) => v < 0)) {
+        this.error = t("img-crop-bad");
+        this.redraw();
+        return false;
+      }
+      return finish(await this.change("image.crop", { id: this.id, rect }));
+    };
+    const finish = (r: unknown) => {
+      if (r !== undefined) {
+        for (const k of keys) this.drafts.delete(`crop-${k}`);
+        this.redraw();
+      }
+      return r !== undefined;
+    };
+    return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-crop")),
+      h("div", { class: "img-crop" }, ...keys.map((k, n) => {
+        const id = `crop-${k}`;
+        const el = h("input", { type: "text", inputmode: "numeric", class: "short", ...this.attr(id, "image.crop"), value: this.drafts.get(id) ?? String(c[n]), autocomplete: "off" });
+        el.addEventListener("input", () => this.drafts.set(id, el.value));
+        el.addEventListener("keydown", (e: KeyboardEvent) => {
+          if (e.key === "Enter") void apply();
+        });
+        return h("label", {}, h("span", {}, t(`img-${id}`)), el);
+      })),
+      h("div", { class: "row" },
+        this.button("crop-apply", "image.crop", () => void apply()),
+        this.button("crop-reset", "image.crop", async () => void finish(await this.change("image.crop", { id: this.id })), { disabled: !i.settings.crop })));
+  }
+
+  private mask(): HTMLElement {
+    const m = this.info!.settings.mask;
+    const sel = new Set(this.host.scene?.selection ?? []);
+    const shapes = (this.host.scene?.objects ?? []).filter((o) => sel.has(o.id) && !(o.images?.length)).map((o) => o.id);
+    const inv = h("input", { type: "checkbox", ...this.attr("mask-invert", "image.mask"), checked: m?.invert ?? false });
+    inv.addEventListener("change", () => void this.change("image.mask", { id: this.id, invert: inv.checked }));
+    return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-mask")),
+      h("p", { class: "muted" }, t(m ? "img-mask-on" : shapes.length ? "img-mask-ready" : "img-mask-help")),
+      m ? h("label", { class: "td-check" }, inv, h("span", {}, t("img-mask-invert"))) : null,
+      h("div", { class: "row" },
+        this.button("mask-set", "image.mask", () => void this.change("image.mask", { id: this.id, mask_ids: shapes }), { disabled: !shapes.length }),
+        this.button("mask-clear", "image.mask", () => void this.change("image.mask", { id: this.id }), { disabled: !m })));
+  }
+
+  protected view(): (Node | string)[] {
+    const i = this.info;
+    const foot = (...extra: HTMLElement[]) => h("div", { class: "row" }, this.button("insert", "image.place", () => void this.insert()), h("span", { class: "grow" }), ...extra, this.button("close", "images.close", () => this.host.exec("images.close")));
+    if (!i) return [h("p", {}, t("img-none")), this.errorLine(), foot()];
+    const s = i.settings;
+    const layer = this.host.scene?.layers.find((l) => l.index === i.layer);
+    const all = this.objects();
+    const pass = s.pass_through;
+    const mode = h("select", { ...this.attr("mode", "image.set"), disabled: pass }, ...MODES.map((m) => h("option", { value: m, selected: m === s.mode }, t(`img-mode-${m}`))));
+    mode.addEventListener("change", () => void this.set({ mode: mode.value }));
+    const zoom = h("select", { ...this.attr("zoom", "image.preview") }, ...ZOOMS.map((z) => h("option", { value: z, selected: z === this.zoom }, z ? `${z}:1` : t("img-zoom-all"))));
+    zoom.addEventListener("change", () => {
+      this.zoom = Number(zoom.value);
+      this.redraw();
+      void this.preview();
+    });
+    const spot = this.value("spot", "image.preview", local(this.spot), (v) => {
+      if (v === null || v < 0 || v > 10) {
+        this.error = t("img-spot-bad");
+        this.redraw();
+        return false;
+      }
+      this.error = "";
+      this.spot = v;
+      this.redraw();
+      void this.preview();
+      return true;
+    }, { unit: "mm" });
+    return [
+      all.length > 1 ? this.select("which", "selection.set", String(i.id), all.map((o) => ({ value: String(o.id), label: `${o.name ?? t("img-title")} (${o.id})` })), (v) => void this.change("selection.set", { ids: [Number(v)] })) : "",
+      h("p", { class: "muted", "data-testid": "img-info" }, t("img-info", { name: i.name ?? t("img-title"), pixels: `${i.pixels[0]} × ${i.pixels[1]} px`, bits: String(i.bits), layer: layer?.name ?? String(i.layer) })),
+      layer && layer.mode !== "image" ? h("p", { class: "error", "data-testid": "img-wrong-layer" }, t("img-wrong-layer", { layer: layer.name })) : "",
+      h("div", { class: "img-body" },
+        h("div", { class: "img-side", "data-scroll": "img-side" },
+          h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-process")),
+            this.flag("pass_through", s),
+            h("label", { class: "td-field" }, h("span", {}, t("img-mode")), mode),
+            s.mode === "threshold" ? this.tone("threshold", s, pass) : "",
+            this.tone("brightness", s, pass), this.tone("contrast", s, pass), this.tone("gamma", s, pass),
+            this.row("dpi", this.value("dpi", "image.set", s.dpi ? local(s.dpi) : "", (v) => this.set({ dpi: v }), { disabled: pass, placeholder: t("img-dpi-layer") })),
+            h("div", { class: "img-flags" }, this.flag("negative", s, pass), this.flag("mirror_x", s), this.flag("mirror_y", s))),
+          this.crop(), this.mask()),
+        h("div", { class: "img-preview" },
+          h("div", { class: "img-bar" }, h("label", {}, h("span", {}, t("img-zoom")), zoom), h("label", {}, h("span", {}, t("img-spot")), spot)),
+          this.canvas,
+          h("p", { class: "muted" }, h("span", { "data-testid": "img-grid" }, this.gridText()), " ", h("span", { "data-testid": "img-burned" }, this.burnedText())),
+          h("p", { class: "muted" }, t(this.zoom === 0 ? "img-hint-all" : this.spot > 0 ? "img-hint-spot" : "img-hint")))),
+      this.errorLine(),
+      h("p", { class: "img-message", role: "status", "data-testid": "img-message" }, this.message),
+      foot(this.button("export", "image.export", () => void this.exportFile())),
+    ];
+  }
+}

@@ -32,6 +32,12 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
         "Rysuje w projekcie płytkę testową (grid, interval, scan_offset, focus, kerf). Niczego nie wypala: wysłanie do lasera to osobne job.start i zgoda użytkownika.",
     ),
     (
+        "place_image",
+        "image.place",
+        "Wstaw obraz",
+        "Wstawia zdjęcie lub grafikę rastrową (path, x, y, width w mm, settings: mode, brightness, contrast, gamma, negative…) na warstwę w trybie Image. Wynik przetwarzania pokazuje image.preview.",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",
@@ -104,7 +110,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Obiekty spełniające wszystkie podane warunki: warstwa, typ, przecięcie z bbox [x0,y0,x1,y1] (mm), tekst w nazwie/notatce/tagach (bez rozróżniania wielkości liter).",
             json!({"type": "object", "properties": {
                 "layer": {"type": "integer", "minimum": 0, "maximum": 255},
-                "type": {"type": "string", "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "group", "array", "clone"]},
+                "type": {"type": "string", "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "group", "array", "clone", "image"]},
                 "bbox": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "text": {"type": "string"}}, "additionalProperties": false}),
             schema_of::<QueryResult>(), true),
@@ -124,7 +130,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Ścieżka z danych SVG d (mm, Y w górę) albo z listy punktów.",
             cmd_schema(reg, "shape.path", true), cmd_schema(reg, "shape.path", false), false),
         tool("import_file", "Importuj plik",
-            "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber lub wiercenia Excellon do aktywnego dokumentu. Negatyw miedzi PCB do wypalania farby: polecenie pcb.etch_mask. options jak w describe_command file.import (layer_by, layer, dpi, ignore_text, units, group).",
+            "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do aktywnego dokumentu. Negatyw miedzi PCB do wypalania farby: polecenie pcb.etch_mask. options jak w describe_command file.import (layer_by, layer, dpi, ignore_text, units, group).",
             json!({"type": "object", "properties": {"path": {"type": "string"}, "options": {"type": "object"}}, "required": ["path"], "additionalProperties": false}),
             cmd_schema(reg, "file.import", false), false),
         tool(

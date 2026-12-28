@@ -24,6 +24,57 @@ pub(crate) fn open_in_fill(sp: &Spec, open: &[ObjectId], out: &mut Vec<Warning>)
     ));
 }
 
+/// Obrazy na warstwie bez trybu Image nie są wypalane (ADR 0017 §8).
+pub(crate) fn image_on_vector_layer(l: &Layer, images: &[Item]) -> Warning {
+    Warning::new(
+        "image_on_vector_layer",
+        format!(
+            "warstwa {}: {} obraz(y) pominięte — ustaw tryb Image albo przenieś obraz na warstwę w tym trybie",
+            l.name,
+            images.len()
+        ),
+        Some(l.index),
+        images.iter().map(|i| i.id).collect(),
+    )
+}
+
+/// Kształty na warstwie w trybie Image nie są wypalane.
+pub(crate) fn shape_on_image_layer(l: &Layer, shapes: &[Item]) -> Warning {
+    Warning::new(
+        "shape_on_image_layer",
+        format!(
+            "warstwa {}: {} kształt(y) pominięte — tryb Image wypala tylko obrazy",
+            l.name,
+            shapes.len()
+        ),
+        Some(l.index),
+        shapes.iter().map(|i| i.id).collect(),
+    )
+}
+
+/// Brak danych obrazu i pass-through na obróconym obrazie.
+pub(crate) fn images(sp: &Spec, missing: Vec<ObjectId>, rotated: Vec<ObjectId>) -> Vec<Warning> {
+    let mut out = Vec::new();
+    let mut add = |code: &str, text: &str, mut ids: Vec<ObjectId>| {
+        ids.dedup();
+        if !ids.is_empty() {
+            let m = format!("warstwa {}: {} {text}", sp.label, ids.len());
+            out.push(Warning::new(code, m, Some(sp.layer), ids));
+        }
+    };
+    add(
+        "image_missing",
+        "obraz(y) bez danych w projekcie — wstaw plik ponownie",
+        missing,
+    );
+    add(
+        "pass_through_rotated",
+        "obraz(y) pass-through obrócone względem linii skanowania — piksele nie trafiają 1:1",
+        rotated,
+    );
+    out
+}
+
 /// Cięcie (Line) przed grawerem (Fill) — REQ-07-052, REQ-15-055.
 pub(crate) fn cut_before_engrave(job: &mut Job) {
     let mut seen_cut: Option<usize> = None;
@@ -128,7 +179,9 @@ pub(crate) fn document_warnings(
                 {
                     continue;
                 }
-                if bc_geom::ops::same_geometry(&its[i].0.path, &its[j].0.path, tol) {
+                if its[i].0.image.is_some() == its[j].0.image.is_some()
+                    && bc_geom::ops::same_geometry(&its[i].0.path, &its[j].0.path, tol)
+                {
                     used[j] = true;
                     g.push(its[j].0.id);
                 }

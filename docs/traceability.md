@@ -24,7 +24,7 @@
 | REQ-00-020 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-01-001 | M0 | verified | `(rejestr)::req_15_001_headless_stdio_and_malformed_input` |  |
 | REQ-01-002 | M6 | todo |  |  |
-| REQ-01-003 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
+| REQ-01-003 | M0 | verified | `web/e2e/images.spec.ts::req_01_003_images_dialog_in_english` | docs/procedures/M0-manual-checks.md |
 | REQ-01-004 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-01-005 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-01-006 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
@@ -45,7 +45,7 @@
 | REQ-01-021 | M1 | verified | `app/tests/window.rs::req_01_017_021_042_control_port_starts_window_connected_to_channel` | docs/procedures/M1-gui-checks.md |
 | REQ-01-022 | M1 | verified | `web/e2e/app.spec.ts::req_01_022_and_req_03_001_002_003_017_and_req_19_013_webgl2_workspace` |  |
 | REQ-01-023 | M1 | verified | `web/e2e/perf.spec.ts::req_01_023_60fps_with_200k_nodes` |  |
-| REQ-01-024 | M4 | todo |  |  |
+| REQ-01-024 | M4 | verified | `crates/bc-host/tests/host.rs::req_01_024_image_tiles_for_window`<br>`web/e2e/perf.spec.ts::req_01_024_60fps_with_50_mpix_image` |  |
 | REQ-01-025 | M6 | todo |  |  |
 | REQ-01-026 | M6 | todo |  |  |
 | REQ-01-027 | M6 | todo |  |  |
@@ -82,7 +82,7 @@
 | REQ-02-014 | M4 | todo |  |  |
 | REQ-02-015 | M4 | todo |  |  |
 | REQ-02-016 | M4 | todo |  |  |
-| REQ-02-017 | M4 | todo |  |  |
+| REQ-02-017 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_02_017_set_crop_mask_are_reversible`<br>`crates/bc-doc/src/model_m42_tests.rs::req_02_017_image_object_has_box_and_settings`<br>`crates/bc-image/tests/process.rs::req_02_017_mask_limits_burning` |  |
 | REQ-02-018 | M0 | verified | `crates/bc-doc/src/lib.rs::req_02_018_group_nested_transform` |  |
 | REQ-02-019 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_019_bake_virtual_array_into_real_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_virtual_array_grid_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_editing_source_updates_all_copies` |  |
 | REQ-02-020 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_020_clone_command_and_unlink`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_020_clone_follows_source`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_020_deleting_source_detaches_clones` |  |
@@ -113,7 +113,7 @@
 | REQ-02-045 | M1 | verified | `crates/bc-doc/src/model_tests.rs::req_02_045_layer_names_saved_per_file` |  |
 | REQ-02-046 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_046_bcraft_is_zip_with_document_json` |  |
 | REQ-02-047 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_047_schema_versioned_and_validated`<br>`crates/bc-plan/tests/cut_override.rs::req_02_047_schema_6_keeps_cut_and_rejects_bad_values` |  |
-| REQ-02-048 | M4 | todo |  |  |
+| REQ-02-048 | M4 | verified | `crates/bc-doc/src/model_m42_tests.rs::req_02_048_images_embedded_in_bcraft` |  |
 | REQ-02-049 | M4 | todo |  |  |
 | REQ-02-050 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_050_thumbnail_roundtrip` |  |
 | REQ-02-051 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_051_notes_roundtrip` |  |
@@ -132,7 +132,7 @@
 | REQ-02-064 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_064_svg_layers_by_color` |  |
 | REQ-02-065 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_065_svg_layers_by_name`<br>`crates/bc-io/tests/import_export.rs::req_02_065_svg_label_without_id` |  |
 | REQ-02-066 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_066_svg_nested` |  |
-| REQ-02-067 | M4 | todo |  |  |
+| REQ-02-067 | M4 | verified | `crates/bc-io/tests/image_import.rs::req_02_067_svg_embedded_images` |  |
 | REQ-02-068 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_068_dxf_r12_import` |  |
 | REQ-02-069 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_069_dxf_splines` |  |
 | REQ-02-070 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_070_dxf_blocks` |  |
@@ -161,15 +161,15 @@
 | REQ-02-093 | M4 | todo |  |  |
 | REQ-02-094 | M4 | todo |  |  |
 | REQ-02-095 | M4 | todo |  |  |
-| REQ-02-096 | M4 | todo |  |  |
-| REQ-02-097 | M4 | todo |  |  |
-| REQ-02-098 | M4 | todo |  |  |
-| REQ-02-099 | M4 | todo |  |  |
-| REQ-02-100 | M4 | todo |  |  |
-| REQ-02-101 | M4 | todo |  |  |
-| REQ-02-102 | M4 | todo |  |  |
+| REQ-02-096 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_096_import_png`<br>`crates/bc-io/tests/image_import.rs::req_02_096_import_image_file_with_dpi_size`<br>`web/e2e/images.spec.ts::req_02_096_import_image_and_show_on_canvas` |  |
+| REQ-02-097 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_097_import_jpg` |  |
+| REQ-02-098 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_098_import_bmp` |  |
+| REQ-02-099 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_099_import_gif` |  |
+| REQ-02-100 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_100_import_tiff_8bit` |  |
+| REQ-02-101 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_101_import_tiff_16bit_keeps_all_levels` |  |
+| REQ-02-102 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_102_import_webp` |  |
 | REQ-02-103 | M4 | todo |  |  |
-| REQ-02-104 | M4 | todo |  |  |
+| REQ-02-104 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_06_041_req_02_104_export_processed_bitmap`<br>`crates/bc-image/tests/formats.rs::req_02_104_encode_png_jpg_bmp_tiff` |  |
 | REQ-02-105 | M5 | todo |  |  |
 | REQ-02-106 | M6 | todo |  |  |
 | REQ-02-107 | M6 | todo |  |  |
@@ -435,35 +435,35 @@
 | REQ-05-056 | M4 | todo |  |  |
 | REQ-05-057 | M4 | todo |  |  |
 | REQ-05-058 | M4 | todo |  |  |
-| REQ-06-001 | M4 | todo |  |  |
-| REQ-06-002 | M4 | todo |  |  |
-| REQ-06-003 | M4 | todo |  |  |
-| REQ-06-004 | M4 | todo |  |  |
-| REQ-06-005 | M4 | todo |  |  |
-| REQ-06-006 | M4 | todo |  |  |
-| REQ-06-007 | M4 | todo |  |  |
-| REQ-06-008 | M4 | todo |  |  |
-| REQ-06-009 | M4 | todo |  |  |
+| REQ-06-001 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_001_threshold` |  |
+| REQ-06-002 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_002_ordered` |  |
+| REQ-06-003 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_003_atkinson` |  |
+| REQ-06-004 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_004_floyd_steinberg` |  |
+| REQ-06-005 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_005_stucki` |  |
+| REQ-06-006 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_006_jarvis` |  |
+| REQ-06-007 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_007_sierra` |  |
+| REQ-06-008 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_008_burkes` |  |
+| REQ-06-009 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_009_newsprint` |  |
 | REQ-06-010 | M4 | todo |  |  |
 | REQ-06-011 | M4 | todo |  |  |
-| REQ-06-012 | M4 | todo |  |  |
+| REQ-06-012 | M4 | verified | `crates/bc-drivers/tests/image_jobs.rs::req_06_012_grayscale_on_grbl_sends_s_per_pixel`<br>`crates/bc-image/tests/process.rs::req_06_012_grayscale_keeps_levels`<br>`crates/bc-plan/tests/image.rs::req_06_012_grayscale_modulates_power` |  |
 | REQ-06-013 | M4 | todo |  |  |
 | REQ-06-014 | M4 | todo |  |  |
 | REQ-06-015 | M4 | todo |  |  |
 | REQ-06-016 | M4 | todo |  |  |
-| REQ-06-017 | M4 | todo |  |  |
-| REQ-06-018 | M4 | todo |  |  |
-| REQ-06-019 | M4 | todo |  |  |
+| REQ-06-017 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_017_brightness` |  |
+| REQ-06-018 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_018_contrast` |  |
+| REQ-06-019 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_019_gamma` |  |
 | REQ-06-020 | M4 | todo |  |  |
 | REQ-06-021 | M4 | todo |  |  |
 | REQ-06-022 | M4 | todo |  |  |
 | REQ-06-023 | M4 | todo |  |  |
 | REQ-06-024 | M4 | todo |  |  |
-| REQ-06-025 | M4 | todo |  |  |
-| REQ-06-026 | M4 | todo |  |  |
-| REQ-06-027 | M4 | todo |  |  |
-| REQ-06-028 | M4 | todo |  |  |
-| REQ-06-029 | M4 | todo |  |  |
+| REQ-06-025 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_025_negative` |  |
+| REQ-06-026 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_026_mirror` |  |
+| REQ-06-027 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_027_dpi_sets_laser_grid` |  |
+| REQ-06-028 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_028_pass_through_is_one_to_one`<br>`crates/bc-plan/tests/image.rs::req_06_028_rotated_pass_through_warns` |  |
+| REQ-06-029 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_029_crop`<br>`web/e2e/images.spec.ts::req_06_029_req_06_041_crop_mask_export` |  |
 | REQ-06-030 | M4 | todo |  |  |
 | REQ-06-031 | M4 | todo |  |  |
 | REQ-06-032 | M4 | todo |  |  |
@@ -475,15 +475,15 @@
 | REQ-06-038 | M4 | todo |  |  |
 | REQ-06-039 | M4 | todo |  |  |
 | REQ-06-040 | M4 | todo |  |  |
-| REQ-06-041 | M4 | todo |  |  |
-| REQ-06-042 | M4 | todo |  |  |
+| REQ-06-041 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_06_041_req_02_104_export_processed_bitmap`<br>`web/e2e/images.spec.ts::req_06_029_req_06_041_crop_mask_export` |  |
+| REQ-06-042 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_06_042_preview_tile_matches_grid`<br>`crates/bc-image/tests/process.rs::req_06_042_spot_shows_line_overlap`<br>`web/e2e/images.spec.ts::req_06_042_image_dialog_settings_and_preview` |  |
 | REQ-07-001 | M2 | verified | `crates/bc-plan/tests/line_params.rs::req_07_001_line_mode_traces_contour` |  |
 | REQ-07-002 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_002_fill_scanlines` |  |
 | REQ-07-003 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_003_fill_all_shapes_together` |  |
 | REQ-07-004 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_004_fill_groups_together` |  |
 | REQ-07-005 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_005_fill_each_shape_separately` |  |
 | REQ-07-006 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_006_offset_fill_concentric` |  |
-| REQ-07-007 | M4 | todo |  |  |
+| REQ-07-007 | M4 | verified | `crates/bc-drivers/tests/image_jobs.rs::req_07_007_dither_on_grbl_matches_bitmap`<br>`crates/bc-drivers/tests/image_jobs.rs::req_07_007_dither_on_k40_matches_bitmap`<br>`crates/bc-plan/tests/image.rs::req_07_007_image_layer_burns_black_pixels`<br>`crates/bc-plan/tests/image.rs::req_07_007_job_equals_processed_bitmap` |  |
 | REQ-07-008 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_008_fill_plus_line` |  |
 | REQ-07-009 | M2 | verified | `crates/bc-plan/tests/fill.rs::req_07_009_flood_fill_by_regions` |  |
 | REQ-07-010 | M2 | verified | `crates/bc-plan/tests/line_params.rs::req_07_010_layer_name_in_op` |  |
@@ -974,7 +974,7 @@
 | REQ-15-032 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_032_draw_path` |  |
 | REQ-15-033 | M4 | todo |  |  |
 | REQ-15-034 | M4 | todo |  |  |
-| REQ-15-035 | M4 | todo |  |  |
+| REQ-15-035 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_15_035_place_image_position_size_layer`<br>`crates/bc-mcp/src/tests_m42.rs::req_15_035_place_image_tool` |  |
 | REQ-15-036 | M4 | todo |  |  |
 | REQ-15-037 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_037_transform_tool` |  |
 | REQ-15-038 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_038_boolean_tool` |  |
@@ -1027,7 +1027,7 @@
 | REQ-15-085 | M4 | verified | `crates/bc-mcp/src/tests_m41.rs::req_15_085_materials_resource` |  |
 | REQ-15-086 | M6 | todo |  |  |
 | REQ-15-087 | M2 | verified | `crates/bc-mcp/tests/mcp_protocol.rs::req_15_087_prompt_prepare_cut_file` |  |
-| REQ-15-088 | M4 | todo |  |  |
+| REQ-15-088 | M4 | verified | `crates/bc-mcp/src/tests_m42.rs::req_15_088_engrave_photo_prompt` |  |
 | REQ-15-089 | M6 | todo |  |  |
 | REQ-15-090 | M4 | verified | `crates/bc-mcp/src/tests_m41.rs::req_15_090_run_material_test_prompt` |  |
 | REQ-15-091 | M4 | todo |  |  |
@@ -1049,7 +1049,7 @@
 | REQ-15-107 | M2 | verified | `crates/bc-mcp/tests/mcp_safety.rs::req_15_107_client_loss_does_not_stop_job_stdio`<br>`crates/bc-mcp/tests/mcp_safety.rs::req_15_107_client_loss_does_not_stop_job_http` |  |
 | REQ-15-108 | M2 | verified | `crates/bc-mcp/tests/mcp_safety.rs::req_15_108_watchdog_stops_jog_after_stdio_client_loss`<br>`crates/bc-mcp/tests/mcp_safety.rs::req_15_108_watchdog_stops_jog_of_silent_http_client` |  |
 | REQ-16-001 | M7 | todo |  |  |
-| REQ-16-002 | M4 | todo |  |  |
+| REQ-16-002 | M4 | verified | `crates/bc-image/tests/process.rs::req_16_002_tiles_equal_full_render`<br>`crates/bc-image/tests/process.rs::req_16_002_perf_20000x20000_under_3s` |  |
 | REQ-16-003 | M7 | todo |  |  |
 | REQ-16-004 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_16_004_005_throughput_and_underrun_monitor` |  |
 | REQ-16-005 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_16_004_005_throughput_and_underrun_monitor` |  |

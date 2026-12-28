@@ -6,7 +6,10 @@
 
 pub mod bcraft;
 pub mod history;
+mod image;
 pub mod params;
+
+pub use image::{image_name, ImageMask, ImageMode, ImageSettings, MAX_DPI};
 
 pub use params::{
     AirCode, CutDirection, CutOverride, DotMode, FillGrouping, GcodeSettings, GcodeUnits,
@@ -22,7 +25,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -195,6 +198,14 @@ pub enum Kind {
         start: f64,
         sweep: f64,
     },
+    /// Obraz rastrowy: prostokąt od (0, 0) do (w, h) mm; dane w [Document::images].
+    Image {
+        source: String,
+        w: f64,
+        h: f64,
+        #[serde(default)]
+        settings: ImageSettings,
+    },
     Group {
         children: Vec<Object>,
     },
@@ -324,6 +335,7 @@ impl Kind {
             Kind::Polygon { .. } => "polygon",
             Kind::Star { .. } => "star",
             Kind::Arc { .. } => "arc",
+            Kind::Image { .. } => "image",
             Kind::Group { .. } => "group",
             Kind::Array { .. } => "array",
             Kind::Clone { .. } => "clone",
@@ -460,6 +472,7 @@ impl Object {
                 start,
                 sweep,
             } => bc_geom::ops::arc(*cx, *cy, *r, *start, *sweep).map_err(geom_err)?,
+            Kind::Image { w, h, .. } => bc_geom::rect_path(0.0, 0.0, *w, *h, 0.0),
             Kind::Group { .. } | Kind::Array { .. } | Kind::Clone { .. } => BezPath::new(),
         })
     }
@@ -531,6 +544,10 @@ pub struct Document {
     /// w tekście jako `![](notes/<nazwa>)`. `Arc` — tanie kopie w historii cofania.
     #[serde(skip)]
     pub note_images: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
+    /// Dane obrazów (nazwa = skrót treści → PNG albo TIFF 16-bit); w `.bcraft` jako
+    /// `images/<nazwa>`. `Arc`: historia cofania i schowek nie kopiują pikseli.
+    #[serde(skip)]
+    pub images: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
 }
 
 /// Typ MIME obrazu notatki po sygnaturze pliku (PNG, JPEG).
@@ -581,6 +598,7 @@ impl Document {
             gcode: GcodeSettings::default(),
             notes: String::new(),
             note_images: Default::default(),
+            images: Default::default(),
         }
     }
 
@@ -780,17 +798,33 @@ impl Document {
         depth: u8,
         out: &mut Vec<(u8, ObjectId, BezPath)>,
     ) -> Result<(), DocError> {
+        self.leaves(o, parent, depth, &mut |o, a| {
+            let mut p = o.local_path()?;
+            p.apply_affine(a);
+            out.push((o.layer, o.id, p));
+            Ok(())
+        })
+    }
+
+    /// Liście drzewa obiektu z transformacją do świata (grupy, kopie tablic, klony).
+    fn leaves<'a>(
+        &'a self,
+        o: &'a Object,
+        parent: Affine,
+        depth: u8,
+        f: &mut dyn FnMut(&'a Object, Affine) -> Result<(), DocError>,
+    ) -> Result<(), DocError> {
         let a = parent * o.affine();
         match &o.kind {
             Kind::Group { children } => {
                 for c in children {
-                    self.collect(c, a, depth, out)?;
+                    self.leaves(c, a, depth, f)?;
                 }
             }
             Kind::Array { children, .. } => {
                 for t in self.array_copies_at(o, depth)? {
                     for c in children {
-                        self.collect(c, a * t, depth, out)?;
+                        self.leaves(c, a * t, depth, f)?;
                     }
                 }
             }
@@ -808,13 +842,9 @@ impl Document {
                     ))
                 })?;
                 let pa = self.parent_affine(*source).unwrap_or(Affine::IDENTITY);
-                self.collect(src, a * pa, depth + 1, out)?;
+                self.leaves(src, a * pa, depth + 1, f)?;
             }
-            _ => {
-                let mut p = o.local_path()?;
-                p.apply_affine(a);
-                out.push((o.layer, o.id, p));
-            }
+            _ => f(o, a)?,
         }
         Ok(())
     }
@@ -896,6 +926,30 @@ impl Document {
         Ok(out)
     }
 
+    /// Widoczne liście drzewa z transformacją do świata, w kolejności rysowania.
+    pub fn world_leaves(&self) -> Result<Vec<(&Object, Affine)>, DocError> {
+        let mut out = Vec::new();
+        for o in self.objects.iter().filter(|o| o.visible) {
+            self.leaves(o, Affine::IDENTITY, 0, &mut |o, a| {
+                out.push((o, a));
+                Ok(())
+            })?;
+        }
+        Ok(out)
+    }
+
+    /// Liście jednego obiektu z transformacją do świata.
+    pub fn leaves_of(&self, id: ObjectId) -> Result<Vec<(&Object, Affine)>, DocError> {
+        let o = self.find(id).ok_or(DocError::NotFound(id))?;
+        let mut out = Vec::new();
+        let parent = self.parent_affine(id).unwrap_or(Affine::IDENTITY);
+        self.leaves(o, parent, 0, &mut |o, a| {
+            out.push((o, a));
+            Ok(())
+        })?;
+        Ok(out)
+    }
+
     pub fn bbox(&self) -> Result<Option<Rect>, DocError> {
         Ok(self
             .world_paths()?
@@ -949,6 +1003,17 @@ impl Document {
                 c.validate().map_err(|e| {
                     DocError::Invalid(format!("obiekt {}: własne ustawienia cięcia: {e}", o.id))
                 })?;
+            }
+            if let Kind::Image { w, h, settings, .. } = &o.kind {
+                if !(*w > 0.0 && *h > 0.0 && w.is_finite() && h.is_finite()) {
+                    return Err(DocError::Invalid(format!(
+                        "obraz {}: wymiary muszą być > 0",
+                        o.id
+                    )));
+                }
+                settings
+                    .validate()
+                    .map_err(|e| DocError::Invalid(format!("obraz {}: {e}", o.id)))?;
             }
             if let Kind::Clone { source } = o.kind {
                 self.find(source).ok_or_else(|| {

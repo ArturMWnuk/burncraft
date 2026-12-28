@@ -1,10 +1,12 @@
 // Zrzuty ekranu do procedur ręcznych M4 (docs/procedures/M4-gui-checks.md): okna Biblioteka
-// materiałów (REQ-03-043) i Test materiałowy. Tylko na żądanie: BC_SCREENSHOTS=1 npx playwright test procedures-m4
+// materiałów (REQ-03-043), Test materiałowy i Obraz. Tylko na żądanie: BC_SCREENSHOTS=1 npx playwright test procedures-m4
 
 import { expect, Page, test } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { bc, resetDocument } from "./helpers";
-
-declare const process: { env: Record<string, string | undefined> };
+import { png } from "./png";
 
 const OUT = "../docs/procedures/img/m4";
 
@@ -93,4 +95,49 @@ test("screens_m4_material_test", async ({ page }) => {
     await page.getByTestId("mt-height").fill("40");
   });
   await shot("kerf", () => page.getByTestId("mt-height").fill("50"));
+});
+
+test("screens_m4_images", async ({ page }) => {
+  // kula w świetle z lewej, na jasnym tle z cieniem: gładkie przejścia i ostra krawędź
+  const dir = join(tmpdir(), "bc-m4-screens");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "kula.png");
+  const n = 600;
+  writeFileSync(file, png(n, n, (px, py) => {
+    const [x, y] = [(px - n / 2) / (n * 0.36), (py - n / 2) / (n * 0.36)];
+    const r2 = x * x + y * y;
+    if (r2 < 1) return Math.round(25 + 225 * Math.max(0, -0.55 * x - 0.55 * y + 0.63 * Math.sqrt(1 - r2)));
+    const s = Math.hypot(x - 0.35, (y - 0.95) * 3);
+    return Math.round(245 - 130 * Math.max(0, 1 - s));
+  }));
+  const r = await run<{ id: number }>(page, "image.place", { path: file, x: 40, y: 40, width: 60 });
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("tb-images").click();
+  const dlg = page.locator(".dialog.images");
+  const shot = async (name: string) => {
+    await page.waitForTimeout(500);
+    await dlg.screenshot({ path: `${OUT}/${name}.png` });
+  };
+  await shot("image");
+  await page.getByTestId("img-zoom").selectOption("0");
+  await page.getByTestId("img-mode").selectOption("jarvis");
+  await shot("image-whole");
+  await page.getByTestId("img-zoom").selectOption("8");
+  await page.getByTestId("img-spot").fill("0,15");
+  await page.getByTestId("img-spot").press("Enter");
+  await shot("image-spot");
+  await lang(page, "en");
+  await shot("image-en");
+  await page.getByTestId("img-close").click();
+  await lang(page, "pl");
+  const e = await run<{ id: number }>(page, "shape.ellipse", { cx: 70, cy: 70, rx: 26, ry: 26 });
+  await run(page, "image.mask", { id: r.id, mask_ids: [e.id] });
+  await bc(page, (b) => b.exec("view.zoom_selection"));
+  await bc(page, (b) => b.refresh());
+  await page.waitForFunction(() => { const b = (window as any).burncraft; b.paint(); return b.tiles.pending() === 0; });
+  await page.waitForTimeout(300);
+  await page.locator("#canvas").screenshot({ path: `${OUT}/image-canvas.png` });
+  await bc(page, (b) => b.exec("preview.open"));
+  await page.waitForTimeout(1500);
+  await page.locator(".dialog.preview").screenshot({ path: `${OUT}/image-job.png` });
 });

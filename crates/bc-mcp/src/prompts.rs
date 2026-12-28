@@ -1,6 +1,6 @@
 //! Prompty MCP (§15.3): gotowe przepływy pracy dla agenta. M2.4: `prepare_cut_file`
 //! (otwarte kształty, duplikaty, kerf, kolejność) z bieżącymi ostrzeżeniami planera.
-//! M4.1: `run_material_test`. Kolejne (`engrave_photo`, `make_box`, `batch_serial_numbers`) — M4.
+//! M4.1: `run_material_test`, M4.2: `engrave_photo`. Kolejne (`make_box`, `batch_serial_numbers`) — M4.
 
 use serde_json::{json, Value};
 
@@ -26,6 +26,16 @@ pub fn list() -> Value {
                 { "name": "thickness", "description": "Grubość w mm", "required": false },
                 { "name": "operation", "description": "Operacja, np. cięcie albo grawer", "required": false }
             ]
+        },
+        {
+            "name": "engrave_photo",
+            "title": "Wypal zdjęcie",
+            "description": "Od pliku ze zdjęciem do gotowego zadania: wstawienie, dobór ditheru i korekt na podglądzie 1:1, test materiału, wypalenie za zgodą użytkownika.",
+            "arguments": [
+                { "name": "path", "description": "Plik ze zdjęciem", "required": true },
+                { "name": "material", "description": "Materiał, np. sklejka lipowa", "required": true },
+                { "name": "width", "description": "Szerokość na materiale w mm", "required": false }
+            ]
         }
     ]})
 }
@@ -38,6 +48,7 @@ pub fn get(s: &mut Server, params: &Value) -> Result<Value, RpcError> {
     match name {
         "prepare_cut_file" => prepare_cut_file(s, params.get("arguments").unwrap_or(&Value::Null)),
         "run_material_test" => material_test(s, params.get("arguments").unwrap_or(&Value::Null)),
+        "engrave_photo" => engrave_photo(s, params.get("arguments").unwrap_or(&Value::Null)),
         other => Err(RpcError::invalid_params(format!("nieznany prompt {other}"))),
     }
 }
@@ -122,15 +133,8 @@ Stan teraz: {objects} obiektów; plan_job: {stats}\nOstrzeżenia planera:\n{warn
     }))
 }
 
-fn material_test(s: &mut Server, args: &Value) -> Result<Value, RpcError> {
-    let material = arg(args, "material")
-        .map(str::trim)
-        .filter(|m| !m.is_empty())
-        .ok_or_else(|| RpcError::invalid_params("brak material"))?
-        .to_string();
-    let thickness = arg(args, "thickness").unwrap_or("nieznana").to_string();
-    let operation = arg(args, "operation").unwrap_or("nieokreślona").to_string();
-    // wpisy dla tego materiału: punkt wyjścia, nie gotowa odpowiedź
+/// Wpisy biblioteki dla materiału, po jednym w wierszu.
+fn library_lines(s: &mut Server, material: &str) -> String {
     let known = s
         .bench
         .execute(&s.reg, "material.list", json!({ "query": material }))
@@ -157,6 +161,24 @@ fn material_test(s: &mut Server, args: &Value) -> Result<Value, RpcError> {
     if lines.is_empty() {
         lines.push("- brak wpisów".into());
     }
+    lines.join("\n")
+}
+
+/// Wymagany, niepusty argument promptu.
+fn required(args: &Value, k: &str) -> Result<String, RpcError> {
+    arg(args, k)
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(String::from)
+        .ok_or_else(|| RpcError::invalid_params(format!("brak {k}")))
+}
+
+fn material_test(s: &mut Server, args: &Value) -> Result<Value, RpcError> {
+    let material = required(args, "material")?;
+    let thickness = arg(args, "thickness").unwrap_or("nieznana").to_string();
+    let operation = arg(args, "operation").unwrap_or("nieokreślona").to_string();
+    // wpisy dla tego materiału: punkt wyjścia, nie gotowa odpowiedź
+    let lines = library_lines(s, &material);
     let device = s
         .bench
         .active()
@@ -178,11 +200,45 @@ settings.mode=line. Przeczytaj warnings z wyniku.\n\
 działa wyciąg i ktoś pilnuje lasera. Polecenie wymaga osobnej zgody (potwierdzenie albo uzbrojenie).\n\
 6. Zapytaj, które pole wyszło najlepiej, znajdź jego id w test.list i zapisz je: material.from_layer z object.\n\
 7. Do części pasowanych zaproponuj test kerfu (kind=kerf) i test.kerf_calc z wymiarem zmierzonym suwmiarką.\n\n\
-Wpisy w bibliotece dla tego materiału:\n{}",
-        lines.join("\n")
+Wpisy w bibliotece dla tego materiału:\n{lines}"
     );
     Ok(json!({
         "description": format!("Test materiału: {material}"),
+        "messages": [
+            { "role": "user", "content": { "type": "text", "text": text } }
+        ]
+    }))
+}
+
+fn engrave_photo(s: &mut Server, args: &Value) -> Result<Value, RpcError> {
+    let path = required(args, "path")?;
+    let material = required(args, "material")?;
+    let width = arg(args, "width").map_or_else(
+        || "ustal z użytkownikiem".to_string(),
+        |w| format!("{w} mm"),
+    );
+    let lines = library_lines(s, &material);
+    let text = format!(
+        "Pomóż wypalić zdjęcie {path} na materiale: {material}. Szerokość: {width}.\n\n\
+Zasady: nie podawaj mocy i prędkości z pamięci jako sprawdzonych. Zapytaj, jaki to materiał i czy wolno go wypalać \
+laserem (PVC i inne tworzywa z chlorem wydzielają trujący, żrący gaz — wtedy przerwij).\n\n\
+Kroki:\n\
+1. place_image z path i width. Zapamiętaj id i layer z wyniku, przeczytaj warnings.\n\
+2. Odstęp linii warstwy (set_layer, interval) dobierz do średnicy plamki lasera; zapytaj o nią albo zaproponuj test \
+odstępu (create_material_test, kind=interval).\n\
+3. image.preview z zoom=0 pokazuje cały obraz, a z zoom=4 i spot równym plamce — pojedyncze punkty. Czarne = wiązka. \
+Laser bez płynnej regulacji mocy (np. K40 z fabryczną płytą) potrzebuje ditheru, nie trybu grayscale.\n\
+4. Porównaj tryby (dither, jarvis, stucki, atkinson) i korekty brightness, contrast, gamma przez pole settings w \
+image.preview — to nie zmienia projektu. Pokaż użytkownikowi wyniki i zapisz wybór: image.set. Na materiale, który po \
+wypaleniu jaśnieje (np. łupek, malowany metal), ustaw negative=true.\n\
+5. Moc i prędkość: wpis z biblioteki (apply_material) albo create_material_test kind=grid na skrawku tego materiału.\n\
+6. plan_job: czas i ostrzeżenia. Przeczytaj je użytkownikowi.\n\
+7. Wypalenie: job.start dopiero wtedy, gdy użytkownik potwierdzi, że materiał leży na stole, działa wyciąg i ktoś \
+pilnuje lasera. Polecenie wymaga osobnej zgody (potwierdzenie albo uzbrojenie).\n\n\
+Wpisy w bibliotece dla tego materiału:\n{lines}"
+    );
+    Ok(json!({
+        "description": format!("Zdjęcie na materiale: {material}"),
         "messages": [
             { "role": "user", "content": { "type": "text", "text": text } }
         ]

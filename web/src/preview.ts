@@ -9,6 +9,8 @@ import { hexToRgb } from "./scene";
 import { t } from "./i18n";
 
 interface Seg {
+  /** Numer odcinka w zadaniu (wiersz obrazu to jeden odcinek podglądu). */
+  index: number;
   op: number;
   kind: "travel" | "cut" | "dwell";
   from: [number, number];
@@ -21,11 +23,37 @@ interface Seg {
 
 interface PreviewData {
   total_s: number;
-  ops: { layer: number; label: string; pass: number; passes: number; color: string }[];
+  ops: { layer: number; label: string; pass: number; passes: number; color: string; mode: string }[];
   segments: Seg[];
   parts: { index: number; op: number; segment: number; start: [number, number] }[];
   kerf: { layer: number; object: number; points: [number, number][]; closed: boolean }[];
   kerf_width: number[];
+  /** Przetworzone obrazy zadania; rogi od lewego dolnego przeciwnie do ruchu wskazówek. */
+  images?: PlanImage[];
+}
+
+interface PlanImage {
+  object: number;
+  layer: number;
+  corners: [number, number][];
+  grid: [number, number];
+  size: [number, number];
+  png: string;
+}
+
+/** Miniatura w kolorze warstwy: czarne piksele kryją, białe są przezroczyste. */
+async function tinted(im: PlanImage, color: string): Promise<HTMLCanvasElement> {
+  const el = new Image();
+  el.src = `data:image/png;base64,${im.png}`;
+  await el.decode();
+  const c = h("canvas", { width: im.size[0], height: im.size[1] });
+  const g = c.getContext("2d")!;
+  g.drawImage(el, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height);
+  const [r, gr, b] = displayColor(hexToRgb(color));
+  for (let i = 0; i < px.data.length; i += 4) px.data.set([r * 255, gr * 255, b * 255, 255 - px.data[i]], i);
+  g.putImageData(px, 0, 0);
+  return c;
 }
 
 export interface PreviewHost {
@@ -73,7 +101,7 @@ export class Preview {
     head: [0, 0] as [number, number],
   };
   /** Liczba narysowanych elementów (diagnostyka, testy). */
-  stats = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, kerfWidthMm: [] as number[] };
+  stats = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, kerfWidthMm: [] as number[] };
   data: PreviewData | null = null;
   private root: HTMLElement | null = null;
   private canvas = h("canvas", { class: "preview-canvas", "data-testid": "preview-canvas" });
@@ -84,6 +112,7 @@ export class Preview {
   private last = 0;
   private selectionOnly = false;
   private loading: Promise<void> | null = null;
+  private pictures: { im: PlanImage; canvas: HTMLCanvasElement }[] = [];
 
   constructor(private host: PreviewHost) {
     this.slider.addEventListener("input", () => this.host.exec("preview.set", { time: Number(this.slider.value) }));
@@ -119,6 +148,12 @@ export class Preview {
       this.data = await this.host.rpc.execute<PreviewData>("plan.preview", this.selectionOnly ? { selection_only: true } : {});
     } catch (e) {
       this.data = { total_s: 0, ops: [], segments: [], parts: [], kerf: [], kerf_width: [] };
+    }
+    try {
+      const colors = new Map(this.data.ops.map((o) => [o.layer, o.color]));
+      this.pictures = await Promise.all((this.data.images ?? []).map(async (im) => ({ im, canvas: await tinted(im, colors.get(im.layer) ?? "#ffffff") })));
+    } catch {
+      this.pictures = [];
     } finally {
       this.loading = null;
     }
@@ -242,18 +277,59 @@ export class Preview {
     this.timeLabel.textContent = `${hms(s.time)} / ${hms(s.total)}`;
   }
 
+  /** Obrazy: cały wynik blado, wypalone wiersze w pełnym kolorze. */
+  private drawImages(ctx: CanvasRenderingContext2D | null, X: (p: [number, number]) => number, Y: (p: [number, number]) => number, k: number) {
+    const d = this.data!;
+    for (const { im, canvas } of this.pictures) {
+      this.stats.images++;
+      if (!ctx) continue;
+      const [bl, , tr, tl] = im.corners.map((p) => [X(p), Y(p)]);
+      const [w, ht] = im.size;
+      const paint = (alpha: number) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // piksel miniatury → ekran: wiersze od górnej krawędzi
+        ctx.transform((tr[0] - tl[0]) / w, (tr[1] - tl[1]) / w, (bl[0] - tl[0]) / ht, (bl[1] - tl[1]) / ht, tl[0], tl[1]);
+        ctx.drawImage(canvas, 0, 0);
+        ctx.restore();
+      };
+      paint(0.2);
+      const pitch = (Math.hypot(im.corners[3][0] - im.corners[0][0], im.corners[3][1] - im.corners[0][1]) / im.grid[1]) * k;
+      ctx.save();
+      ctx.beginPath();
+      for (const q of d.segments) {
+        if (q.t0 > this.state.time) break;
+        if (q.kind !== "cut" || !q.dir || d.ops[q.op]?.mode !== "image" || d.ops[q.op].layer !== im.layer) continue;
+        const f = q.t1 > q.t0 ? Math.min(1, (this.state.time - q.t0) / (q.t1 - q.t0)) : 1;
+        const [x0, y0] = [X(q.from), Y(q.from)];
+        const [x1, y1] = [x0 + (X(q.to) - x0) * f, y0 + (Y(q.to) - y0) * f];
+        // pas o szerokości wiersza (z zapasem na zaokrąglenie)
+        const m = Math.max(pitch, 1) / 2 + 0.3;
+        const [nx, ny] = [q.dir[1] * m, q.dir[0] * m];
+        ctx.moveTo(x0 + nx, y0 + ny);
+        ctx.lineTo(x1 + nx, y1 + ny);
+        ctx.lineTo(x1 - nx, y1 - ny);
+        ctx.lineTo(x0 - nx, y0 - ny);
+        ctx.closePath();
+      }
+      ctx.clip();
+      paint(1);
+      ctx.restore();
+    }
+  }
+
   /** Rysuje tor do bieżącego czasu (2D, oś Y w górę). */
   draw() {
     const d = this.data;
     const s = this.state;
-    const st = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, kerfWidthMm: [] as number[] };
+    const st = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, kerfWidthMm: [] as number[] };
     this.stats = st;
     if (!d) return;
     // głowica i segment w bieżącym czasie
     let seg = 0;
     while (seg < d.segments.length - 1 && d.segments[seg].t1 < s.time) seg++;
-    s.segment = seg;
     const g = d.segments[seg];
+    s.segment = g?.index ?? 0;
     if (g) {
       const f = g.t1 > g.t0 ? Math.min(1, Math.max(0, (s.time - g.t0) / (g.t1 - g.t0))) : 1;
       s.head = [g.from[0] + (g.to[0] - g.from[0]) * f, g.from[1] + (g.to[1] - g.from[1]) * f];
@@ -317,6 +393,7 @@ export class Preview {
         ctx.globalAlpha = 1;
       }
     }
+    this.drawImages(ctx, X, Y, k);
     // segmenty do bieżącego czasu
     for (let i = 0; i < d.segments.length; i++) {
       const q = d.segments[i];
@@ -339,7 +416,8 @@ export class Preview {
         ctx.globalAlpha = 1;
       } else if (q.kind === "cut" && q.power > 0) {
         st.cut++;
-        if (!ctx) continue;
+        // wiersze obrazów rysuje drawImages
+        if (!ctx || d.ops[q.op]?.mode === "image") continue;
         const width = s.kerf ? (d.kerf_width[q.op] ?? 0) * k : 0;
         ctx.strokeStyle = layerColor(d.ops[q.op]?.color ?? "#ffffff");
         // szerokość cięcia (2 × kerf) półprzezroczysta, linia środka wiązki cienka

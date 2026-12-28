@@ -47,7 +47,7 @@ requirements:
   - {id: "REQ-01-021", sec: "1.2", pri: "SHOULD", ms: "M1", verify: "manual", status: "verified", text: "GUI: Tauri 2 + TypeScript (lub Qt 6/C++20 z uzasadnieniem w ADR)", note: "okno Tauri 2 + frontend TypeScript (app/, ADR 0007) + test okna w CI (Linux) i lokalnie (Windows); procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
   - {id: "REQ-01-022", sec: "1.2", pri: "SHOULD", ms: "M1", verify: "auto", status: "verified", text: "Obszar roboczy renderowany w WebGL2/WebGPU"}
   - {id: "REQ-01-023", sec: "1.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Plynne 60 fps przy 200 tys. wezlow (kafelkowanie/LOD)"}
-  - {id: "REQ-01-024", sec: "1.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Plynne 60 fps przy obrazach 50 MPix (kafelkowanie/LOD)", note: "przesuniete z M1 do M4 razem z obiektem obrazu (DEV-003)", deviation: "DEV-003"}
+  - {id: "REQ-01-024", sec: "1.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Plynne 60 fps przy obrazach 50 MPix (kafelkowanie/LOD)", note: "przesuniete z M1 do M4 razem z obiektem obrazu (DEV-003); M4.2: kafelki 512 px w teksturach z limitem", deviation: "DEV-003"}
   - {id: "REQ-01-025", sec: "1.2", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Frontend serwowany przez burncraft --serve jako aplikacja webowa", postulat: 325}
   - {id: "REQ-01-026", sec: "1.2", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Frontend serwowany przez Bridge"}
   - {id: "REQ-01-027", sec: "1.2", pri: "MUST", ms: "M6", verify: "manual", status: "todo", text: "Aplikacja webowa uzyteczna na tablecie/iPadzie (projektowanie z iPada)", postulat: 39}
@@ -84,7 +84,7 @@ requirements:
   - {id: "REQ-02-014", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst w ramce"}
   - {id: "REQ-02-015", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst zmienny"}
   - {id: "REQ-02-016", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kod kreskowy / kod 2D"}
-  - {id: "REQ-02-017", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Obraz rastrowy z maska, przycieciem i ustawieniami obrazu"}
+  - {id: "REQ-02-017", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Obraz rastrowy z maska, przycieciem i ustawieniami obrazu", note: "M4.2: obiekt image: przyciecie, maska i ustawienia nieniszczace"}
   - {id: "REQ-02-018", sec: "2.1", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Grupa"}
   - {id: "REQ-02-019", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obiekt wirtualnej tablicy (dynamiczna kopia)"}
   - {id: "REQ-02-020", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obiekt-odniesienie (klon)"}
@@ -115,7 +115,7 @@ requirements:
   - {id: "REQ-02-045", sec: "2.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Nazwy warstw zapisywane per plik", postulat: 27}
   - {id: "REQ-02-046", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: ".bcraft = ZIP z document.json"}
   - {id: "REQ-02-047", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "document.json ma wersjonowany schemat JSON i jest walidowany przy odczycie"}
-  - {id: "REQ-02-048", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Osadzone obrazy w .bcraft (PNG / 16-bit TIFF)"}
+  - {id: "REQ-02-048", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Osadzone obrazy w .bcraft (PNG / 16-bit TIFF)", note: "M4.2: images/<sha256> w .bcraft, wspolne dla kopii"}
   - {id: "REQ-02-049", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Osadzone fonty w .bcraft (opcjonalnie)"}
   - {id: "REQ-02-050", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Miniatura w .bcraft"}
   - {id: "REQ-02-051", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Notatki w .bcraft"}
@@ -134,7 +134,7 @@ requirements:
   - {id: "REQ-02-064", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "SVG: mapowanie na warstwy ciecia wg koloru obrysu/wypelnienia"}
   - {id: "REQ-02-065", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "SVG: mapowanie na warstwy ciecia wg nazwy warstwy SVG", postulat: 29}
   - {id: "REQ-02-066", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "SVG: zagniezdzone SVG"}
-  - {id: "REQ-02-067", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "SVG: obrazy osadzone"}
+  - {id: "REQ-02-067", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "SVG: obrazy osadzone", note: "M4.2: obrazy data: z SVG; odnosniki na zewnatrz pomijane z ostrzezeniem"}
   - {id: "REQ-02-068", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Import DXF R12-2018"}
   - {id: "REQ-02-069", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: splajny"}
   - {id: "REQ-02-070", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: bloki"}
@@ -163,15 +163,15 @@ requirements:
   - {id: "REQ-02-093", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import bibliotek materialow .clb"}
   - {id: "REQ-02-094", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import bibliotek grafik .lbart"}
   - {id: "REQ-02-095", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import pakietow ustawien urzadzen .lbzip", note: "przesuniete z M3 do M4 razem z formatami .clb/.lbart czekajacymi na pliki przykladowe (DEV-006)", deviation: "DEV-006"}
-  - {id: "REQ-02-096", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import PNG"}
-  - {id: "REQ-02-097", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import JPG"}
-  - {id: "REQ-02-098", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import BMP"}
-  - {id: "REQ-02-099", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import GIF"}
-  - {id: "REQ-02-100", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import TIFF 8-bit"}
-  - {id: "REQ-02-101", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import TIFF 16-bit"}
-  - {id: "REQ-02-102", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import WebP"}
+  - {id: "REQ-02-096", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import PNG", note: "M4.2"}
+  - {id: "REQ-02-097", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import JPG", note: "M4.2: z orientacja EXIF"}
+  - {id: "REQ-02-098", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import BMP", note: "M4.2"}
+  - {id: "REQ-02-099", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import GIF", note: "M4.2: pierwsza klatka"}
+  - {id: "REQ-02-100", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import TIFF 8-bit", note: "M4.2"}
+  - {id: "REQ-02-101", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import TIFF 16-bit", note: "M4.2: 16 bit zachowane do ditheru"}
+  - {id: "REQ-02-102", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import WebP", note: "M4.2"}
   - {id: "REQ-02-103", sec: "2.4", pri: "SHOULD", ms: "M4", verify: "auto", status: "todo", text: "Import HEIC (gdy dostepny kodek systemowy)"}
-  - {id: "REQ-02-104", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF)"}
+  - {id: "REQ-02-104", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF)", note: "M4.2: image.export"}
   - {id: "REQ-02-105", sec: "2.4", pri: "SHOULD", ms: "M5", verify: "auto", status: "todo", text: "Import STL/OBJ jako mapa glebi"}
   - {id: "REQ-02-106", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Eksport projektu do PDF w skali 1:1 z legenda warstw", postulat: 17}
   - {id: "REQ-02-107", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Drukowanie „proof” projektu w skali 1:1 z legenda warstw", postulat: 72}
@@ -437,35 +437,35 @@ requirements:
   - {id: "REQ-05-056", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kody: cicha strefa"}
   - {id: "REQ-05-057", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kody: inwersja (anodowane aluminium)"}
   - {id: "REQ-05-058", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kody: kompensacja wypalenia"}
-  - {id: "REQ-06-001", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Threshold"}
-  - {id: "REQ-06-002", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Ordered"}
-  - {id: "REQ-06-003", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Atkinson"}
-  - {id: "REQ-06-004", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Floyd-Steinberg („Dither”)"}
-  - {id: "REQ-06-005", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Stucki"}
-  - {id: "REQ-06-006", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Jarvis"}
-  - {id: "REQ-06-007", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Sierra"}
-  - {id: "REQ-06-008", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Burkes"}
-  - {id: "REQ-06-009", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Newsprint"}
+  - {id: "REQ-06-001", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Threshold", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-002", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Ordered", note: "M4.2: Bayer 8x8, obraz wzorcowy"}
+  - {id: "REQ-06-003", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Atkinson", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-004", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Floyd-Steinberg („Dither”)", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-005", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Stucki", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-006", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Jarvis", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-007", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Sierra", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-008", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Burkes", note: "M4.2: obraz wzorcowy"}
+  - {id: "REQ-06-009", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Newsprint", note: "M4.2: obraz wzorcowy"}
   - {id: "REQ-06-010", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Halftone (kat, LPI, ksztalt kropki)"}
   - {id: "REQ-06-011", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Sketch"}
-  - {id: "REQ-06-012", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Grayscale (modulacja mocy)"}
+  - {id: "REQ-06-012", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Grayscale (modulacja mocy)", note: "M4.2: 256 poziomow mocy, obraz wzorcowy"}
   - {id: "REQ-06-013", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu 3D Slice (ciecie warstwami glebi)"}
   - {id: "REQ-06-014", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 8-bit"}
   - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)"}
   - {id: "REQ-06-016", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu)"}
-  - {id: "REQ-06-017", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: jasnosc"}
-  - {id: "REQ-06-018", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: kontrast"}
-  - {id: "REQ-06-019", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: gamma"}
+  - {id: "REQ-06-017", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: jasnosc", note: "M4.2"}
+  - {id: "REQ-06-018", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: kontrast", note: "M4.2"}
+  - {id: "REQ-06-019", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: gamma", note: "M4.2"}
   - {id: "REQ-06-020", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: ostrzenie (radius/strength)"}
   - {id: "REQ-06-021", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: wyrownanie histogramu"}
   - {id: "REQ-06-022", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Krzywa mocy w skali szarosci"}
   - {id: "REQ-06-023", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zaawansowana krzywa tonalna", postulat: 17}
   - {id: "REQ-06-024", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Progi bieli i czerni", postulat: 18}
-  - {id: "REQ-06-025", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Negatyw"}
-  - {id: "REQ-06-026", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Lustro obrazu"}
-  - {id: "REQ-06-027", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Przepuszczanie przez ustawiona rozdzielczosc DPI"}
-  - {id: "REQ-06-028", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb pass-through (bez przetwarzania)"}
-  - {id: "REQ-06-029", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Przycinanie obrazu"}
+  - {id: "REQ-06-025", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Negatyw", note: "M4.2"}
+  - {id: "REQ-06-026", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Lustro obrazu", note: "M4.2"}
+  - {id: "REQ-06-027", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przepuszczanie przez ustawiona rozdzielczosc DPI", note: "M4.2: wlasne DPI albo odstep linii warstwy"}
+  - {id: "REQ-06-028", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb pass-through (bez przetwarzania)", note: "M4.2: piksel pliku = piksel lasera"}
+  - {id: "REQ-06-029", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przycinanie obrazu", note: "M4.2: w pikselach oryginalu"}
   - {id: "REQ-06-030", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Maska wektorowa obrazu"}
   - {id: "REQ-06-031", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Usuwanie tla lokalnym modelem segmentacji offline", postulat: 30, conflict: true}
   - {id: "REQ-06-032", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kalibracja rozmiaru obrazu po dwoch punktach", postulat: 35}
@@ -477,15 +477,15 @@ requirements:
   - {id: "REQ-06-038", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie szkicu / linii centralnej (centerline)"}
   - {id: "REQ-06-039", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie wielu plikow wsadowo"}
   - {id: "REQ-06-040", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Konwersja zaznaczenia do bitmapy"}
-  - {id: "REQ-06-041", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zapis przetworzonej bitmapy"}
-  - {id: "REQ-06-042", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Podglad dithera 1:1 z uwzglednieniem DPI i srednicy plamki"}
+  - {id: "REQ-06-041", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zapis przetworzonej bitmapy", note: "M4.2: image.export"}
+  - {id: "REQ-06-042", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Podglad dithera 1:1 z uwzglednieniem DPI i srednicy plamki", note: "M4.2: te same piksele co zadanie, slad plamki"}
   - {id: "REQ-07-001", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Line (kontur)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-002", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Fill (skanowanie)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-003", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Fill: wszystkie ksztalty razem", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-004", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Fill: grupy razem", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-005", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Fill: kazdy ksztalt osobno", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-006", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Offset Fill (koncentryczny)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
-  - {id: "REQ-07-007", sec: "7.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb warstwy Image"}
+  - {id: "REQ-07-007", sec: "7.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb warstwy Image", note: "M4.2: G-code i EGV z obrazu na emulatorach GRBL i K40"}
   - {id: "REQ-07-008", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Fill+Line", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-009", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Flood Fill (obszarami)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-010", sec: "7.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Parametr warstwy: nazwa", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
@@ -976,7 +976,7 @@ requirements:
   - {id: "REQ-15-032", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie draw_path {d|points, closed, layer}"}
   - {id: "REQ-15-033", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_text"}
   - {id: "REQ-15-034", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_barcode"}
-  - {id: "REQ-15-035", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie place_image"}
+  - {id: "REQ-15-035", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie place_image", note: "M4.2"}
   - {id: "REQ-15-036", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie trace_image"}
   - {id: "REQ-15-037", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie transform {ids, translate/rotate/scale/mirror, anchor}"}
   - {id: "REQ-15-038", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie boolean"}
@@ -1029,7 +1029,7 @@ requirements:
   - {id: "REQ-15-085", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zasob burncraft://materials", note: "M4.1: wpisy biblioteki"}
   - {id: "REQ-15-086", sec: "15.3", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Zasob burncraft://history/jobs"}
   - {id: "REQ-15-087", sec: "15.3", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Prompt prepare_cut_file", note: "M2.4: prepare_cut_file: lista kontrolna (otwarte ksztalty, duplikaty, kerf, kolejnosc, obszar) + biezace ostrzezenia plan.job"}
-  - {id: "REQ-15-088", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Prompt engrave_photo"}
+  - {id: "REQ-15-088", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Prompt engrave_photo", note: "M4.2"}
   - {id: "REQ-15-089", sec: "15.3", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Prompt make_box"}
   - {id: "REQ-15-090", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Prompt run_material_test", note: "M4.1: prompt nie uruchamia lasera"}
   - {id: "REQ-15-091", sec: "15.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Prompt batch_serial_numbers"}
@@ -1051,7 +1051,7 @@ requirements:
   - {id: "REQ-15-107", sec: "15.4", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Utrata polaczenia klienta MCP nie przerywa zadania", note: "M2.4: EOF stdio / DELETE sesji HTTP nie przerywa zadania; burncraft-cli mcp czeka na koniec zadania"}
   - {id: "REQ-15-108", sec: "15.4", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Watchdog zatrzymuje ruchy jog po utracie klienta", note: "M2.4: watchdog anuluje jog (device.jog_cancel) przy utracie klienta i po ciszy > limit (domyslnie 5 s, --jog-watchdog)"}
   - {id: "REQ-16-001", sec: "16", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "100 000 obiektow / 2 mln wezlow: plynne przewijanie i zaznaczanie"}
-  - {id: "REQ-16-002", sec: "16", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Obraz 20 000 x 20 000 px: podglad dithera kafelkowo < 3 s"}
+  - {id: "REQ-16-002", sec: "16", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Obraz 20 000 x 20 000 px: podglad dithera kafelkowo < 3 s", note: "M4.2: 0,8-1,4 s zaleznie od trybu (Ryzen 5 7530U)"}
   - {id: "REQ-16-003", sec: "16", pri: "MUST", ms: "M7", verify: "hw", status: "todo", text: "G-code: >= 1000 linii/s na RPi 4"}
   - {id: "REQ-16-004", sec: "16", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Bufor wstepny strumieniowania", note: "M2.3: bufor wstepny — zadanie skompilowane przed startem, pierwsza porcja wypelnia RX od razu; >= 1000 wierszy/s na emulatorze"}
   - {id: "REQ-16-005", sec: "16", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Monitor niedopelnienia bufora z ostrzezeniem", note: "M2.3: monitor niedopelnienia: Idle w trakcie zadania -> ostrzezenie buffer_underrun i licznik underruns w JobState"}

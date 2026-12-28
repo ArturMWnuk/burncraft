@@ -15,12 +15,14 @@ import { NodeHost, NodeTool } from "./nodeedit";
 import { disabledTransformFields, Panels, transformFields, TransformState } from "./panels";
 import { DEFAULT_LAYOUT, Dock, Layout, ToolbarDef, ToolbarHost, Toolbars } from "./toolbars";
 import { EraserTool, Host2, LassoTool, TrimTool, TwoPointTool, WarpTool } from "./tools2";
-import { Renderer, setCanvasTheme, THEME } from "./renderer";
+import { link, Renderer, setCanvasTheme, THEME } from "./renderer";
 import { Preview, PreviewHost } from "./preview";
 import { LayerSettings } from "./layersettings";
 import { DriverFiles, FilesHost } from "./files";
 import { MaterialsDialog } from "./materials";
 import { MaterialTestDialog } from "./mattest";
+import { IMAGE_EXT, ImagesDialog } from "./images";
+import { ImageTiles } from "./tiles";
 import { DRILL_EXT, GERBER_EXT, PcbDialog, PcbHost } from "./pcb";
 import { ToolDialogHost } from "./tooldialog";
 import { Rpc, RpcError } from "./rpc";
@@ -76,6 +78,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   private canvas = $<HTMLCanvasElement>("canvas");
   /** `null`, gdy przeglądarka nie ma WebGL2 — panele i kanał działają dalej. */
   private renderer = createRenderer(this.canvas);
+  /** Kafelki obrazów (REQ-01-024). */
+  tiles = this.renderer && new ImageTiles(this.renderer.gl, (m, p) => this.rpc.call(m, p as object), () => this.redraw(), link);
   /** Punkt odniesienia i blokada proporcji: panel Właściwości i pasek numeryczny. */
   transform: TransformState = { anchor: "bl", lockAspect: true };
   private panels = new Panels($("panels"), this, this.transform);
@@ -89,6 +93,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   pcb = new PcbDialog(this);
   materials = new MaterialsDialog(this);
   materialTest = new MaterialTestDialog(this);
+  /** Okno Obraz: dither, korekty, maska, podgląd 1:1 (M4.2). */
+  images = new ImagesDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -269,7 +275,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     const base = { command: id, name };
     const o = {
       "file.open": { ...base, name: "", title: t("file-title-open"), action: t("file-do-open"), save: false, types: [type("file-type-project", PROJECT_EXT)] },
-      "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [type("file-type-drawing", IMPORT_EXT), { label: `${t("file-type-pcb")} (.gbr, .gtl, .gbl, .drl…)`, ext: [...GERBER_EXT, ...DRILL_EXT] }] },
+      "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [{ label: t("file-type-any"), ext: [...IMPORT_EXT, ...IMAGE_EXT, ...GERBER_EXT, ...DRILL_EXT] }, type("file-type-drawing", IMPORT_EXT), type("file-type-image", IMAGE_EXT), { label: `${t("file-type-pcb")} (.gbr, .gtl, .gbl, .drl…)`, ext: [...GERBER_EXT, ...DRILL_EXT] }] },
       "file.save": { ...base, title: t("file-title-save"), action: t("file-do-save"), save: true, types: [type("file-type-project", ["bcraft"])] },
       "file.export": { ...base, title: t("file-title-export"), action: t("file-do-export"), save: true,
         types: [type("file-type-svg", ["svg"]), type("file-type-dxf", ["dxf"]), type("file-type-hpgl", ["plt"])] },
@@ -413,6 +419,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.pcb.retranslate();
     this.materials.retranslate();
     this.materialTest.retranslate();
+    this.images.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -567,6 +574,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "pcb.close": () => this.pcb.close(),
     "material.open": (p) => this.materials.open(p),
     "material.close": () => this.materials.close(),
+    "images.open": () => this.images.open(),
+    "images.close": () => this.images.close(),
     "test.open": (p) => this.materialTest.open(p),
     "test.close": () => this.materialTest.close(),
     "preview.set": (p) => this.preview.set(p),
@@ -629,6 +638,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
           this.sceneOrder = order;
           this.sceneLayers = layersKey;
           this.renderer?.upload(s);
+          this.tiles?.sceneChanged();
         }
         this.scene = s;
         this.machine.setScene(s);
@@ -638,6 +648,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         void this.loadKerf();
         this.preview.refresh();
         this.layerSettings.refresh();
+        this.images.refresh();
         this.panels.update(s);
         this.renderTabs(s);
         this.tool.onScene?.();
@@ -677,6 +688,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       snapMark: this.snapMark && this.snapMark.kind !== "none" && this.snapMark.kind !== "grid" ? this.snapMark : null,
       kerf: this.kerfFlat,
       head: this.machine.head,
+      tiles: this.tiles,
     });
     drawRulers($("ruler-top"), $("ruler-left"), this.view, this.cursor);
     this.status();
@@ -1169,6 +1181,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("view.zoom", "tb-zoom-out", "zoom_out", { factor: 0.8 }, "zoom-out"),
       sep(),
       win("preview.open", "tb-preview", "preview", {}, "tb-preview", true),
+      win("images.open", "tb-images", "images", {}, "tb-images"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

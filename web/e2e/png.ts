@@ -1,6 +1,18 @@
 // Zapis PNG 8-bit w skali szarości: dane testowe bez plików binarnych w repozytorium.
 
-import { crc32, deflateSync } from "node:zlib";
+import { deflateSync } from "node:zlib";
+
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n;
+});
+
+/** `zlib.crc32` jest dopiero w Node 20.15 / 22.2. */
+function crc32(data: Uint8Array): number {
+  let c = 0xffffffff;
+  for (const b of data) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
 
 function chunk(type: string, data: Buffer): Buffer {
   const head = Buffer.alloc(4);

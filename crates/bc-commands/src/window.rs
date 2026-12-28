@@ -558,6 +558,20 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamyka okno Biblioteka materiałów.",
         &["REQ-01-029", "REQ-03-043"],
     );
+    add_req::<NoParams, Empty>(
+        r,
+        "images.open",
+        "Obraz",
+        "Otwiera okno Obraz: tryb i dithery, korekty, przycięcie, maska, podgląd 1:1 i zapis bitmapy.",
+        &["REQ-01-029", "REQ-06-042"],
+    );
+    add_req::<NoParams, Empty>(
+        r,
+        "images.close",
+        "Zamknij okno Obraz",
+        "Zamyka okno Obraz.",
+        &["REQ-01-029", "REQ-06-042"],
+    );
     add_req::<TestOpenParams, Empty>(
         r,
         "test.open",
