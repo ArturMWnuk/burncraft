@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "bc-doc"
 description = "BurnCraft: model dokumentu, warstwy, obiekty, historia, format .bcraft"
 version.workspace = true
@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 bc-geom.workspace = true
+sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

@@ -4,7 +4,11 @@
 // renderer programowy (SwiftShader w CI) — luźniejszy próg, żeby wychwycić regresje.
 
 import { expect, Page, test } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { bc, objects, resetDocument } from "./helpers";
+import { png } from "./png";
 
 test.setTimeout(180_000);
 
@@ -103,4 +107,24 @@ test("req_16_006_edits_in_large_document_do_not_block_ui", async ({ page }) => {
   // drzewo obiektów jest wirtualizowane: w DOM tylko widoczne wiersze
   const rows = await page.locator('[data-testid="panel-objects"] .row').count();
   expect(rows).toBeLessThan(200);
+});
+
+test("req_01_024_60fps_with_50_mpix_image", async ({ page }) => {
+  const limit = (await software(page)) ? 120 : 16.7;
+  const dir = join(tmpdir(), `bc-e2e-perf-${process.pid}`);
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "50mpix.png");
+  writeFileSync(file, png(8192, 6144, (x, y) => ((x >> 5) * 7 + (y >> 5) * 13) & 255));
+  await bc(page, `(b) => b.rpc.execute("image.place", ${JSON.stringify({ path: file, x: 10, y: 10, width: 380 })})`);
+  await expect.poll(() => objects(page), { timeout: 60_000 }).toBe(1);
+  const loaded = () => expect.poll(() => bc(page, (b) => { b.paint(); return b.tiles.pending(); }), { timeout: 60_000 }).toBe(0);
+  // cały obraz, potem powiększenie do pikseli oryginału
+  for (const zoom of [1, 6, 40]) {
+    await bc(page, `(b) => { b.zoomPage(); b.view.zoomAt(b.view.width / 2, b.view.height / 2, ${zoom}); b.paint(); }`);
+    await loaded();
+    const t = await frameTimes(page, 60);
+    expect(p95(t), `powiększenie ${zoom}: p95 klatki ${p95(t).toFixed(1)} ms`).toBeLessThan(limit);
+  }
+  // tekstury mają limit, a nie 50 MB na obraz
+  expect(await bc<number>(page, (b) => b.tiles.count())).toBeLessThanOrEqual(256);
 });

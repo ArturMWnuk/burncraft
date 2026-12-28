@@ -22,3 +22,6 @@ axum.workspace = true
 tokio.workspace = true
 futures-core = "0.3"
 getrandom.workspace = true
+
+[dev-dependencies]
+bc-image.workspace = true

@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 bc-doc.workspace = true
+bc-image.workspace = true
 bc-geom.workspace = true
 bc-commands.workspace = true
 bc-mcp.workspace = true

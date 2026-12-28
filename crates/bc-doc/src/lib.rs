@@ -1116,4 +1116,6 @@ mod tests {
 #[cfg(test)]
 mod model_m12_tests;
 #[cfg(test)]
+mod model_m42_tests;
+#[cfg(test)]
 mod model_tests;

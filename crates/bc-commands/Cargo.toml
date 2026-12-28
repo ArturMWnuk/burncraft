@@ -13,6 +13,7 @@ bc-plan.workspace = true
 bc-io.workspace = true
 bc-materials.workspace = true
 bc-text.workspace = true
+bc-image.workspace = true
 bc-drivers.workspace = true
 sha2.workspace = true
 serde.workspace = true

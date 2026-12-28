@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 bc-geom.workspace = true
 bc-doc.workspace = true
+bc-image.workspace = true
 bc-plan.workspace = true
 tiny-skia.workspace = true
 thiserror.workspace = true

@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 bc-geom.workspace = true
 bc-doc.workspace = true
+bc-image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

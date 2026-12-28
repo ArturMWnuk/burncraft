@@ -789,6 +789,48 @@ fn base64_png() -> String {
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==".into()
 }
 
+#[test]
+fn req_01_024_image_tiles_for_window() {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let px: Vec<u8> = (0..1000u32 * 600).map(|i| (i % 1000 / 4) as u8).collect();
+    let png = bc_image::encode(&px, 1000, 600, 254.0, bc_image::OutFormat::Png).unwrap();
+    let h = host();
+    let mut w = ws(&h);
+    ok(
+        &mut w,
+        1,
+        "gui.execute",
+        json!({"id": "image.place", "params": {"data_base64": b64.encode(&png)}}),
+    );
+    let scene = ok(&mut w, 2, "gui.scene", json!({}));
+    let img = scene["objects"][0]["image"].clone();
+    assert_eq!(img["size"], json!([1000, 600]), "{img}");
+    assert_eq!(img["levels"], json!(2));
+    let tile = |w: &mut Ws, id, level, x, y| {
+        ok(
+            w,
+            id,
+            "gui.image_tile",
+            json!({"source": img["source"], "level": level, "x": x, "y": y}),
+        )
+    };
+    let t = tile(&mut w, 3, 0, 1, 1);
+    assert_eq!((&t["w"], &t["h"]), (&json!(488), &json!(88)));
+    let d = b64.decode(t["data"].as_str().unwrap()).unwrap();
+    assert_eq!((d.len(), d[0]), (488 * 88, 128));
+    let t = tile(&mut w, 4, 1, 0, 0);
+    assert_eq!((&t["w"], &t["h"]), (&json!(500), &json!(300)));
+    let (e, _) = call(
+        &mut w,
+        5,
+        "gui.image_tile",
+        json!({"source": "brak.png", "level": 0, "x": 0, "y": 0}),
+    );
+    assert!(e.get("error").is_some());
+    h.shutdown();
+}
+
 fn http_get(h: &HostHandle, path: &str) -> String {
     let mut s = TcpStream::connect(h.addr).unwrap();
     write!(

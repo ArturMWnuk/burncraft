@@ -24,6 +24,7 @@ nusb = "0.2.9"
 windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
 
 [dev-dependencies]
+bc-image.workspace = true
 bc-geom.workspace = true
 tiny-skia.workspace = true
 bc-sim.workspace = true
