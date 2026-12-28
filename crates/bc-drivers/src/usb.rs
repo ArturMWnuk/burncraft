@@ -19,7 +19,7 @@ pub struct UsbFamily {
     pub name: &'static str,
     pub vid: u16,
     pub pid: u16,
-    /// Sterownik BurnCraft dla tej rodziny i etap, w którym powstaje.
+    /// Sterownik BurnCraft dla tej rodziny i etap, w którym powstaje (pusty = nieobsługiwana).
     pub driver: &'static str,
     pub milestone: &'static str,
     /// Interfejs i punkty końcowe bulk (OUT, IN).
@@ -44,14 +44,14 @@ pub const USB_FAMILIES: &[UsbFamily] = &[
         ep_in: 0x82,
     },
     // VID/PID galvo BJJCZ: specyfikacja §13.3. Punkty końcowe 0x02/0x88:
-    // UNVERIFIED: wg opisu protokołu Balor — sterownik galvo w M5.
+    // UNVERIFIED: wg opisu protokołu Balor. Rozpoznawane, ale nieobsługiwane (DEV-010).
     UsbFamily {
         id: "bjjcz_galvo",
         name: "Galvo BJJCZ (EZCAD2, LMC)",
         vid: 0x9588,
         pid: 0x9899,
         driver: "bjjcz",
-        milestone: "M5",
+        milestone: "",
         interface: 0,
         ep_out: 0x02,
         ep_in: 0x88,

@@ -64,29 +64,29 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 
 | Sekcja | Wymagań | MUST | SHOULD | LATER | verified | done | in_progress | todo | deviation |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
+| 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 12 | 1 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
 | 2 | 111 | 101 | 10 | 0 | 92 | 0 | 0 | 17 | 2 |
 | 3 | 83 | 83 | 0 | 0 | 56 | 0 | 0 | 27 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 86 | 0 | 0 | 31 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 58 | 0 | 0 | 0 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 42 | 0 | 0 | 0 | 0 |
-| 7 | 104 | 104 | 0 | 0 | 72 | 0 | 0 | 32 | 0 |
+| 7 | 104 | 104 | 0 | 0 | 72 | 0 | 0 | 1 | 31 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
-| 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
-| 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 36 | 1 |
+| 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 5 | 2 |
+| 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 29 | 8 |
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
-| 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
+| 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 52 | 51 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
 | 15 | 108 | 108 | 0 | 0 | 86 | 0 | 0 | 22 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
-| 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 12 | 1 |
-| 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
+| 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 11 | 2 |
+| 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 14 | 5 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 740 | 0 | 4 | 366 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 740 | 0 | 4 | 301 | 103 |
 
 ### Etapy
 
@@ -97,9 +97,9 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
 | M4 | 170 | 166 | in_progress |
-| M5 | 108 | 0 | planned |
-| M6 | 166 | 0 | planned |
-| M7 | 87 | 3 | planned |
+| M5 | 108 | 56 | planned |
+| M6 | 166 | 5 | planned |
+| M7 | 87 | 7 | planned |
 | LATER | 4 | 0 | planned |
 
 ### Pełna lista wymagań
@@ -111,7 +111,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|
 | REQ-00-001 | 0 | MUST | M7 | manual | todo | Aplikacja desktopowa CAD/CAM 2D do przygotowania projektow i bezposredniego sterowania laserami diodowymi |
 | REQ-00-002 | 0 | MUST | M7 | manual | todo | Obsluga laserow CO2 portalowych |
-| REQ-00-003 | 0 | MUST | M7 | manual | todo | Obsluga laserow galvo: swiatlowodowych, UV i CO2 |
+| REQ-00-003 | 0 | MUST | M7 | manual | deviation | Obsluga laserow galvo: swiatlowodowych, UV i CO2 |
 | REQ-00-004 | 0 | MUST | M7 | manual | todo | Pelny zakres funkcji profesjonalnego programu do laserow (edycja, ustawienia ciecia, podglad, sterowanie maszyna, kamery, tryby specjalne) — wymaganie nadrzedne, rozbite w sekcjach 2-13 |
 | REQ-00-005 | 0 | MUST | M6 | auto | todo | Wbudowany serwer MCP umozliwiajacy agentowi AI projektowanie, przygotowanie i (po spelnieniu warunkow bezpieczenstwa) wykonanie zadan |
 | REQ-00-006 | 0 | MUST | M7 | manual | todo | Obsluga wszystkich popularnych sterownikow, w tym K40 Lihuiyu M2/M3 Nano, DSP Ruida/Trocen/TopWisdom/Leetro/Moshi, rodzina G-code, galvo EZCAD2/EZCAD3/BSL — nadrzedne, rozbite w sekcji 13 |
@@ -671,36 +671,36 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-07-050 | 7.2 | MUST | M2 | auto | verified | Sub-layers (wiele przebiegow o roznych ustawieniach w jednej warstwie) |
 | REQ-07-051 | 7.2 | MUST | M2 | auto | verified | Opcja globalna: grawer najpierw, wewnetrzne przed zewnetrznymi, ciecie zawsze na koncu [POSTULAT 81] |
 | REQ-07-052 | 7.2 | MUST | M2 | auto | verified | Ostrzezenie, gdy warstwa Line/Cut wypada przed Fill [POSTULAT 24] |
-| REQ-07-053 | 7.3 | MUST | M5 | emu | todo | Galvo: czestotliwosc Q |
-| REQ-07-054 | 7.3 | MUST | M5 | emu | todo | Galvo: szerokosc impulsu (MOPA) |
-| REQ-07-055 | 7.3 | MUST | M5 | emu | todo | Galvo: moc |
-| REQ-07-056 | 7.3 | MUST | M5 | emu | todo | Galvo: predkosc |
-| REQ-07-057 | 7.3 | MUST | M5 | emu | todo | Galvo: liczba petli |
-| REQ-07-058 | 7.3 | MUST | M5 | emu | todo | Galvo: do 8 hatchy na warstwe |
-| REQ-07-059 | 7.3 | MUST | M5 | emu | todo | Hatch: kat |
-| REQ-07-060 | 7.3 | MUST | M5 | emu | todo | Hatch: interwal |
-| REQ-07-061 | 7.3 | MUST | M5 | emu | todo | Hatch: przyrost kata per przejscie |
-| REQ-07-062 | 7.3 | MUST | M5 | emu | todo | Hatch: tryb jednokierunkowy |
-| REQ-07-063 | 7.3 | MUST | M5 | emu | todo | Hatch: tryb dwukierunkowy |
-| REQ-07-064 | 7.3 | MUST | M5 | emu | todo | Hatch: tryb offsetowy |
-| REQ-07-065 | 7.3 | MUST | M5 | emu | todo | Hatch: tryb ciagly „bow” |
-| REQ-07-066 | 7.3 | MUST | M5 | emu | todo | Hatch: auto-obrot |
-| REQ-07-067 | 7.3 | MUST | M5 | emu | todo | Hatch: kontur przed/po |
-| REQ-07-068 | 7.3 | MUST | M5 | emu | todo | Wobble: srednica |
-| REQ-07-069 | 7.3 | MUST | M5 | emu | todo | Wobble: odstep |
-| REQ-07-070 | 7.3 | MUST | M5 | emu | todo | Wobble: ksztalt |
-| REQ-07-071 | 7.3 | MUST | M5 | emu | todo | Opoznienie start |
-| REQ-07-072 | 7.3 | MUST | M5 | emu | todo | Opoznienie stop |
-| REQ-07-073 | 7.3 | MUST | M5 | emu | todo | Opoznienie polygon |
-| REQ-07-074 | 7.3 | MUST | M5 | emu | todo | Opoznienie jump |
-| REQ-07-075 | 7.3 | MUST | M5 | emu | todo | Opoznienie mark |
-| REQ-07-076 | 7.3 | MUST | M5 | emu | todo | TC laser on/off |
-| REQ-07-077 | 7.3 | MUST | M5 | emu | todo | Kompensacja konca |
-| REQ-07-078 | 7.3 | MUST | M5 | emu | todo | Przyspieszenie |
-| REQ-07-079 | 7.3 | MUST | M5 | emu | todo | Predkosc skoku |
-| REQ-07-080 | 7.3 | MUST | M5 | emu | todo | Tryb Split |
-| REQ-07-081 | 7.3 | MUST | M5 | emu | todo | Skok Z |
-| REQ-07-082 | 7.3 | MUST | M5 | emu | todo | Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z |
+| REQ-07-053 | 7.3 | MUST | M5 | emu | deviation | Galvo: czestotliwosc Q |
+| REQ-07-054 | 7.3 | MUST | M5 | emu | deviation | Galvo: szerokosc impulsu (MOPA) |
+| REQ-07-055 | 7.3 | MUST | M5 | emu | deviation | Galvo: moc |
+| REQ-07-056 | 7.3 | MUST | M5 | emu | deviation | Galvo: predkosc |
+| REQ-07-057 | 7.3 | MUST | M5 | emu | deviation | Galvo: liczba petli |
+| REQ-07-058 | 7.3 | MUST | M5 | emu | deviation | Galvo: do 8 hatchy na warstwe |
+| REQ-07-059 | 7.3 | MUST | M5 | emu | deviation | Hatch: kat |
+| REQ-07-060 | 7.3 | MUST | M5 | emu | deviation | Hatch: interwal |
+| REQ-07-061 | 7.3 | MUST | M5 | emu | deviation | Hatch: przyrost kata per przejscie |
+| REQ-07-062 | 7.3 | MUST | M5 | emu | deviation | Hatch: tryb jednokierunkowy |
+| REQ-07-063 | 7.3 | MUST | M5 | emu | deviation | Hatch: tryb dwukierunkowy |
+| REQ-07-064 | 7.3 | MUST | M5 | emu | deviation | Hatch: tryb offsetowy |
+| REQ-07-065 | 7.3 | MUST | M5 | emu | deviation | Hatch: tryb ciagly „bow” |
+| REQ-07-066 | 7.3 | MUST | M5 | emu | deviation | Hatch: auto-obrot |
+| REQ-07-067 | 7.3 | MUST | M5 | emu | deviation | Hatch: kontur przed/po |
+| REQ-07-068 | 7.3 | MUST | M5 | emu | deviation | Wobble: srednica |
+| REQ-07-069 | 7.3 | MUST | M5 | emu | deviation | Wobble: odstep |
+| REQ-07-070 | 7.3 | MUST | M5 | emu | deviation | Wobble: ksztalt |
+| REQ-07-071 | 7.3 | MUST | M5 | emu | deviation | Opoznienie start |
+| REQ-07-072 | 7.3 | MUST | M5 | emu | deviation | Opoznienie stop |
+| REQ-07-073 | 7.3 | MUST | M5 | emu | deviation | Opoznienie polygon |
+| REQ-07-074 | 7.3 | MUST | M5 | emu | deviation | Opoznienie jump |
+| REQ-07-075 | 7.3 | MUST | M5 | emu | deviation | Opoznienie mark |
+| REQ-07-076 | 7.3 | MUST | M5 | emu | deviation | TC laser on/off |
+| REQ-07-077 | 7.3 | MUST | M5 | emu | deviation | Kompensacja konca |
+| REQ-07-078 | 7.3 | MUST | M5 | emu | deviation | Przyspieszenie |
+| REQ-07-079 | 7.3 | MUST | M5 | emu | deviation | Predkosc skoku |
+| REQ-07-080 | 7.3 | MUST | M5 | emu | deviation | Tryb Split |
+| REQ-07-081 | 7.3 | MUST | M5 | emu | deviation | Skok Z |
+| REQ-07-082 | 7.3 | MUST | M5 | emu | deviation | Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z |
 | REQ-07-083 | 7.4 | MUST | M4 | auto | verified | Biblioteka materialow: hierarchia material -> grubosc -> operacja |
 | REQ-07-084 | 7.4 | MUST | M4 | auto | verified | Przypisanie wpisu do urzadzenia/typu zrodla |
 | REQ-07-085 | 7.4 | MUST | M4 | auto | verified | Notatki przy wpisie [POSTULAT 33] |
@@ -722,7 +722,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-07-101 | 7.5 | MUST | M4 | auto | verified | Test interwalu |
 | REQ-07-102 | 7.5 | MUST | M4 | auto | verified | Test scan offset |
 | REQ-07-103 | 7.5 | MUST | M4 | auto | verified | Test kerfu z kreatorem obliczania kerfu [POSTULAT 17] ⚠ konflikt priorytetu |
-| REQ-07-104 | 7.5 | MUST | M5 | auto | todo | Test korekcji pola galvo |
+| REQ-07-104 | 7.5 | MUST | M5 | auto | deviation | Test korekcji pola galvo |
 
 #### Sekcja 8
 
@@ -778,11 +778,11 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-10-002 | 10 | MUST | M2 | emu | verified | Start From: Current Position |
 | REQ-10-003 | 10 | MUST | M2 | emu | verified | Start From: User Origin |
 | REQ-10-004 | 10 | MUST | M2 | emu | verified | 9-punktowy Job Origin |
-| REQ-10-005 | 10 | MUST | M5 | emu | todo | Job Origin srodek-srodek dla galvo [POSTULAT 271] |
+| REQ-10-005 | 10 | MUST | M5 | emu | deviation | Job Origin srodek-srodek dla galvo [POSTULAT 271] |
 | REQ-10-006 | 10 | MUST | M2 | auto | verified | Zapamietanie ustawien startu w pliku |
 | REQ-10-007 | 10 | MUST | M2 | emu | verified | Ramka prostokatna |
 | REQ-10-008 | 10 | MUST | M2 | emu | verified | Ramka konturowa (rubber band) |
-| REQ-10-009 | 10 | MUST | M5 | emu | todo | Ramka ciagla galvo (powtarzana do zatrzymania) |
+| REQ-10-009 | 10 | MUST | M5 | emu | deviation | Ramka ciagla galvo (powtarzana do zatrzymania) |
 | REQ-10-010 | 10 | MUST | M2 | emu | verified | Ramka z czerwonym laserem z korekta offsetu |
 | REQ-10-011 | 10 | MUST | M5 | emu | todo | Naprzemienne powtarzanie obu trybow ramki [POSTULAT 26] |
 | REQ-10-012 | 10 | MUST | M2 | emu | verified | Ustawienie punktu zerowego uzytkownika |
@@ -811,21 +811,21 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-11-006 | 11 | MUST | M5 | auto | todo | Rotary: zapisane konfiguracje dla produktow [POSTULAT 24] |
 | REQ-11-007 | 11 | MUST | M5 | emu | todo | Rotary: dzielenie na sekcje |
 | REQ-11-008 | 11 | MUST | M5 | emu | todo | Rotary: rotacja tylko na przejazdach |
-| REQ-11-009 | 11 | MUST | M5 | emu | todo | Galvo rotary marking z podzialem na plastry |
-| REQ-11-010 | 11 | MUST | M5 | emu | todo | Galvo rotary: wizualnie edytowalny srodek wyjsciowy |
+| REQ-11-009 | 11 | MUST | M5 | emu | deviation | Galvo rotary marking z podzialem na plastry |
+| REQ-11-010 | 11 | MUST | M5 | emu | deviation | Galvo rotary: wizualnie edytowalny srodek wyjsciowy |
 | REQ-11-011 | 11 | MUST | M5 | auto | todo | Zmienna srednicy w custom G-code |
 | REQ-11-012 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja dwoma znacznikami |
 | REQ-11-013 | 11 | MUST | M5 | emu | todo | Print & Cut: 3/4 znaczniki z korekcja skosu i skali [POSTULAT 17] ⚠ konflikt priorytetu |
 | REQ-11-014 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja kamera |
 | REQ-11-015 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja czerwonym punktem |
-| REQ-11-016 | 11 | MUST | M5 | emu | todo | Repeat marking (galvo) |
-| REQ-11-017 | 11 | MUST | M5 | emu | todo | Split marking z przesuwem liniowym/obrotowym (galvo) |
+| REQ-11-016 | 11 | MUST | M5 | emu | deviation | Repeat marking (galvo) |
+| REQ-11-017 | 11 | MUST | M5 | emu | deviation | Split marking z przesuwem liniowym/obrotowym (galvo) |
 | REQ-11-018 | 11 | MUST | M5 | emu | todo | Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu) |
 | REQ-11-019 | 11 | MUST | M5 | emu | todo | Center finder |
-| REQ-11-020 | 11 | MUST | M5 | emu | todo | Cylinder correction (galvo na walcu bez rotary) |
+| REQ-11-020 | 11 | MUST | M5 | emu | deviation | Cylinder correction (galvo na walcu bez rotary) |
 | REQ-11-021 | 11 | MUST | M5 | emu | todo | Taper warp (stozki) |
-| REQ-11-022 | 11 | MUST | M5 | emu | todo | Galvo lens calibration: korekcja pola 9/25/49-punktowa |
-| REQ-11-023 | 11 | MUST | M5 | auto | todo | Import plikow korekcji .cor |
+| REQ-11-022 | 11 | MUST | M5 | emu | deviation | Galvo lens calibration: korekcja pola 9/25/49-punktowa |
+| REQ-11-023 | 11 | MUST | M5 | auto | deviation | Import plikow korekcji .cor |
 | REQ-11-024 | 11 | MUST | M5 | emu | todo | Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel |
 | REQ-11-025 | 11 | MUST | M6 | manual | todo | Dual laser dostepny we wszystkich edycjach (brak edycji platnych) [POSTULAT 45] |
 | REQ-11-026 | 11 | MUST | M6 | manual | todo | Projekcja (projektor nad stolem jako podglad) |
@@ -1040,26 +1040,26 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-13-157 | 13.3 | MUST | M6 | emu | todo | LightObject T9 DSP [POSTULAT 20] ⚠ konflikt priorytetu |
 | REQ-13-158 | 13.3 | MUST | M6 | emu | todo | Gweike G2 (do zbadania) [POSTULAT 163] ⚠ konflikt priorytetu |
 | REQ-13-159 | 13.3 | MUST | M6 | emu | todo | Gweike M3 Ultra (do zbadania) ⚠ konflikt priorytetu |
-| REQ-13-160 | 13.3 | MUST | M5 | hw | todo | BJJCZ LMCV4-FIBER-M |
-| REQ-13-161 | 13.3 | MUST | M5 | emu | todo | BJJCZ LMCV4-DIGIT |
-| REQ-13-162 | 13.3 | MUST | M5 | emu | todo | BJJCZ LMC-CO2 |
-| REQ-13-163 | 13.3 | MUST | M5 | emu | todo | BJJCZ UV |
-| REQ-13-164 | 13.3 | MUST | M5 | emu | todo | BJJCZ MOPA (JPT/Raycus/MAX) |
-| REQ-13-165 | 13.3 | MUST | M5 | emu | todo | BJJCZ: USB 9588:9899 |
-| REQ-13-166 | 13.3 | MUST | M5 | emu | todo | BJJCZ: protokol listowy — bloki 0x0C00 polecen 12-bajtowych |
-| REQ-13-167 | 13.3 | MUST | M5 | emu | todo | BJJCZ: ustawienia lasera Q, moc, MO, PRF, FPK |
-| REQ-13-168 | 13.3 | MUST | M5 | emu | todo | BJJCZ: opoznienia |
-| REQ-13-169 | 13.3 | MUST | M5 | emu | todo | BJJCZ: port I/O (pedal, czujniki) |
-| REQ-13-170 | 13.3 | MUST | M5 | emu | todo | BJJCZ: os rotary/Z przez porty krokow |
-| REQ-13-171 | 13.3 | MUST | M5 | emu | todo | BJJCZ: czerwona ramka |
-| REQ-13-172 | 13.3 | MUST | M5 | emu | todo | BJJCZ: korekcja pola (.cor EZCAD) |
-| REQ-13-173 | 13.3 | MUST | M5 | emu | todo | BJJCZ: sterowanie osia Z i auto-krok Z w zadaniu |
-| REQ-13-174 | 13.3 | MUST | M6 | emu | todo | EZCAD3 DLC2-M4-2D: markowanie ⚠ konflikt priorytetu |
-| REQ-13-175 | 13.3 | MUST | M6 | emu | todo | EZCAD3 DLC2-M4-3D: markowanie ⚠ konflikt priorytetu |
-| REQ-13-176 | 13.3 | MUST | M6 | emu | todo | EZCAD3: rotary ⚠ konflikt priorytetu |
-| REQ-13-177 | 13.3 | MUST | M6 | emu | todo | EZCAD3: split ⚠ konflikt priorytetu |
-| REQ-13-178 | 13.3 | MUST | M6 | emu | todo | EZCAD3: Z ⚠ konflikt priorytetu |
-| REQ-13-179 | 13.3 | SHOULD | M7 | emu | todo | Galvo BSL z kalibracja |
+| REQ-13-160 | 13.3 | MUST | M5 | hw | deviation | BJJCZ LMCV4-FIBER-M |
+| REQ-13-161 | 13.3 | MUST | M5 | emu | deviation | BJJCZ LMCV4-DIGIT |
+| REQ-13-162 | 13.3 | MUST | M5 | emu | deviation | BJJCZ LMC-CO2 |
+| REQ-13-163 | 13.3 | MUST | M5 | emu | deviation | BJJCZ UV |
+| REQ-13-164 | 13.3 | MUST | M5 | emu | deviation | BJJCZ MOPA (JPT/Raycus/MAX) |
+| REQ-13-165 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: USB 9588:9899 |
+| REQ-13-166 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: protokol listowy — bloki 0x0C00 polecen 12-bajtowych |
+| REQ-13-167 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: ustawienia lasera Q, moc, MO, PRF, FPK |
+| REQ-13-168 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: opoznienia |
+| REQ-13-169 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: port I/O (pedal, czujniki) |
+| REQ-13-170 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: os rotary/Z przez porty krokow |
+| REQ-13-171 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: czerwona ramka |
+| REQ-13-172 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: korekcja pola (.cor EZCAD) |
+| REQ-13-173 | 13.3 | MUST | M5 | emu | deviation | BJJCZ: sterowanie osia Z i auto-krok Z w zadaniu |
+| REQ-13-174 | 13.3 | MUST | M6 | emu | deviation | EZCAD3 DLC2-M4-2D: markowanie ⚠ konflikt priorytetu |
+| REQ-13-175 | 13.3 | MUST | M6 | emu | deviation | EZCAD3 DLC2-M4-3D: markowanie ⚠ konflikt priorytetu |
+| REQ-13-176 | 13.3 | MUST | M6 | emu | deviation | EZCAD3: rotary ⚠ konflikt priorytetu |
+| REQ-13-177 | 13.3 | MUST | M6 | emu | deviation | EZCAD3: split ⚠ konflikt priorytetu |
+| REQ-13-178 | 13.3 | MUST | M6 | emu | deviation | EZCAD3: Z ⚠ konflikt priorytetu |
+| REQ-13-179 | 13.3 | SHOULD | M7 | emu | deviation | Galvo BSL z kalibracja |
 | REQ-13-180 | 13.3 | MUST | M6 | emu | todo | Emblaser 2 |
 | REQ-13-181 | 13.3 | MUST | M6 | emu | todo | Emblaser 3 |
 | REQ-13-182 | 13.3 | MUST | M6 | emu | todo | Emblaser Pro |
@@ -1277,7 +1277,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-18-010 | 18 | MUST | M7 | manual | todo | Rozwiazywanie problemow: polaczenie |
 | REQ-18-011 | 18 | MUST | M7 | manual | todo | Rozwiazywanie problemow: bledy GRBL |
 | REQ-18-012 | 18 | MUST | M7 | manual | deviation | Rozwiazywanie problemow: siec Ruida |
-| REQ-18-013 | 18 | MUST | M7 | manual | todo | Rozwiazywanie problemow: sterowniki galvo |
+| REQ-18-013 | 18 | MUST | M7 | manual | deviation | Rozwiazywanie problemow: sterowniki galvo |
 | REQ-18-014 | 18 | MUST | M0 | manual | verified | Dokumentacja MCP: lista narzedzi z przykladami JSON |
 | REQ-18-015 | 18 | MUST | M0 | manual | verified | Przyklad konfiguracji claude_desktop_config.json |
 | REQ-18-016 | 18 | MUST | M0 | manual | verified | Przyklad konfiguracji Claude Code .mcp.json |
@@ -1298,7 +1298,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-19-007 | 19 | MUST | M2 | auto | verified | Emulator GRBL (grbl-sim + symulator bufora) |
 | REQ-19-008 | 19 | MUST | M3 | auto | deviation | Emulator Ruida (serwer UDP z ACK, dekodowanie swizzlingu, wizualizacja ruchu) |
 | REQ-19-009 | 19 | MUST | M3 | auto | verified | Emulator Lihuiyu (pakiety z CRC, stany BUSY/OK) |
-| REQ-19-010 | 19 | MUST | M5 | auto | todo | Emulator BJJCZ (listy polecen) |
+| REQ-19-010 | 19 | MUST | M5 | auto | deviation | Emulator BJJCZ (listy polecen) |
 | REQ-19-011 | 19 | MUST | M6 | auto | todo | Mock xTool HTTP |
 | REQ-19-012 | 19 | MUST | M2 | auto | verified | Emulatory renderuja wynik do PNG porownywanego z podgladem planera |
 | REQ-19-013 | 19 | MUST | M1 | auto | verified | Testy E2E GUI (Playwright) |
@@ -1307,7 +1307,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-19-016 | 19 | MUST | M3 | hw | in_progress | Testy sprzetowe z checklista: K40 M2 Nano |
 | REQ-19-017 | 19 | MUST | M2 | hw | verified | Testy sprzetowe: GRBL diodowy |
 | REQ-19-018 | 19 | MUST | M7 | hw | deviation | Testy sprzetowe: Ruida RDC6445 |
-| REQ-19-019 | 19 | MUST | M5 | hw | todo | Testy sprzetowe: galvo LMCV4 |
+| REQ-19-019 | 19 | MUST | M5 | hw | deviation | Testy sprzetowe: galvo LMCV4 |
 | REQ-19-020 | 19 | MUST | M0 | auto | verified | CI: Windows |
 | REQ-19-021 | 19 | MUST | M0 | auto | verified | CI: macOS x64 |
 | REQ-19-022 | 19 | MUST | M0 | auto | verified | CI: macOS arm64 |
@@ -1322,7 +1322,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-19-031 | 19 | MUST | M7 | auto | todo | Akceptacja 1: .lbrn2 z 10 warstwami -> identyczna geometria (+-0,01 mm) |
 | REQ-19-032 | 19 | MUST | M7 | hw | todo | Akceptacja 2: K40 M2 Nano — jog, home, ramka, ciecie wektorowe, grawer rastrowy na sprzecie |
 | REQ-19-033 | 19 | MUST | M7 | hw | todo | Akceptacja 3: GRBL i Ruida — pelny cykl zadania z pauza/wznowieniem/stopem |
-| REQ-19-034 | 19 | MUST | M7 | hw | todo | Akceptacja 4: galvo LMCV4 — markowanie z hatchami i rotary |
+| REQ-19-034 | 19 | MUST | M7 | hw | deviation | Akceptacja 4: galvo LMCV4 — markowanie z hatchami i rotary |
 | REQ-19-035 | 19 | MUST | M7 | auto | todo | Akceptacja 5: agent MCP bez GUI wykonuje scenariusz E2E do eksportu pliku, start lasera wymaga potwierdzenia |
 | REQ-19-036 | 19 | MUST | M7 | auto | todo | Akceptacja 6: wszystkie [MUST] verified lub zatwierdzone odstepstwo, req-check przechodzi w CI |
 

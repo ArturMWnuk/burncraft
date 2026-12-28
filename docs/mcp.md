@@ -71,7 +71,7 @@ burncraft-cli mcp --connect 7984
 | `inspect_document {detail?}` | warstwy, obiekty, zaznaczenie, statystyki |
 | `render_preview {mode?, source?, laser?, bbox?, max_size?, show_workspace?}` | PNG: `design` (projekt w kolorach warstw), `toolpath` (ścieżki zadania z planera: cięcie w kolorach warstw, przejazdy szare, ruch bez wiązki jasnoszary; warstwy z wyłączonym Show pominięte; `source: "gcode"` — program wczytany przez `gcode.import`); `burn_sim` — przybliżony wygląd po wypaleniu; `laser {watts, spot, heat, spread, dose}` opisuje laser i materiał, a wynik dodaje `energy` (J), `max_dose` (J/mm²) i `note` z granicami modelu |
 | `plan_job {selection_only?, selection_origin?, power_limit?, rate_per_hour?, threads?}` | = `plan.job`: czas, długości, przebiegi, operacje, ostrzeżenia, koszt, hash; `power_limit` i `rate_per_hour` domyślnie z preferencji `limits.max_power` i `costs.machine_rate_per_hour` |
-| `export_machine_file {driver, path, selection_only?}` | = `gcode.export`: plan + kompilacja + zapis pliku dla sterownika `grbl` (G-code GRBL, tryb laserowy) albo `gcode` (ogólny CNC); inne sterowniki → błąd `unsupported_driver` (Ruida/Lihuiyu od M3, galvo od M5) |
+| `export_machine_file {driver, path, selection_only?}` | = `gcode.export`: plan + kompilacja + zapis pliku dla sterownika `grbl` (G-code GRBL, tryb laserowy) albo `gcode` (ogólny CNC); inne sterowniki → błąd `unsupported_driver` (Lihuiyu i Moshi wysyłają zadanie wprost do lasera; Ruida i galvo nie są obsługiwane) |
 | `screenshot` | zrzut obszaru roboczego okna (PNG) przy `--connect`; bez okna błąd `no_window` |
 | `query_objects {layer?, type?, bbox?, text?}` | wyszukiwanie obiektów (tekst: nazwa, notatka, tagi) |
 | `get_object {id}` | pełne dane obiektu + raport (bbox, długość) |

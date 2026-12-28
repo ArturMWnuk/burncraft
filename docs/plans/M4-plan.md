@@ -96,7 +96,7 @@ Do podjęcia przed danym przyrostem, żadna nie blokuje M4.1 poza zgodą na `csv
 - **Jakość na materiale.** Dither, krzywe i symulacja wypalenia są przybliżeniem. Podgląd ma to wyraźnie mówić.
 - **Wydajność.** Podgląd ditheru 20 000 × 20 000 px w mniej niż 3 s i płynne 60 fps przy 50 MPix wymagają kafelków od początku M4.2, nie na końcu. Rozpraszanie błędu zależy od sąsiednich pikseli, więc podgląd kafelkowy musi dawać ten sam wynik co zadanie; rozwiązanie opisze ADR 0017.
 - **Rozmiar projektów.** Oryginały obrazów w `.bcraft` i w historii cofania muszą być współdzielone, nie kopiowane.
-- **Funkcje dla galvo.** Q-pulse w generatorze testów (REQ-07-095) i mapa głębi 16 bit (REQ-06-015) dostaną model i podgląd w M4. Wysyłka do lasera galvo powstanie ze sterownikiem w M5.
+- **Funkcje dla galvo.** Q-pulse w generatorze testów (REQ-07-095) i mapa głębi 16 bit (REQ-06-015) dostaną model i podgląd w M4. Wysyłkę do lasera galvo pominięto (DEV-010).
 - **Import PDF i AI.** Pliki z tych programów są bardzo różne. Zakres obsługi opisze ADR 0021, a pominięte elementy dadzą ostrzeżenie.
 - **Kody 2D.** MaxiCode i Aztec są najbardziej złożone. Kod, którego dekoder testowy nie obsłuży, potrzebuje innego niezależnego źródła wzorców.
 

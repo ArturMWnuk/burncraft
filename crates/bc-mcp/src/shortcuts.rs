@@ -164,7 +164,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Planuje zadanie aktywnego dokumentu (bez zmian w dokumencie): czas szacowany z modelu przyspieszeń, długość cięcia i przejazdów, liczba przebiegów, operacje, ostrzeżenia (open_shape_in_fill, outside_workspace, duplicate, cut_before_engrave, power_above_limit, beam_no_go, travel_lift), koszt czasu maszyny i hash planu. power_limit i rate_per_hour domyślnie z preferencji limits.max_power i costs.machine_rate_per_hour.",
             cmd_schema(reg, "plan.job", true), cmd_schema(reg, "plan.job", false), true),
         tool("export_machine_file", "Eksportuj plik maszynowy",
-            "Planuje zadanie aktywnego dokumentu, kompiluje je dla sterownika i zapisuje plik (REQ-15-057): driver grbl — G-code GRBL w trybie laserowym (M3/M4, S na piksel, M7/M8, M73, dwa lasery), gcode — ogólny CNC (Mach3/Mach4, UCCNC, Masso, LinuxCNC). Ustawienia kompilatora: polecenie gcode.settings; start zadania: job.start_settings. Inne sterowniki (Ruida .rd, Lihuiyu — M3, galvo — M5) zwracają błąd unsupported_driver.",
+            "Planuje zadanie aktywnego dokumentu, kompiluje je dla sterownika i zapisuje plik (REQ-15-057): driver grbl — G-code GRBL w trybie laserowym (M3/M4, S na piksel, M7/M8, M73, dwa lasery), gcode — ogólny CNC (Mach3/Mach4, UCCNC, Masso, LinuxCNC). Ustawienia kompilatora: polecenie gcode.settings; start zadania: job.start_settings. Inne sterowniki zwracają błąd unsupported_driver (Ruida i galvo nie są obsługiwane).",
             json!({"type": "object", "properties": {
                 "driver": {"type": "string", "description": "grbl albo gcode", "examples": ["grbl", "gcode"]},
                 "path": {"type": "string", "description": "Plik docelowy (.gcode, .nc, .gc)"},

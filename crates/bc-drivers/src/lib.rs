@@ -40,8 +40,6 @@ pub const PLANNED_DRIVERS: &[(&str, &str)] = &[
     ("trocen", "M3"),
     ("marlin", "M3"),
     ("smoothie", "M3"),
-    ("bjjcz", "M5"),
-    ("ezcad3", "M5"),
 ];
 
 /// Ostrzeżenie kompilatora.

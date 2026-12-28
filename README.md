@@ -1,6 +1,6 @@
 # BurnCraft
 
-Otwarty, wieloplatformowy program do projektowania (CAD/CAM 2D) i sterowania laserami: diodowymi, CO2 i galvo. Ma wbudowany serwer MCP dla agentów AI. Specyfikacja: [`PROMPT_BurnCraft.md`](PROMPT_BurnCraft.md); zakres i postęp: [`REQUIREMENTS.md`](REQUIREMENTS.md).
+Otwarty, wieloplatformowy program do projektowania (CAD/CAM 2D) i sterowania laserami: diodowymi i CO2. Ma wbudowany serwer MCP dla agentów AI. Specyfikacja: [`PROMPT_BurnCraft.md`](PROMPT_BurnCraft.md); zakres i postęp: [`REQUIREMENTS.md`](REQUIREMENTS.md).
 
 **Stan: etap M0 (fundamenty).** Działa rdzeń bezgłowy: model dokumentu, format `.bcraft`, rejestr poleceń, podgląd PNG i serwer MCP po stdio. GUI, import plików, planer i sterowniki powstaną w kolejnych etapach.
 

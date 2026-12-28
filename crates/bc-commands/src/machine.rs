@@ -1383,7 +1383,7 @@ pub(crate) fn register_all(r: &mut Registry) {
         &["REQ-13-196"],
         profile_delete,
     );
-    reg(r, "machine.find", "Znajdź mój laser", "Kreator: lista portów szeregowych z VID/PID (FTDI, CH340, CP210x) i próba połączenia GRBL na kolejnych prędkościach; wynik z gotowymi profilami. Pole usb: urządzenia USB znanych rodzin laserów (K40 CH341, galvo BJJCZ) ze stanem sterownika i przewodnikiem.", Read, false, schema_of::<FindParams>(), &["REQ-13-192", "REQ-13-018", "REQ-13-193"], machine_find);
+    reg(r, "machine.find", "Znajdź mój laser", "Kreator: lista portów szeregowych z VID/PID (FTDI, CH340, CP210x) i próba połączenia GRBL na kolejnych prędkościach; wynik z gotowymi profilami. Pole usb: urządzenia USB znanych rodzin laserów (K40 CH341; galvo BJJCZ tylko rozpoznawane, bez obsługi) ze stanem sterownika i przewodnikiem.", Read, false, schema_of::<FindParams>(), &["REQ-13-192", "REQ-13-018", "REQ-13-193"], machine_find);
     reg(r, "machine.usb_guide", "Sterownik USB", "Przewodnik dostępu do urządzenia USB: instalacja sterownika WinUSB narzędziem Zadig na Windows (albo sterownik producenta CH341), reguły udev na Linuksie; ok = urządzenie gotowe.", Read, false, schema_of::<UsbGuideParams>(), &["REQ-13-020", "REQ-13-021", "REQ-13-019"], machine_usb_guide);
     reg(r, "machine.connect", "Połącz", "Łączy profil z urządzeniem (rozpoznanie odmiany GRBL; K40: USB CH341 natywnie albo sterownik CH341DLL, potwierdzenie ID płyty) i wybiera je w sesji. Kilka urządzeń może być połączonych naraz.", Design, false, schema_of::<ConnectParams>(), &["REQ-13-002", "REQ-13-028", "REQ-13-072", "REQ-13-073", "REQ-13-074", "REQ-13-039", "REQ-13-040", "REQ-13-046"], machine_connect);
     reg(

@@ -40,7 +40,7 @@ Siatka 10 × 10 to sto różnych zestawów ustawień, a dokument ma 30 warstw. O
 - Brak pola oznacza ustawienie warstwy. Grupa przekazuje swoje `cut` dzieciom, a pole dziecka ma pierwszeństwo.
 - Planer dzieli warstwę na przebiegi: najpierw obiekty bez `cut`, potem kolejne zestawy w kolejności obiektów. Zadania bez `cut` mają ten sam plan i skrót co wcześniej.
 - Ustawienia podane w pod-warstwie mają pierwszeństwo przed `cut`.
-- `pulse_ns` (Q-pulse) jest w parametrach warstwy i w planie. Wyśle go dopiero sterownik galvo (M5); do tego czasu generator ostrzega, że urządzenie nie zmienia tego parametru.
+- `pulse_ns` (Q-pulse) jest w parametrach warstwy i w planie. Zmieniają go tylko lasery galvo, które pominięto (DEV-010), więc generator ostrzega, że urządzenie nie zmienia tego parametru.
 
 ### 5. Generator testów (`test.create`)
 

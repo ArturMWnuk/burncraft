@@ -192,7 +192,7 @@ pub struct LayerParams {
     /// Częstotliwość PWM, Hz (gdzie sterownik wspiera; REQ-07-024).
     #[serde(default)]
     pub pwm_hz: Option<u32>,
-    /// Szerokość impulsu, ns (Q-pulse; REQ-07-095). Wysyła ją dopiero sterownik galvo (M5).
+    /// Szerokość impulsu, ns (Q-pulse; REQ-07-095). Zmieniają ją tylko lasery galvo, których program nie obsługuje (DEV-010).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pulse_ns: Option<f64>,
     /// Moc dynamiczna (GRBL M4) zamiast stałej (M3) (REQ-07-025).

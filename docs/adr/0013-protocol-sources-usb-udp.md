@@ -52,5 +52,5 @@ Decyzja zleceniodawcy (2026-11-07, „Tak, tylko jako wiedza”):
 ## Konsekwencje
 
 - Sterowniki M3.2/M3.3 dostają gotowe transporty i testują się na emulatorach przez te same `Transport`.
-- Punkty końcowe CH341 i BJJCZ są `UNVERIFIED` do testu sprzętowego K40 (M3.4) i etapu galvo (M5).
+- Punkty końcowe CH341 i BJJCZ są `UNVERIFIED` do testu sprzętowego K40 (M3.4). Galvo pominięto (DEV-010), więc punkty BJJCZ zostają niesprawdzone.
 - Prawdziwe urządzenia USB nie są testowane w CI. Testy używają `FakeUsb`, a sprzęt sprawdza checklista K40.

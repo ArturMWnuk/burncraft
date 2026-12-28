@@ -293,7 +293,7 @@ fn device_warnings(s: &Session, p: &CreateParams, params: &[Param]) -> Vec<TestW
             Param::PwmHz | Param::PulseNs => out.push(TestWarning {
                 code: "param_unsupported",
                 message: format!(
-                    "{}: ten parametr zmieniają dopiero lasery galvo (obsługa w planie na M5) — teraz wszystkie pola wyjdą jednakowo",
+                    "{}: ten parametr zmieniają tylko lasery galvo, których program nie obsługuje — wszystkie pola wyjdą jednakowo",
                     if *q == Param::PwmHz { "częstotliwość" } else { "szerokość impulsu" }
                 ),
             }),

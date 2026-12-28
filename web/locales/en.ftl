@@ -512,6 +512,7 @@ usb-state-permission_denied = no permission
 usb-state-busy = busy
 usb-state-unknown = not checked
 usb-driver-soon = BurnCraft driver in milestone { $milestone }
+usb-unsupported = BurnCraft does not support this laser
 usb-guide-open = How to connect…
 usb-guide-close = Close guide
 usb-guide-title-winusb = WinUSB driver (Windows)

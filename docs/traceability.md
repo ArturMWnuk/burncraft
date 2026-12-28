@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | REQ-00-001 | M7 | todo |  |  |
 | REQ-00-002 | M7 | todo |  |  |
-| REQ-00-003 | M7 | todo |  |  |
+| REQ-00-003 | M7 | deviation |  |  |
 | REQ-00-004 | M7 | todo |  |  |
 | REQ-00-005 | M6 | todo |  |  |
 | REQ-00-006 | M7 | todo |  |  |
@@ -529,36 +529,36 @@
 | REQ-07-050 | M2 | verified | `crates/bc-plan/tests/line_params.rs::req_07_050_sublayers` |  |
 | REQ-07-051 | M2 | verified | `crates/bc-plan/tests/order_time.rs::req_07_051_cut_last_option` |  |
 | REQ-07-052 | M2 | verified | `crates/bc-plan/tests/order_time.rs::req_07_052_warning_line_before_fill` |  |
-| REQ-07-053 | M5 | todo |  |  |
-| REQ-07-054 | M5 | todo |  |  |
-| REQ-07-055 | M5 | todo |  |  |
-| REQ-07-056 | M5 | todo |  |  |
-| REQ-07-057 | M5 | todo |  |  |
-| REQ-07-058 | M5 | todo |  |  |
-| REQ-07-059 | M5 | todo |  |  |
-| REQ-07-060 | M5 | todo |  |  |
-| REQ-07-061 | M5 | todo |  |  |
-| REQ-07-062 | M5 | todo |  |  |
-| REQ-07-063 | M5 | todo |  |  |
-| REQ-07-064 | M5 | todo |  |  |
-| REQ-07-065 | M5 | todo |  |  |
-| REQ-07-066 | M5 | todo |  |  |
-| REQ-07-067 | M5 | todo |  |  |
-| REQ-07-068 | M5 | todo |  |  |
-| REQ-07-069 | M5 | todo |  |  |
-| REQ-07-070 | M5 | todo |  |  |
-| REQ-07-071 | M5 | todo |  |  |
-| REQ-07-072 | M5 | todo |  |  |
-| REQ-07-073 | M5 | todo |  |  |
-| REQ-07-074 | M5 | todo |  |  |
-| REQ-07-075 | M5 | todo |  |  |
-| REQ-07-076 | M5 | todo |  |  |
-| REQ-07-077 | M5 | todo |  |  |
-| REQ-07-078 | M5 | todo |  |  |
-| REQ-07-079 | M5 | todo |  |  |
-| REQ-07-080 | M5 | todo |  |  |
-| REQ-07-081 | M5 | todo |  |  |
-| REQ-07-082 | M5 | todo |  |  |
+| REQ-07-053 | M5 | deviation |  |  |
+| REQ-07-054 | M5 | deviation |  |  |
+| REQ-07-055 | M5 | deviation |  |  |
+| REQ-07-056 | M5 | deviation |  |  |
+| REQ-07-057 | M5 | deviation |  |  |
+| REQ-07-058 | M5 | deviation |  |  |
+| REQ-07-059 | M5 | deviation |  |  |
+| REQ-07-060 | M5 | deviation |  |  |
+| REQ-07-061 | M5 | deviation |  |  |
+| REQ-07-062 | M5 | deviation |  |  |
+| REQ-07-063 | M5 | deviation |  |  |
+| REQ-07-064 | M5 | deviation |  |  |
+| REQ-07-065 | M5 | deviation |  |  |
+| REQ-07-066 | M5 | deviation |  |  |
+| REQ-07-067 | M5 | deviation |  |  |
+| REQ-07-068 | M5 | deviation |  |  |
+| REQ-07-069 | M5 | deviation |  |  |
+| REQ-07-070 | M5 | deviation |  |  |
+| REQ-07-071 | M5 | deviation |  |  |
+| REQ-07-072 | M5 | deviation |  |  |
+| REQ-07-073 | M5 | deviation |  |  |
+| REQ-07-074 | M5 | deviation |  |  |
+| REQ-07-075 | M5 | deviation |  |  |
+| REQ-07-076 | M5 | deviation |  |  |
+| REQ-07-077 | M5 | deviation |  |  |
+| REQ-07-078 | M5 | deviation |  |  |
+| REQ-07-079 | M5 | deviation |  |  |
+| REQ-07-080 | M5 | deviation |  |  |
+| REQ-07-081 | M5 | deviation |  |  |
+| REQ-07-082 | M5 | deviation |  |  |
 | REQ-07-083 | M4 | verified | `crates/bc-commands/tests/material_commands.rs::req_07_083_hierarchy_material_thickness_operation`<br>`crates/bc-commands/tests/material_commands.rs::req_07_083_bad_entries_and_damaged_file_change_nothing`<br>`crates/bc-commands/tests/material_test_commands.rs::req_07_083_chosen_field_saved_in_library_after_reopen`<br>`web/e2e/materials.spec.ts::req_03_043_req_07_083_library_add_edit_apply_delete` |  |
 | REQ-07-084 | M4 | verified | `crates/bc-commands/tests/material_commands.rs::req_07_084_entry_assigned_to_device_and_source`<br>`web/e2e/materials.spec.ts::req_07_084_req_15_048_search_and_filters` |  |
 | REQ-07-085 | M4 | verified | `crates/bc-commands/tests/material_commands.rs::req_07_085_req_07_087_note_and_lens_kept` |  |
@@ -580,7 +580,7 @@
 | REQ-07-101 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_101_interval_test`<br>`web/e2e/materials.spec.ts::req_07_100_req_07_101_req_07_102_other_tests_in_english` |  |
 | REQ-07-102 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_102_scan_offset_test_shifts_return_lines`<br>`web/e2e/materials.spec.ts::req_07_100_req_07_101_req_07_102_other_tests_in_english` |  |
 | REQ-07-103 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_103_kerf_strips_and_wizard`<br>`crates/bc-commands/tests/material_test_commands.rs::req_07_103_corrected_cut_gives_nominal_part`<br>`web/e2e/materials.spec.ts::req_07_103_kerf_wizard` |  |
-| REQ-07-104 | M5 | todo |  |  |
+| REQ-07-104 | M5 | deviation |  |  |
 | REQ-08-001 | M2 | verified | `crates/bc-plan/tests/order_time.rs::req_08_001_order_by_layer` |  |
 | REQ-08-002 | M2 | verified | `crates/bc-plan/tests/order_time.rs::req_08_002_order_by_object_priority` |  |
 | REQ-08-003 | M2 | verified | `crates/bc-plan/tests/order_time.rs::req_08_003_order_by_group` |  |
@@ -621,11 +621,11 @@
 | REQ-10-002 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_002_start_from_current_position` |  |
 | REQ-10-003 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_003_012_start_from_user_origin` |  |
 | REQ-10-004 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_004_nine_point_job_origin` |  |
-| REQ-10-005 | M5 | todo |  |  |
+| REQ-10-005 | M5 | deviation |  |  |
 | REQ-10-006 | M2 | verified | `crates/bc-commands/tests/gcode_commands.rs::req_10_006_start_settings_saved_in_bcraft`<br>`crates/bc-drivers/tests/compile.rs::req_10_006_start_from_modes_in_output` |  |
 | REQ-10-007 | M2 | verified | `crates/bc-commands/tests/machine_commands.rs::req_10_007_010_frame_command_with_pointer`<br>`crates/bc-drivers/tests/driver_jobs.rs::req_10_007_008_010_frames` |  |
 | REQ-10-008 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_007_008_010_frames` |  |
-| REQ-10-009 | M5 | todo |  |  |
+| REQ-10-009 | M5 | deviation |  |  |
 | REQ-10-010 | M2 | verified | `crates/bc-commands/tests/machine_commands.rs::req_10_007_010_frame_command_with_pointer`<br>`crates/bc-drivers/tests/driver_jobs.rs::req_10_007_008_010_frames` |  |
 | REQ-10-011 | M5 | todo |  |  |
 | REQ-10-012 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_003_012_start_from_user_origin` |  |
@@ -649,21 +649,21 @@
 | REQ-11-006 | M5 | todo |  |  |
 | REQ-11-007 | M5 | todo |  |  |
 | REQ-11-008 | M5 | todo |  |  |
-| REQ-11-009 | M5 | todo |  |  |
-| REQ-11-010 | M5 | todo |  |  |
+| REQ-11-009 | M5 | deviation |  |  |
+| REQ-11-010 | M5 | deviation |  |  |
 | REQ-11-011 | M5 | todo |  |  |
 | REQ-11-012 | M5 | todo |  |  |
 | REQ-11-013 | M5 | todo |  |  |
 | REQ-11-014 | M5 | todo |  |  |
 | REQ-11-015 | M5 | todo |  |  |
-| REQ-11-016 | M5 | todo |  |  |
-| REQ-11-017 | M5 | todo |  |  |
+| REQ-11-016 | M5 | deviation |  |  |
+| REQ-11-017 | M5 | deviation |  |  |
 | REQ-11-018 | M5 | todo |  |  |
 | REQ-11-019 | M5 | todo |  |  |
-| REQ-11-020 | M5 | todo |  |  |
+| REQ-11-020 | M5 | deviation |  |  |
 | REQ-11-021 | M5 | todo |  |  |
-| REQ-11-022 | M5 | todo |  |  |
-| REQ-11-023 | M5 | todo |  |  |
+| REQ-11-022 | M5 | deviation |  |  |
+| REQ-11-023 | M5 | deviation |  |  |
 | REQ-11-024 | M5 | todo |  |  |
 | REQ-11-025 | M6 | todo |  |  |
 | REQ-11-026 | M6 | todo |  |  |
@@ -868,26 +868,26 @@
 | REQ-13-157 | M6 | todo |  |  |
 | REQ-13-158 | M6 | todo |  |  |
 | REQ-13-159 | M6 | todo |  |  |
-| REQ-13-160 | M5 | todo |  |  |
-| REQ-13-161 | M5 | todo |  |  |
-| REQ-13-162 | M5 | todo |  |  |
-| REQ-13-163 | M5 | todo |  |  |
-| REQ-13-164 | M5 | todo |  |  |
-| REQ-13-165 | M5 | todo |  |  |
-| REQ-13-166 | M5 | todo |  |  |
-| REQ-13-167 | M5 | todo |  |  |
-| REQ-13-168 | M5 | todo |  |  |
-| REQ-13-169 | M5 | todo |  |  |
-| REQ-13-170 | M5 | todo |  |  |
-| REQ-13-171 | M5 | todo |  |  |
-| REQ-13-172 | M5 | todo |  |  |
-| REQ-13-173 | M5 | todo |  |  |
-| REQ-13-174 | M6 | todo |  |  |
-| REQ-13-175 | M6 | todo |  |  |
-| REQ-13-176 | M6 | todo |  |  |
-| REQ-13-177 | M6 | todo |  |  |
-| REQ-13-178 | M6 | todo |  |  |
-| REQ-13-179 | M7 | todo |  |  |
+| REQ-13-160 | M5 | deviation |  |  |
+| REQ-13-161 | M5 | deviation |  |  |
+| REQ-13-162 | M5 | deviation |  |  |
+| REQ-13-163 | M5 | deviation |  |  |
+| REQ-13-164 | M5 | deviation |  |  |
+| REQ-13-165 | M5 | deviation |  |  |
+| REQ-13-166 | M5 | deviation |  |  |
+| REQ-13-167 | M5 | deviation |  |  |
+| REQ-13-168 | M5 | deviation |  |  |
+| REQ-13-169 | M5 | deviation |  |  |
+| REQ-13-170 | M5 | deviation |  |  |
+| REQ-13-171 | M5 | deviation |  |  |
+| REQ-13-172 | M5 | deviation |  |  |
+| REQ-13-173 | M5 | deviation |  |  |
+| REQ-13-174 | M6 | deviation |  |  |
+| REQ-13-175 | M6 | deviation |  |  |
+| REQ-13-176 | M6 | deviation |  |  |
+| REQ-13-177 | M6 | deviation |  |  |
+| REQ-13-178 | M6 | deviation |  |  |
+| REQ-13-179 | M7 | deviation |  |  |
 | REQ-13-180 | M6 | todo |  |  |
 | REQ-13-181 | M6 | todo |  |  |
 | REQ-13-182 | M6 | todo |  |  |
@@ -1080,7 +1080,7 @@
 | REQ-18-010 | M7 | todo |  |  |
 | REQ-18-011 | M7 | todo |  |  |
 | REQ-18-012 | M7 | deviation |  |  |
-| REQ-18-013 | M7 | todo |  |  |
+| REQ-18-013 | M7 | deviation |  |  |
 | REQ-18-014 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-18-015 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-18-016 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
@@ -1096,7 +1096,7 @@
 | REQ-19-007 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_19_012_007_emulator_png_matches_planner_preview`<br>`crates/bc-drivers/tests/golden.rs::req_19_006_016_007_golden_deterministic`<br>`crates/bc-drivers/tests/grbl_sim_diff.rs::req_19_007_emulator_responses_follow_grbl_protocol`<br>`crates/bc-drivers/tests/grbl_sim_diff.rs::req_19_007_differential_with_grbl_sim` |  |
 | REQ-19-008 | M3 | deviation |  |  |
 | REQ-19-009 | M3 | verified | `crates/bc-drivers/tests/k40.rs::req_19_009_012_lihuiyu_emulator_png_matches_planner`<br>`crates/bc-drivers/tests/k40.rs::req_19_009_simulators_in_machines`<br>`web/e2e/k40.spec.ts::req_19_009_k40_simulator_runs_job` |  |
-| REQ-19-010 | M5 | todo |  |  |
+| REQ-19-010 | M5 | deviation |  |  |
 | REQ-19-011 | M6 | todo |  |  |
 | REQ-19-012 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_19_012_007_emulator_png_matches_planner_preview`<br>`crates/bc-drivers/tests/k40.rs::req_19_009_012_lihuiyu_emulator_png_matches_planner` |  |
 | REQ-19-013 | M1 | verified | `web/e2e/app.spec.ts::req_01_022_and_req_03_001_002_003_017_and_req_19_013_webgl2_workspace` |  |
@@ -1105,7 +1105,7 @@
 | REQ-19-016 | M3 | in_progress | `crates/bc-drivers/tests/golden.rs::req_19_006_016_007_golden_deterministic` | docs/procedures/M3-hardware-k40.md |
 | REQ-19-017 | M2 | verified |  | docs/procedures/M2-hardware-grbl.md |
 | REQ-19-018 | M7 | deviation |  |  |
-| REQ-19-019 | M5 | todo |  |  |
+| REQ-19-019 | M5 | deviation |  |  |
 | REQ-19-020 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-19-021 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
 | REQ-19-022 | M0 | verified |  | docs/procedures/M0-manual-checks.md |
@@ -1120,7 +1120,7 @@
 | REQ-19-031 | M7 | todo |  |  |
 | REQ-19-032 | M7 | todo |  |  |
 | REQ-19-033 | M7 | todo |  |  |
-| REQ-19-034 | M7 | todo |  |  |
+| REQ-19-034 | M7 | deviation |  |  |
 | REQ-19-035 | M7 | todo |  |  |
 | REQ-19-036 | M7 | todo |  |  |
 | REQ-20-001 | M0 | verified |  | docs/procedures/M0-manual-checks.md |

@@ -685,7 +685,7 @@ export class Machine {
       return h("div", { class: "row usb-dev", "data-testid": `laser-usb-${i}`, "data-state": state },
         h("span", {}, `${name} (${hex4(u.device.vid)}:${hex4(u.device.pid)})`),
         h("span", { class: `badge usb-${state}` }, t(`usb-state-${state}`)),
-        !u.family || !READY_DRIVERS.has(u.family.driver) ? h("span", { class: "muted" }, t("usb-driver-soon", { milestone: u.family?.milestone ?? "?" })) : null,
+        !u.family || !READY_DRIVERS.has(u.family.driver) ? h("span", { class: "muted" }, u.family?.milestone ? t("usb-driver-soon", { milestone: u.family.milestone }) : t("usb-unsupported")) : null,
         ...(u.family?.driver === "lihuiyu" ? this.k40AddButtons(u, i) : []),
         u.guide.ok ? null : h("button", { "data-testid": `laser-usb-${i}-guide`, "data-command": "machine.usb_guide", title: t("usb-guide-open"), "aria-label": t("usb-guide-open"),
           onclick: async () => {

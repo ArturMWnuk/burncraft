@@ -15,9 +15,9 @@ Stan na M2.5 (2026-11-07): sterownik GRBL (serial, TCP, WebSocket) z odmianami d
 | Trocen, TopWisdom | (REQ-13-147…154) | M6 | — | do zbadania |
 | Leetro | MPC65xx (REQ-13-155) | M7 | — | SHOULD |
 | LightObject, Gweike | X7, T9, G2, M3 Ultra (REQ-13-156…159) | M6 | — | do zbadania |
-| BJJCZ (EZCAD2) | LMCV4-FIBER-M, DIGIT, CO2, UV, MOPA (REQ-13-160…173) | M5 | — | |
-| EZCAD3 | DLC2-M4-2D/3D (REQ-13-174…178) | M6 | — | |
-| BSL | — | M7 | — | SHOULD |
+| BJJCZ (EZCAD2) | LMCV4-FIBER-M, DIGIT, CO2, UV, MOPA (REQ-13-160…173) | — | **nieobsługiwane** | galvo pominięte decyzją zleceniodawcy 2026-12-28 (DEV-010) |
+| EZCAD3 | DLC2-M4-2D/3D (REQ-13-174…178) | — | **nieobsługiwane** | jak wyżej (DEV-010) |
+| BSL | (REQ-13-179) | — | **nieobsługiwane** | jak wyżej (DEV-010) |
 | Glowforge | — | — | **nieobsługiwane** | zamknięta chmura (FAQ, M7) |
 | GRBL — Two Trees TTS-20 PRO (laser diodowy zleceniodawcy) | MKS DLC32 V4.00, GRBL 1.1h.2023112101, CH340 115200 bd (REQ-19-017) | M2 | **sprzęt** | 2026-11-05, checklista M2-hardware-grbl.md: połączenie, Konsola, bazowanie, alarm i odblokowanie, jog XY, pozycja, znacznik głowicy, podgląd, ramka, cięcie (30 × 30 mm, Ø10 mm), grawer, pauza/wznowienie, Stop (ALARM:3, $X), start od miejsca — tak; bez osi Z (krok 6) i bez testu odłączenia USB (krok 16, decyzja zleceniodawcy) |
 | Urządzenie fikcyjne | symulator | M2 | emulator | „Symulator” (emulator GRBL w procesie), także `burncraft-cli emulator --tcp` |

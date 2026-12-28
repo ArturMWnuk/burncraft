@@ -512,6 +512,7 @@ usb-state-permission_denied = brak uprawnień
 usb-state-busy = zajęte
 usb-state-unknown = nie sprawdzono
 usb-driver-soon = sterownik BurnCraft w etapie { $milestone }
+usb-unsupported = BurnCraft nie obsługuje tego lasera
 usb-guide-open = Jak podłączyć…
 usb-guide-close = Zamknij przewodnik
 usb-guide-title-winusb = Sterownik WinUSB (Windows)

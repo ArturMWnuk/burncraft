@@ -6,10 +6,10 @@
 requirements:
   - {id: "REQ-00-001", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Aplikacja desktopowa CAD/CAM 2D do przygotowania projektow i bezposredniego sterowania laserami diodowymi"}
   - {id: "REQ-00-002", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Obsluga laserow CO2 portalowych"}
-  - {id: "REQ-00-003", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Obsluga laserow galvo: swiatlowodowych, UV i CO2"}
+  - {id: "REQ-00-003", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "deviation", text: "Obsluga laserow galvo: swiatlowodowych, UV i CO2", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-00-004", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Pelny zakres funkcji profesjonalnego programu do laserow (edycja, ustawienia ciecia, podglad, sterowanie maszyna, kamery, tryby specjalne) — wymaganie nadrzedne, rozbite w sekcjach 2-13"}
   - {id: "REQ-00-005", sec: "0", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Wbudowany serwer MCP umozliwiajacy agentowi AI projektowanie, przygotowanie i (po spelnieniu warunkow bezpieczenstwa) wykonanie zadan"}
-  - {id: "REQ-00-006", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Obsluga wszystkich popularnych sterownikow, w tym K40 Lihuiyu M2/M3 Nano, DSP Ruida/Trocen/TopWisdom/Leetro/Moshi, rodzina G-code, galvo EZCAD2/EZCAD3/BSL — nadrzedne, rozbite w sekcji 13", note: "bez Ruidy - decyzja zleceniodawcy 2026-11-07 (DEV-007)", deviation: "DEV-007"}
+  - {id: "REQ-00-006", sec: "0", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Obsluga wszystkich popularnych sterownikow, w tym K40 Lihuiyu M2/M3 Nano, DSP Ruida/Trocen/TopWisdom/Leetro/Moshi, rodzina G-code, galvo EZCAD2/EZCAD3/BSL — nadrzedne, rozbite w sekcji 13", note: "bez Ruidy (DEV-007) i bez galvo (DEV-010) - decyzje zleceniodawcy 2026-11-07 i 2026-12-28", deviation: "DEV-007"}
   - {id: "REQ-00-007", sec: "0", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Dzialanie na Windows 10+"}
   - {id: "REQ-00-008", sec: "0", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Dzialanie na macOS 11+ x64"}
   - {id: "REQ-00-009", sec: "0", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Dzialanie na macOS 11+ Apple Silicon"}
@@ -451,7 +451,7 @@ requirements:
   - {id: "REQ-06-012", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Grayscale (modulacja mocy)", note: "M4.2: 256 poziomow mocy, obraz wzorcowy"}
   - {id: "REQ-06-013", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu 3D Slice (ciecie warstwami glebi)", note: "M4.6"}
   - {id: "REQ-06-014", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Depth map 8-bit", note: "M4.6"}
-  - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)", note: "M4.6: plan 16-bit; wysylka do galvo w M5"}
+  - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)", note: "M4.6: plan 16-bit; wysylka do galvo pominieta (DEV-010)"}
   - {id: "REQ-06-016", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu)", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-017", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: jasnosc", note: "M4.2"}
   - {id: "REQ-06-018", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: kontrast", note: "M4.2"}
@@ -531,36 +531,36 @@ requirements:
   - {id: "REQ-07-050", sec: "7.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Sub-layers (wiele przebiegow o roznych ustawieniach w jednej warstwie)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
   - {id: "REQ-07-051", sec: "7.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Opcja globalna: grawer najpierw, wewnetrzne przed zewnetrznymi, ciecie zawsze na koncu", postulat: 81, note: "M2.1: plan.settings cut_last: grawer najpierw, ciecie wewnetrzne przed zewnetrznymi miedzy warstwami, ciecie na koncu"}
   - {id: "REQ-07-052", sec: "7.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Ostrzezenie, gdy warstwa Line/Cut wypada przed Fill", postulat: 24, note: "M2.1: ostrzezenie cut_before_engrave w plan.job / plan_job"}
-  - {id: "REQ-07-053", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: czestotliwosc Q"}
-  - {id: "REQ-07-054", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: szerokosc impulsu (MOPA)"}
-  - {id: "REQ-07-055", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: moc"}
-  - {id: "REQ-07-056", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: predkosc"}
-  - {id: "REQ-07-057", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: liczba petli"}
-  - {id: "REQ-07-058", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo: do 8 hatchy na warstwe"}
-  - {id: "REQ-07-059", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: kat"}
-  - {id: "REQ-07-060", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: interwal"}
-  - {id: "REQ-07-061", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: przyrost kata per przejscie"}
-  - {id: "REQ-07-062", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: tryb jednokierunkowy"}
-  - {id: "REQ-07-063", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: tryb dwukierunkowy"}
-  - {id: "REQ-07-064", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: tryb offsetowy"}
-  - {id: "REQ-07-065", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: tryb ciagly „bow”"}
-  - {id: "REQ-07-066", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: auto-obrot"}
-  - {id: "REQ-07-067", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Hatch: kontur przed/po"}
-  - {id: "REQ-07-068", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Wobble: srednica"}
-  - {id: "REQ-07-069", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Wobble: odstep"}
-  - {id: "REQ-07-070", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Wobble: ksztalt"}
-  - {id: "REQ-07-071", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Opoznienie start"}
-  - {id: "REQ-07-072", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Opoznienie stop"}
-  - {id: "REQ-07-073", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Opoznienie polygon"}
-  - {id: "REQ-07-074", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Opoznienie jump"}
-  - {id: "REQ-07-075", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Opoznienie mark"}
-  - {id: "REQ-07-076", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "TC laser on/off"}
-  - {id: "REQ-07-077", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Kompensacja konca"}
-  - {id: "REQ-07-078", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Przyspieszenie"}
-  - {id: "REQ-07-079", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Predkosc skoku"}
-  - {id: "REQ-07-080", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Tryb Split"}
-  - {id: "REQ-07-081", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Skok Z"}
-  - {id: "REQ-07-082", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z"}
+  - {id: "REQ-07-053", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: czestotliwosc Q", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-054", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: szerokosc impulsu (MOPA)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-055", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: moc", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-056", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: predkosc", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-057", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: liczba petli", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-058", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo: do 8 hatchy na warstwe", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-059", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: kat", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-060", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: interwal", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-061", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: przyrost kata per przejscie", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-062", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: tryb jednokierunkowy", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-063", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: tryb dwukierunkowy", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-064", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: tryb offsetowy", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-065", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: tryb ciagly „bow”", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-066", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: auto-obrot", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-067", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Hatch: kontur przed/po", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-068", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Wobble: srednica", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-069", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Wobble: odstep", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-070", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Wobble: ksztalt", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-071", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Opoznienie start", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-072", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Opoznienie stop", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-073", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Opoznienie polygon", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-074", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Opoznienie jump", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-075", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Opoznienie mark", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-076", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "TC laser on/off", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-077", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Kompensacja konca", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-078", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Przyspieszenie", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-079", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Predkosc skoku", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-080", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Tryb Split", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-081", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Skok Z", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-07-082", sec: "7.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Glebokie grawerowanie z mapy glebi z automatycznym krokiem Z", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-07-083", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Biblioteka materialow: hierarchia material -> grubosc -> operacja", note: "M4.1: material.list/save/delete: drzewo material -> grubosc -> operacja; okno Biblioteka materialow; zapis pola plytki testowej"}
   - {id: "REQ-07-084", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przypisanie wpisu do urzadzenia/typu zrodla", note: "M4.1: wpis z urzadzeniem i typem zrodla; filtry device/source"}
   - {id: "REQ-07-085", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Notatki przy wpisie", postulat: 33, note: "M4.1: notatka wpisu, przeszukiwana"}
@@ -573,7 +573,7 @@ requirements:
   - {id: "REQ-07-092", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import .clb"}
   - {id: "REQ-07-093", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk", note: "M4.6: folder, HTTP i Git"}
   - {id: "REQ-07-094", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu materialu: siatka moc x predkosc", note: "M4.1: test.create grid: pola z wlasnymi ustawieniami ciecia (Object.cut, schemat 6)"}
-  - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)", note: "M4.1: dowolne 2 z 8 parametrow; Q-pulse w modelu i planie, wysylka do galvo w M5; ostrzezenie, gdy sterownik nie obsluguje parametru"}
+  - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)", note: "M4.1: dowolne 2 z 8 parametrow; Q-pulse w modelu i planie, wysylka do galvo pominieta (DEV-010); ostrzezenie, gdy sterownik nie obsluguje parametru"}
   - {id: "REQ-07-096", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: etykiety", note: "M4.1: etykiety fontem Hershey, na wlasnej warstwie, nie zachodza na pola"}
   - {id: "REQ-07-097", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: rozmiar do 400 mm", note: "M4.1: 10-400 mm"}
   - {id: "REQ-07-098", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: wlasne ksztalty/tekst/obraz jako probka", postulat: 35, note: "M4.4"}
@@ -582,7 +582,7 @@ requirements:
   - {id: "REQ-07-101", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test interwalu", note: "M4.1: pola z roznym odstepem linii"}
   - {id: "REQ-07-102", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test scan offset", note: "M4.1: paski z roznym przesunieciem linii powrotnych"}
   - {id: "REQ-07-103", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test kerfu z kreatorem obliczania kerfu", postulat: 17, conflict: true, note: "M4.1: paski ciete przed obrysem + test.kerf_calc (paski/czesc/otwor) z wpisem do warstwy"}
-  - {id: "REQ-07-104", sec: "7.5", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Test korekcji pola galvo"}
+  - {id: "REQ-07-104", sec: "7.5", pri: "MUST", ms: "M5", verify: "auto", status: "deviation", text: "Test korekcji pola galvo", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-08-001", sec: "8", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Kolejnosc ciecia wg warstwy", note: "M2.1: kolejnosc/optymalizacja planera (ADR 0009 par. 4), ustawienia plan.settings"}
   - {id: "REQ-08-002", sec: "8", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Kolejnosc wg priorytetu", note: "M2.1: kolejnosc/optymalizacja planera (ADR 0009 par. 4), ustawienia plan.settings"}
   - {id: "REQ-08-003", sec: "8", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Kolejnosc wg grupy", note: "M2.1: kolejnosc/optymalizacja planera (ADR 0009 par. 4), ustawienia plan.settings"}
@@ -623,11 +623,11 @@ requirements:
   - {id: "REQ-10-002", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Start From: Current Position", note: "M2.3: Start From Current Position (G91) na emulatorze — tor od pozycji glowicy, powrot do startu"}
   - {id: "REQ-10-003", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Start From: User Origin", note: "M2.3: Start From User Origin — G10 L20 i tor wzgledem zera uzytkownika na emulatorze"}
   - {id: "REQ-10-004", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "9-punktowy Job Origin", note: "M2.3: 9-punktowy Job Origin sprawdzony dla wszystkich 9 punktow na emulatorze"}
-  - {id: "REQ-10-005", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Job Origin srodek-srodek dla galvo", postulat: 271}
+  - {id: "REQ-10-005", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Job Origin srodek-srodek dla galvo", postulat: 271, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-10-006", sec: "10", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Zapamietanie ustawien startu w pliku", note: "M2.2: Document.start (schemat 5): from absolute/current/user_origin i 9-punktowy origin; polecenie job.start_settings, zapis/odczyt .bcraft; kompilator: G90 / G91 bez G92 / wspolrzedne wzgledem origin"}
   - {id: "REQ-10-007", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ramka prostokatna", note: "M2.3: ramka prostokatna (frame_points, device.frame kind=rect) bez wiazki"}
   - {id: "REQ-10-008", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ramka konturowa (rubber band)", note: "M2.3: ramka konturowa (otoczka wypukla, kind=contour)"}
-  - {id: "REQ-10-009", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Ramka ciagla galvo (powtarzana do zatrzymania)"}
+  - {id: "REQ-10-009", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Ramka ciagla galvo (powtarzana do zatrzymania)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-10-010", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ramka z czerwonym laserem z korekta offsetu", note: "M2.3: ramka czerwonym laserem: pointer_on/off z profilu i korekta pointer_offset; polecenia lasera pozycjonujacego zaleza od maszyny (UNVERIFIED)"}
   - {id: "REQ-10-011", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Naprzemienne powtarzanie obu trybow ramki", postulat: 26}
   - {id: "REQ-10-012", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ustawienie punktu zerowego uzytkownika", note: "M2.3: ustawienie zera uzytkownika (device.set_origin, G10 L20 P1)"}
@@ -651,21 +651,21 @@ requirements:
   - {id: "REQ-11-006", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Rotary: zapisane konfiguracje dla produktow", postulat: 24}
   - {id: "REQ-11-007", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: dzielenie na sekcje"}
   - {id: "REQ-11-008", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: rotacja tylko na przejazdach"}
-  - {id: "REQ-11-009", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo rotary marking z podzialem na plastry"}
-  - {id: "REQ-11-010", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo rotary: wizualnie edytowalny srodek wyjsciowy"}
+  - {id: "REQ-11-009", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo rotary marking z podzialem na plastry", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-11-010", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo rotary: wizualnie edytowalny srodek wyjsciowy", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-011", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Zmienna srednicy w custom G-code"}
   - {id: "REQ-11-012", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Print & Cut: rejestracja dwoma znacznikami"}
   - {id: "REQ-11-013", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Print & Cut: 3/4 znaczniki z korekcja skosu i skali", postulat: 17, conflict: true}
   - {id: "REQ-11-014", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Print & Cut: rejestracja kamera"}
   - {id: "REQ-11-015", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Print & Cut: rejestracja czerwonym punktem"}
-  - {id: "REQ-11-016", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Repeat marking (galvo)"}
-  - {id: "REQ-11-017", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Split marking z przesuwem liniowym/obrotowym (galvo)"}
+  - {id: "REQ-11-016", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Repeat marking (galvo)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-11-017", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Split marking z przesuwem liniowym/obrotowym (galvo)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-018", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu)"}
   - {id: "REQ-11-019", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Center finder"}
-  - {id: "REQ-11-020", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Cylinder correction (galvo na walcu bez rotary)"}
+  - {id: "REQ-11-020", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Cylinder correction (galvo na walcu bez rotary)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-021", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Taper warp (stozki)"}
-  - {id: "REQ-11-022", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Galvo lens calibration: korekcja pola 9/25/49-punktowa"}
-  - {id: "REQ-11-023", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Import plikow korekcji .cor"}
+  - {id: "REQ-11-022", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo lens calibration: korekcja pola 9/25/49-punktowa", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-11-023", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "deviation", text: "Import plikow korekcji .cor", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-024", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel"}
   - {id: "REQ-11-025", sec: "11", pri: "MUST", ms: "M6", verify: "manual", status: "todo", text: "Dual laser dostepny we wszystkich edycjach (brak edycji platnych)", postulat: 45}
   - {id: "REQ-11-026", sec: "11", pri: "MUST", ms: "M6", verify: "manual", status: "todo", text: "Projekcja (projektor nad stolem jako podglad)"}
@@ -870,26 +870,26 @@ requirements:
   - {id: "REQ-13-157", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "LightObject T9 DSP", postulat: 20, conflict: true}
   - {id: "REQ-13-158", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Gweike G2 (do zbadania)", postulat: 163, conflict: true}
   - {id: "REQ-13-159", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Gweike M3 Ultra (do zbadania)", conflict: true}
-  - {id: "REQ-13-160", sec: "13.3", pri: "MUST", ms: "M5", verify: "hw", status: "todo", text: "BJJCZ LMCV4-FIBER-M"}
-  - {id: "REQ-13-161", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ LMCV4-DIGIT"}
-  - {id: "REQ-13-162", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ LMC-CO2"}
-  - {id: "REQ-13-163", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ UV"}
-  - {id: "REQ-13-164", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ MOPA (JPT/Raycus/MAX)"}
-  - {id: "REQ-13-165", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: USB 9588:9899"}
-  - {id: "REQ-13-166", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: protokol listowy — bloki 0x0C00 polecen 12-bajtowych"}
-  - {id: "REQ-13-167", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: ustawienia lasera Q, moc, MO, PRF, FPK"}
-  - {id: "REQ-13-168", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: opoznienia"}
-  - {id: "REQ-13-169", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: port I/O (pedal, czujniki)"}
-  - {id: "REQ-13-170", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: os rotary/Z przez porty krokow"}
-  - {id: "REQ-13-171", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: czerwona ramka"}
-  - {id: "REQ-13-172", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: korekcja pola (.cor EZCAD)"}
-  - {id: "REQ-13-173", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "BJJCZ: sterowanie osia Z i auto-krok Z w zadaniu"}
-  - {id: "REQ-13-174", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "EZCAD3 DLC2-M4-2D: markowanie", conflict: true}
-  - {id: "REQ-13-175", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "EZCAD3 DLC2-M4-3D: markowanie", conflict: true}
-  - {id: "REQ-13-176", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "EZCAD3: rotary", conflict: true}
-  - {id: "REQ-13-177", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "EZCAD3: split", conflict: true}
-  - {id: "REQ-13-178", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "EZCAD3: Z", conflict: true}
-  - {id: "REQ-13-179", sec: "13.3", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Galvo BSL z kalibracja"}
+  - {id: "REQ-13-160", sec: "13.3", pri: "MUST", ms: "M5", verify: "hw", status: "deviation", text: "BJJCZ LMCV4-FIBER-M", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-161", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ LMCV4-DIGIT", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-162", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ LMC-CO2", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-163", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ UV", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-164", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ MOPA (JPT/Raycus/MAX)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-165", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: USB 9588:9899", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-166", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: protokol listowy — bloki 0x0C00 polecen 12-bajtowych", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-167", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: ustawienia lasera Q, moc, MO, PRF, FPK", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-168", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: opoznienia", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-169", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: port I/O (pedal, czujniki)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-170", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: os rotary/Z przez porty krokow", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-171", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: czerwona ramka", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-172", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: korekcja pola (.cor EZCAD)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-173", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "BJJCZ: sterowanie osia Z i auto-krok Z w zadaniu", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-174", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "deviation", text: "EZCAD3 DLC2-M4-2D: markowanie", conflict: true, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-175", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "deviation", text: "EZCAD3 DLC2-M4-3D: markowanie", conflict: true, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-176", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "deviation", text: "EZCAD3: rotary", conflict: true, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-177", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "deviation", text: "EZCAD3: split", conflict: true, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-178", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "deviation", text: "EZCAD3: Z", conflict: true, note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
+  - {id: "REQ-13-179", sec: "13.3", pri: "SHOULD", ms: "M7", verify: "emu", status: "deviation", text: "Galvo BSL z kalibracja", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-13-180", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Emblaser 2"}
   - {id: "REQ-13-181", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Emblaser 3"}
   - {id: "REQ-13-182", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Emblaser Pro"}
@@ -1082,7 +1082,7 @@ requirements:
   - {id: "REQ-18-010", sec: "18", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Rozwiazywanie problemow: polaczenie"}
   - {id: "REQ-18-011", sec: "18", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Rozwiazywanie problemow: bledy GRBL"}
   - {id: "REQ-18-012", sec: "18", pri: "MUST", ms: "M7", verify: "manual", status: "deviation", text: "Rozwiazywanie problemow: siec Ruida", note: "Ruida wylaczona z projektu - decyzja zleceniodawcy 2026-11-07 (DEV-007)", deviation: "DEV-007"}
-  - {id: "REQ-18-013", sec: "18", pri: "MUST", ms: "M7", verify: "manual", status: "todo", text: "Rozwiazywanie problemow: sterowniki galvo"}
+  - {id: "REQ-18-013", sec: "18", pri: "MUST", ms: "M7", verify: "manual", status: "deviation", text: "Rozwiazywanie problemow: sterowniki galvo", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-18-014", sec: "18", pri: "MUST", ms: "M0", verify: "manual", status: "verified", text: "Dokumentacja MCP: lista narzedzi z przykladami JSON", procedure: "docs/procedures/M0-manual-checks.md"}
   - {id: "REQ-18-015", sec: "18", pri: "MUST", ms: "M0", verify: "manual", status: "verified", text: "Przyklad konfiguracji claude_desktop_config.json", procedure: "docs/procedures/M0-manual-checks.md"}
   - {id: "REQ-18-016", sec: "18", pri: "MUST", ms: "M0", verify: "manual", status: "verified", text: "Przyklad konfiguracji Claude Code .mcp.json", procedure: "docs/procedures/M0-manual-checks.md"}
@@ -1098,7 +1098,7 @@ requirements:
   - {id: "REQ-19-007", sec: "19", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Emulator GRBL (grbl-sim + symulator bufora)", note: "M2.3: wlasny emulator GRBL w testach na wszystkich platformach; test porownawczy z grbl-sim (budowany ze zrodel GRBL w CI na Linuksie, poza repozytorium)"}
   - {id: "REQ-19-008", sec: "19", pri: "MUST", ms: "M3", verify: "auto", status: "deviation", text: "Emulator Ruida (serwer UDP z ACK, dekodowanie swizzlingu, wizualizacja ruchu)", note: "Ruida wylaczona z projektu - decyzja zleceniodawcy 2026-11-07 (DEV-007)", deviation: "DEV-007"}
   - {id: "REQ-19-009", sec: "19", pri: "MUST", ms: "M3", verify: "auto", status: "verified", text: "Emulator Lihuiyu (pakiety z CRC, stany BUSY/OK)", note: "M3.3: emulator Lihuiyu (pakiety z CRC, BUSY/OK/236, bufor, czas wirtualny, interpreter EGV, tor -> PNG = podglad planera) i emulator Moshi; urzadzenia fikcyjne Symulator K40 (Lihuiyu) i Symulator Moshi w GUI"}
-  - {id: "REQ-19-010", sec: "19", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Emulator BJJCZ (listy polecen)"}
+  - {id: "REQ-19-010", sec: "19", pri: "MUST", ms: "M5", verify: "auto", status: "deviation", text: "Emulator BJJCZ (listy polecen)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-19-011", sec: "19", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Mock xTool HTTP"}
   - {id: "REQ-19-012", sec: "19", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Emulatory renderuja wynik do PNG porownywanego z podgladem planera", note: "M2.3: tor emulatora (trace_job) renderowany do PNG (bc-sim) i porownany z podgladem planera (tolerancja 0,5 % pikseli)"}
   - {id: "REQ-19-013", sec: "19", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Testy E2E GUI (Playwright)"}
@@ -1107,7 +1107,7 @@ requirements:
   - {id: "REQ-19-016", sec: "19", pri: "MUST", ms: "M3", verify: "hw", status: "in_progress", text: "Testy sprzetowe z checklista: K40 M2 Nano", note: "M3.4: checklista K40 M2 Nano (czesc A: CH341DLL, czesc B: WinUSB; 24 punkty z lista UNVERIFIED ADR 0014); czeka na test zleceniodawcy", procedure: "docs/procedures/M3-hardware-k40.md"}
   - {id: "REQ-19-017", sec: "19", pri: "MUST", ms: "M2", verify: "hw", status: "verified", text: "Testy sprzetowe: GRBL diodowy", note: "test zleceniodawcy 2026-11-05: Two Trees TTS-20 PRO, MKS DLC32 V4.00, GRBL 1.1h, CH340 COM3; 14/16 punktow tak (polaczenie, Konsola, bazowanie, alarm i $X, jog XY, pozycje, znacznik glowicy, podglad, ramka, ciecie 30x30 i fi10, grawer, pauza/wznowienie, Stop z ALARM:3, start od miejsca), pominiete: os Z (brak), odlaczenie USB (decyzja zleceniodawcy); 5 usterek poprawionych w M2.5 (alarm po $X/$H, odmiana Two Trees, obszar z $130/$131, kinematyka maszyny w estymacji, checklista kroku 9); wyniki w docs/hardware-matrix.md", procedure: "docs/procedures/M2-hardware-grbl.md"}
   - {id: "REQ-19-018", sec: "19", pri: "MUST", ms: "M7", verify: "hw", status: "deviation", text: "Testy sprzetowe: Ruida RDC6445", note: "Ruida wylaczona z projektu - decyzja zleceniodawcy 2026-11-07 (DEV-007)", deviation: "DEV-007"}
-  - {id: "REQ-19-019", sec: "19", pri: "MUST", ms: "M5", verify: "hw", status: "todo", text: "Testy sprzetowe: galvo LMCV4"}
+  - {id: "REQ-19-019", sec: "19", pri: "MUST", ms: "M5", verify: "hw", status: "deviation", text: "Testy sprzetowe: galvo LMCV4", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-19-020", sec: "19", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "CI: Windows", procedure: "docs/procedures/M0-manual-checks.md"}
   - {id: "REQ-19-021", sec: "19", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "CI: macOS x64", procedure: "docs/procedures/M0-manual-checks.md"}
   - {id: "REQ-19-022", sec: "19", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "CI: macOS arm64", procedure: "docs/procedures/M0-manual-checks.md"}
@@ -1122,7 +1122,7 @@ requirements:
   - {id: "REQ-19-031", sec: "19", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Akceptacja 1: .lbrn2 z 10 warstwami -> identyczna geometria (+-0,01 mm)"}
   - {id: "REQ-19-032", sec: "19", pri: "MUST", ms: "M7", verify: "hw", status: "todo", text: "Akceptacja 2: K40 M2 Nano — jog, home, ramka, ciecie wektorowe, grawer rastrowy na sprzecie"}
   - {id: "REQ-19-033", sec: "19", pri: "MUST", ms: "M7", verify: "hw", status: "todo", text: "Akceptacja 3: GRBL i Ruida — pelny cykl zadania z pauza/wznowieniem/stopem", note: "test akceptacyjny tylko dla GRBL - Ruida wylaczona z projektu (DEV-007)", deviation: "DEV-007"}
-  - {id: "REQ-19-034", sec: "19", pri: "MUST", ms: "M7", verify: "hw", status: "todo", text: "Akceptacja 4: galvo LMCV4 — markowanie z hatchami i rotary"}
+  - {id: "REQ-19-034", sec: "19", pri: "MUST", ms: "M7", verify: "hw", status: "deviation", text: "Akceptacja 4: galvo LMCV4 — markowanie z hatchami i rotary", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-19-035", sec: "19", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Akceptacja 5: agent MCP bez GUI wykonuje scenariusz E2E do eksportu pliku, start lasera wymaga potwierdzenia"}
   - {id: "REQ-19-036", sec: "19", pri: "MUST", ms: "M7", verify: "auto", status: "todo", text: "Akceptacja 6: wszystkie [MUST] verified lub zatwierdzone odstepstwo, req-check przechodzi w CI"}
   - {id: "REQ-20-001", sec: "20", pri: "MUST", ms: "M0", verify: "manual", status: "verified", text: "Przed kazdym etapem: plan etapu z lista REQ i ADR", procedure: "docs/procedures/M0-manual-checks.md"}
