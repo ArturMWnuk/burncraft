@@ -26,13 +26,14 @@ Każda ze 108 pozycji jest w dokładnie jednym przyroście (sprawdzone skryptem 
 | **M5.5 Print & cut i rozpoznawanie materiału** | Rejestracja 2, 3 i 4 znacznikami, czerwonym punktem albo kamerą; rozpoznawanie znaczników; składanie obrazu stołu kamerą na głowicy; położenie i obrót materiału z dopasowaniem projektu; wykrywanie resztek; `detect_material_outline` w MCP | REQ-11-012…015; REQ-12-017, 024…026; REQ-15-077 (9) | transformacje porównane z zadanym obrotem, skalą i skosem; obrazy testowe ze znanym położeniem arkusza; procedura ręczna |
 | **M5.6 Test sprzętowy galvo** | Checklista i test na płycie LMCV4: połączenie, czerwona ramka, znakowanie, Stop, kreskowanie, korekcja pola, oś Z i rotary | REQ-13-160; REQ-19-019 (2) | sprzęt użytkownika albo zewnętrznego testera |
 
-### Dlaczego ta kolejność
+### Kolejność
 
-- **M5.1 przed M5.2 i M5.3**, bo kreskowanie, korekcja pola i część trybów rotary trafiają do sterownika galvo.
+**M5.4 → M5.5 → M5.3 → M5.1 → M5.2 → M5.6.** Numery przyrostów zostają bez zmian. Zleceniodawca nie ma galvo (2026-12-28), a kamery i print & cut działają z laserem GRBL i z K40, więc można je od razu wypróbować.
+
 - **M5.4 przed M5.5**, bo print & cut z kamerą potrzebuje kalibracji i wyrównania.
+- **M5.3 przed galvo**, bo rotary na laserze GRBL nie zależy od galvo. Tryby galvo z M5.3 (REQ-11-009, 010, 016, 017, 020 i REQ-13-170) dostaną wtedy geometrię, a zweryfikowane będą dopiero po M5.1, na emulatorze galvo.
+- **M5.1 przed M5.2**, bo kreskowanie i korekcja pola trafiają do sterownika galvo.
 - **M5.6 na końcu**, bo jeden test sprzętowy ma objąć wszystkie funkcje galvo.
-
-**M5.4 i M5.5 nie zależą od galvo i mogą iść pierwsze.** To lepsza kolejność, jeśli zleceniodawca nie ma galvo: kamery i print & cut działają z laserem GRBL i z K40, więc można je od razu wypróbować. Rejestracja czerwonym punktem też działa z tymi laserami.
 
 ## Punkt wyjścia w kodzie
 
@@ -91,7 +92,7 @@ Bez nowych bibliotek: protokół galvo, kreskowanie, korekcja pola, STL i OBJ, M
 Do podjęcia przed danym przyrostem:
 
 1. **Przed startem** — zgoda na rozpoczęcie M5 przy otwartych M3 i M4.
-2. **Przed startem** — czy jest dostęp do galvo z płytą LMCV4. Od tego zależy kolejność przyrostów i los M5.6. Bez sprzętu dwa wymagania trzeba przenieść do M7 albo znaleźć testera.
+2. **Galvo LMCV4.** Odpowiedź 2026-12-28: „Nie mam galvo”. Kamery i print & cut idą pierwsze. Do ustalenia przed M5.6: test na sprzęcie (REQ-13-160, REQ-19-019) przenieść do M7 albo znaleźć testera.
 3. **M5.3** — jaki rotary ma zleceniodawca i do którego lasera.
 4. **M5.4** — zgoda na `nokhwa` i sposób obsługi RTSP.
 5. **M5.4** — jaka kamera jest dostępna. Procedury ręczne wymagają prawdziwego obrazu.
