@@ -195,6 +195,7 @@ pub(crate) fn export_to(
     driver: &str,
     selection_only: bool,
 ) -> Result<Value, CmdError> {
+    crate::data::before_job(s, selection_only)?;
     let (f, pw) = compile_session(s, driver, selection_only)?;
     std::fs::write(path, &f.bytes).map_err(|e| CmdError::new("failed", format!("{path}: {e}")))?;
     ok(ExportResult {

@@ -5,6 +5,7 @@ members = [
     "crates/bc-geom",
     "crates/bc-doc",
     "crates/bc-text",
+    "crates/bc-codes",
     "crates/bc-image",
     "crates/bc-io",
     "crates/bc-plan",
@@ -31,6 +32,7 @@ repository = "https://example.invalid/burncraft"
 bc-geom = { path = "crates/bc-geom" }
 bc-doc = { path = "crates/bc-doc" }
 bc-text = { path = "crates/bc-text" }
+bc-codes = { path = "crates/bc-codes" }
 bc-image = { path = "crates/bc-image" }
 bc-io = { path = "crates/bc-io" }
 bc-plan = { path = "crates/bc-plan" }
@@ -49,6 +51,8 @@ serde_json = "1"
 fontdb = "0.24"
 rustybuzz = "0.20"
 spellbook = "0.4"
+calamine = { version = "0.38", features = ["dates"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ttf-parser = "0.25"
 thiserror = "2"
 zip = { version = "9", default-features = false, features = ["deflate"] }

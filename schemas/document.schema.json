@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema", "name", "units", "workspace", "layers", "objects", "next_id"],
   "properties": {
-    "schema": { "const": 9 },
+    "schema": { "const": 10 },
     "name": { "type": "string" },
     "units": { "const": "mm" },
     "workspace": {
@@ -27,7 +27,8 @@
     "next_id": { "type": "integer", "minimum": 1 },
     "plan": { "type": "object", "description": "Ustawienia planu ciecia (ADR 0009); typy pol sprawdza bc-doc (PlanSettings)" },
     "start": { "type": "object", "description": "Ustawienia startu zadania (REQ-10-006, ADR 0011); typy pol sprawdza bc-doc (StartSettings)" },
-    "gcode": { "type": "object", "description": "Ustawienia kompilatora G-code (ADR 0011); typy pol sprawdza bc-doc (GcodeSettings)" }
+    "gcode": { "type": "object", "description": "Ustawienia kompilatora G-code (ADR 0011); typy pol sprawdza bc-doc (GcodeSettings)" },
+    "data": { "type": "object", "description": "Dane zmienne: pola, tabele i bieżący rekord (ADR 0020); typy pól sprawdza bc-doc (VariableData)" }
   },
   "$defs": {
     "array_layout": {
@@ -105,8 +106,9 @@
           }
         },
         "cut": { "type": "object", "description": "Własne ustawienia cięcia obiektu (ADR 0016); typy pól sprawdza bc-doc (CutOverride)" },
+        "data": { "type": "object", "description": "Powiązanie z danymi zmiennymi (ADR 0020); typy pól sprawdza bc-doc (Binding)" },
         "transform": { "$ref": "#/$defs/transform" },
-        "type": { "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "image", "text", "group", "array", "clone"] }
+        "type": { "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "image", "text", "code", "group", "array", "clone"] }
       },
       "allOf": [
         {
@@ -193,6 +195,16 @@
             "properties": {
               "spec": { "type": "object", "required": ["runs"], "description": "Opis tekstu (ADR 0019); pola sprawdza bc-doc (TextSpec)" },
               "d": { "type": "string", "description": "Kontury policzone z fontów" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "code" } } },
+          "then": {
+            "required": ["spec", "d"],
+            "properties": {
+              "spec": { "type": "object", "required": ["symbology", "data"], "description": "Opis kodu (ADR 0020); pola sprawdza bc-codes (CodeSpec)" },
+              "d": { "type": "string", "description": "Kontury kodu" }
             }
           }
         },

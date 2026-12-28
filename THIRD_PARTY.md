@@ -26,7 +26,13 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | fontdb | 0.24 | MIT | wykrywanie fontów systemowych (bc-text) |
 | spellbook | 0.4 | MPL-2.0 | sprawdzanie pisowni ze słownikami Hunspell użytkownika (bc-text); biblioteka bez zmian, licencja plikowa |
 | core_maths 0.1, libm 0.2, fontconfig-parser 0.5, memmap2 0.9, slotmap 1.1, tinyvec 1.13, unicode-bidi-mirroring 0.4, unicode-ccc 0.4, unicode-script 0.5, unicode-properties 0.1 | — | MIT albo MIT OR Apache-2.0 (slotmap: Zlib; tinyvec także Zlib; unicode-properties dodatkowo Unicode-3.0) | zależności powyższych |
-| csv | 1.4 | Unlicense OR MIT | eksport i import biblioteki materiałów (bc-materials, ADR 0016) |
+| csv | 1.4 | Unlicense OR MIT | eksport i import biblioteki materiałów (bc-materials, ADR 0016), tabele danych zmiennych (bc-io, ADR 0020) |
+| calamine | 0.38 | MIT | odczyt tabel XLSX (bc-io, ADR 0020); zgoda zleceniodawcy 2026-12-28 |
+| chrono | 0.4 | MIT OR Apache-2.0 | data i czas w danych zmiennych (bc-doc, bc-commands) |
+| encoding_rs | 0.8 | (Apache-2.0 OR MIT) AND BSD-3-Clause | kodowanie plików CSV: UTF-16, Windows-1250 (bc-io) |
+| quick-xml 0.42, atoi_simd 0.18, codepage 0.1, debug_unsafe 0.1, fast-float2 0.2 | — | MIT albo MIT OR Apache-2.0 | zależności calamine |
+| rxing | 0.9.4 | Apache-2.0 | tylko testy: niezależny dekoder kodów (bc-codes, ADR 0020); zgoda zleceniodawcy 2026-12-28 |
+| codepage-437 0.1, unicode-segmentation 1 | — | MIT; MIT OR Apache-2.0 | zależności rxing, tylko testy |
 | clap | 4 | MIT OR Apache-2.0 | CLI |
 | tracing, tracing-subscriber | 0.1 / 0.3 | MIT | logi |
 | thiserror | 2 | MIT OR Apache-2.0 | typy błędów |
@@ -80,6 +86,17 @@ Otwarte projekty służą wyłącznie jako źródło wiedzy o zachowaniu protoko
 | Dane | Pochodzenie i warunki | Miejsce |
 |---|---|---|
 | fonty jednokreskowe Hershey (Sans, Serif, Script, Gothic) | A. V. Hershey, U.S. National Bureau of Standards; format danych: James Hurt, Cognition, Inc. Wolno używać w dowolnym celu, także komercyjnym, pod warunkiem dołączenia tych podziękowań i niekonwertowania do formatu NTIS. Pełna nota jest w nagłówku każdego pliku. Polskie litery złożono w programie z liter bazowych i własnych znaków diakrytycznych | `crates/bc-text/data/hershey-*.txt` |
+
+## Tablice kodów (ADR 0020)
+
+Kodery w `bc-codes` są własne. Z zewnątrz pochodzą tylko tablice liczb, wyciągnięte skryptem `tools/codes/gen_tables.py`.
+
+| Dane | Pochodzenie | Licencja | Miejsce |
+|---|---|---|---|
+| wzory słów kodowych PDF417, siatka modułów MaxiCode | rxing 0.9.4 (port ZXing) | Apache-2.0 | `crates/bc-codes/data/pdf417.txt`, `maxicode.txt` |
+| znaczniki AprilTag (16h5, 25h9, 36h10, 36h11) i ArUco (4x4…7x7, original) | OpenCV, moduł objdetect | Apache-2.0 | `crates/bc-codes/data/markers.txt` |
+
+Słownik ArUco MIP 36h12 jest pominięty: pochodzi z biblioteki na licencji GPL.
 
 ## Formaty fontów i słowników (ADR 0019)
 

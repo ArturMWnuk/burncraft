@@ -658,3 +658,5 @@ mod tests_m42;
 mod tests_m43;
 #[cfg(test)]
 mod tests_m44;
+#[cfg(test)]
+mod tests_m45;

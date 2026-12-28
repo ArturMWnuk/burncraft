@@ -92,6 +92,7 @@ burncraft-cli mcp --connect 7984
 | `place_image {path, x?, y?, width?, height?, settings?}` | wstawia zdjęcie na warstwę w trybie Image; `settings` jak w `image.set`. Dane trafiają do projektu |
 | `trace_image {id? \| path, x?, y?, width?, options?, layer?, keep_image?}` | zamienia obraz na ścieżkę: obrys ciemnych pól albo linię środkową kresek (`options.centerline`) |
 | `add_text {text, x?, y?, font?, size?, align?, frame?, path_id?, …}` | edytowalny tekst; `size` to wysokość wielkiej litery w mm, `frame` zawija wiersze, `path_id` układa tekst na ścieżce. Nazwy fontów podaje `font.list` (jak `text.add`) |
+| `add_barcode {symbology, data, x?, y?, module?, variable?, …}` | kod kreskowy, kod 2D albo znacznik AprilTag/ArUco; rodzaje podaje `code.list` (jak `code.add`) |
 | `create_material_test {kind, …}` | rysuje płytkę testową; **niczego nie wypala** (jak `test.create`) |
 
 Narzędzia-skróty mają schematy wejścia i wyjścia identyczne z poleceniami rejestru (`describe_command`). Pełna lista poleceń: `list_commands`. M1.1 dodaje m.in. `path.convert`, `path.reverse`, `path.set_start`, `path.break_apart`, `path.close`, `path.join`, `path.remove_duplicates`, `path.reduce_nodes`, `path.convex_hull`, `path.chamfer`, `path.fillet`, `object.order`, `object.equalize`, `measure.distance`, `measure.angle`, `layer.add`.
@@ -142,6 +143,15 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 - `text.dictionaries {folder?, languages?, add_word?, remove_word?}` — słowniki Hunspell wskazane przez użytkownika (program nie ma własnych); `text.spell {id}` podaje błędy z podpowiedziami.
 - `font.list {query?, favorites?, hidden?, category?, kind?: outline|stroke}`, `font.sample {fonts, text?}` (kontury próbek i cechy OpenType), `font.mark {family, favorite?, hidden?, categories?}`, `font.folders {add?, remove?}` (TTF, OTF, SHX, SVG), `font.embed {on}` (pomija fonty, których licencja zabrania osadzania).
 - `test.create` z `sample_ids` wypala w polach siatki własne kształty, tekst albo jeden obraz.
+
+**Kody i dane zmienne** (M4.5, ADR 0020; przez `execute`):
+- `code.list` — rodzaje kodów z ustawieniami i przykładową treścią. `code.add` — jak `add_barcode`. `code.set {id, symbology?, data?, module?, height?, quiet?, invert?, compensation?, correction?, columns?, check?, family?, variable?}` zmienia podane pola. `code.info {id}` podaje rozmiar, zakodowaną treść i ostrzeżenia (`layer_mode`, `small_module`, `quiet_zone`), a `code.preview {symbology, data, …}` rysuje kod bez zmiany projektu.
+- Pola danych zapisuje się w nawiasach: `SN-{nr}`, `{Nazwisko}`, `{źródło.Kolumna}`; `{{` to zwykły nawias. Działają w tekstach i kodach z `variable: true` (`text.add`, `code.add`, `data.bind`).
+- `data.field_set {name, field}` — `{kind: serial, start, step, end?, digits, radix: 10|16|36, wrap}` albo `{kind: date, format (strftime), days, months}`; `data.field_remove {name}`.
+- `data.source_add {path, name?, sheet?, header?, delimiter?}` wczytuje CSV albo XLSX do projektu; `data.source_reload {name?}`, `data.source_remove {name}`, `data.rows {name, from?, count?}`.
+- `data.info` — bieżący rekord, wartości pól i obiekty z danymi; `problem` mówi, dlaczego obiektu nie da się wypalić. `data.record {record? | step?}` zmienia rekord.
+- `data.bind {ids?, variable?, offset?, skip_empty_lines?}` — `offset` to liczba rekordów za bieżącym. `data.image {template, x?, y?, w?, h?, id?}` — ramka z obrazem albo SVG o ścieżce z danych. `data.merge {ids?, count?, columns?, dx?, dy?}` powiela wzór na arkuszu z kolejnymi rekordami.
+- `data.settings {auto_advance?, advance?}` — po zakończonym zadaniu z danymi rekord przesuwa się o liczbę rekordów na arkuszu albo o `advance`. Zatrzymane zadanie niczego nie zmienia. Przy włączonym przyroście `job.start` odrzuca `repeat` i `queue`. Zadanie i eksport G-code są odrzucane, gdy obiekt ma `problem` albo dane się skończyły.
 
 **Planer** (M2.1, ADR 0009; przez `execute`, te same polecenia wywołują GUI i CLI). Jednostki: mm, mm/s, mm/s², s, % mocy. Zmiany `layer.params` i `plan.settings` są częściowe: podane pola zastępują bieżące, obiekty (np. `tabs`, `lead_in`) łączą się rekurencyjnie, a warianty z polem `kind` (`overscan`) są zastępowane w całości.
 - `layer.params {index, params?, lpi?, dpi?}` — parametry cięcia warstwy z §7.2: `power2_max/min` (laser 2), `pass_delay` (s), `pause_message`, `z_offset`, `z_step`, `priority`, `pwm_hz`, `dynamic_power` (M4/M3), `kerf`, `kerf_x`, `kerf_y` (ten sam znak), `fill_kerf`, `tabs {enabled, size, count, spacing, skip_inner}`, `lead_in`/`lead_out {kind: none|line|arc, length, angle}`, `overcut`, `perforation {cut, gap}`, `dot_mode {dwell_ms, spacing}`, `ramp {length, outer_only}`, `corner_ramp`, `bidirectional`, `scan_angle`, `cross_hatch`, `interval` (albo `lpi`/`dpi`), `overscan {kind: off|auto|percent, percent?}`, `scan_offsets [{speed, offset}]`, `fill_grouping: all|groups|each`, `sublayers [{name, output, mode, speed?, power_max?, power_min?, passes?, interval?, scan_angle?}]`. Podstawowe pola (nazwa, tryb, prędkość, moc, przejścia, Output, Show, air assist) zmienia `layer.set`.
@@ -285,6 +295,7 @@ Start zadania (`start_job`, poziom `fire`), `test_fire` i zapis ustawień (`writ
 - `prepare_cut_file {selection_only?, material?}` — lista kontrolna przed cięciem (otwarte kształty w wypełnieniu, duplikaty, kerf, kolejność operacji, obszar roboczy i moc) z bieżącymi ostrzeżeniami `plan_job` i wskazaniem narzędzi (`plan_job`, `render_preview mode=toolpath`, `query_objects`). Prompt nie zmienia dokumentu.
 - `run_material_test {material, thickness?, operation?}` — prowadzi przez test: wyszukanie wpisu w bibliotece, przygotowanie płytki, wypalenie przez użytkownika i zapis wybranego pola. Nie uruchamia lasera.
 - `engrave_photo {path, material, width?}` — od pliku ze zdjęciem do zadania: wstawienie, dobór ditheru i korekt na podglądzie 1:1, test materiału, wypalenie dopiero za zgodą użytkownika.
+- `batch_serial_numbers {count, start?, source?, code?}` — seria sztuk z kolejnymi numerami albo danymi z pliku: pola, wzór, sprawdzenie rekordów, arkusz i wypalanie po osobnej zgodzie na każde zadanie.
 
 ## Postęp i anulowanie
 

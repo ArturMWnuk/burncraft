@@ -1,0 +1,17 @@
+[package]
+name = "bc-codes"
+description = "BurnCraft: kody kreskowe, kody 2D i znaczniki"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bc-geom.workspace = true
+schemars = "1"
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# niezależny dekoder: tylko testy
+rxing = { version = "0.9.4", default-features = false, features = ["decoders", "encoders", "encoding_rs", "aztec", "maxicode", "qrcode", "datamatrix", "oned", "pdf417"] }
+tiny-skia.workspace = true

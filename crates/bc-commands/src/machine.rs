@@ -802,10 +802,13 @@ fn device_sd_upload(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             }
             (t.into_bytes(), "text")
         }
-        None => (
-            compile_for(s, &p.device, p.selection_only, Source::Document)?.bytes,
-            "document",
-        ),
+        None => {
+            crate::data::before_job(s, p.selection_only)?;
+            (
+                compile_for(s, &p.device, p.selection_only, Source::Document)?.bytes,
+                "document",
+            )
+        }
     };
     let n = bytes.len();
     with(s, &p.device, |d| d.upload_file(&p.name, &bytes))?;
@@ -983,6 +986,16 @@ fn job_start(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     if p.repeat == 0 || p.repeat > 1000 || !(p.delay_s >= 0.0 && p.delay_s <= 3600.0) {
         return Err(invalid("repeat: 1–1000, delay_s: 0–3600"));
     }
+    let advance = match p.source {
+        Source::Document => crate::data::before_job(s, p.selection_only)?,
+        Source::Gcode => None,
+    }
+    .filter(|_| s.doc.data.auto_advance);
+    if advance.is_some() && (p.repeat > 1 || p.queue) {
+        return Err(invalid(
+            "repeat i queue wypaliłyby kilka razy ten sam numer — uruchamiaj zadania po kolei albo wyłącz przyrost (data.settings)",
+        ));
+    }
     let (f, job) = compile_job(s, &p.device, p.selection_only, p.source, p.from_segment)?;
     let dev = device_name(s, &p.device)?;
     let opts = JobOptions {
@@ -999,6 +1012,14 @@ fn job_start(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             d.send_job(&f, opts)
         }
     })?;
+    if let Some(advance) = advance {
+        s.pending = Some(crate::data::Pending {
+            device: dev.clone(),
+            job_id: r.id,
+            advance,
+            record: s.doc.data.record,
+        });
+    }
     if !queue {
         s.job_map = job.map(|j| job_map(&dev, r.id, &f, &j));
     }

@@ -12,6 +12,8 @@ const P: Record<string, string> = {
   gcode: "M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16",
   trace: "M4 18C6 6 13 20 20 6M2.500 16.500h3v3h-3zM18.500 4.500h3v3h-3z",
   text: "M5 7V4h14v3M12 4v16M9 20h6",
+  code: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z",
+  data: "M4 5h16v14H4zM4 10h16M4 14.500h16M10 10v9",
   fonts: "M3 19L8.500 5l5.500 14M5 14h7M16 13.500c1-2 5-2 5 .5v5M21 15.500c-6-.5-6 3.500-3 3.500 2 0 3-1.500 3-3",
   images: "M4 5h16v14H4zM8 9h.1M4 16l5-5 4 4 2-2 5 4",
   materials: "M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.500-1 3 13.500-3.500 1z",

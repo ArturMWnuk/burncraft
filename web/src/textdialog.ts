@@ -20,6 +20,7 @@ interface Values extends Record<Key, string>, Record<(typeof FLAGS)[number], boo
   style: string;
   align: string;
   flip: boolean;
+  variable: boolean;
 }
 
 interface SpellError {
@@ -114,6 +115,7 @@ export class TextDialog extends ToolDialog {
       frame_h: f?.kind === "frame" ? num(f.h) : "",
       offset: f?.kind === "path" ? num(f.offset) : "0",
       flip: f?.kind === "path" ? f.flip : false,
+      variable: i?.variable ?? false,
     };
   }
 
@@ -165,7 +167,7 @@ export class TextDialog extends ToolDialog {
       if (n === null) throw new Error(t("td-bad-number", { field: t(`txt-${k}`) }));
       return n;
     };
-    for (const k of ["text", "font", "style", "align", ...FLAGS] as const) if (has(k)) o[k] = this.v[k];
+    for (const k of ["text", "font", "style", "align", "variable", ...FLAGS] as const) if (has(k)) o[k] = this.v[k];
     for (const k of ["size", "letter_spacing", "line_spacing"] as const) if (has(k)) o[k] = need(k);
     if (has("features")) o.features = this.v.features.split(/[\s,;]+/).filter(Boolean);
     if (has("frame_w") || has("frame_h")) {
@@ -350,6 +352,7 @@ export class TextDialog extends ToolDialog {
           h("fieldset", { class: "td-group" }, h("legend", {}, t("txt-group-text")),
             area,
             missing.length ? h("p", { class: "error", "data-testid": "txt-missing" }, t("txt-missing", { fonts: missing.join(", ") })) : null,
+            this.check("variable", "text.set", v.variable, (x) => this.set("variable", x)),
             h("p", { class: "muted" }, t("txt-range-help")),
             this.select("font", "text.set", v.font, families.map((f) => ({ value: f, label: f })), (x) => {
               this.set("font", x);

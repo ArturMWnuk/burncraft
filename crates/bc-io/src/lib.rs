@@ -10,6 +10,7 @@ pub mod hpgl;
 pub mod image_file;
 pub mod lbrn;
 pub mod svg;
+pub mod table;
 
 use std::collections::BTreeMap;
 use std::path::Path;

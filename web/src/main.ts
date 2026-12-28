@@ -24,6 +24,8 @@ import { MaterialTestDialog } from "./mattest";
 import { IMAGE_EXT, ImagesDialog } from "./images";
 import { TraceDialog } from "./trace";
 import { FontManager, FontManagerHost } from "./fontmanager";
+import { CodeDialog } from "./codedialog";
+import { DataDialog } from "./datadialog";
 import { TextDialog } from "./textdialog";
 import { saveStyle, TextTool, TextToolHost } from "./texttool";
 import { ImageTiles } from "./tiles";
@@ -102,6 +104,9 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   /** Okno Tekst i Menedżer fontów (M4.4). */
   text = new TextDialog(this);
   fontManager = new FontManager(this);
+  /** Okna Kod i Dane zmienne (M4.5). */
+  codes = new CodeDialog(this);
+  data = new DataDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -432,6 +437,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.trace.retranslate();
     this.text.retranslate();
     this.fontManager.retranslate();
+    this.codes.retranslate();
+    this.data.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -592,6 +599,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "trace.close": () => this.trace.close(),
     "text.open": () => (this.textTool.leave(), this.text.open()),
     "text.close": () => this.text.close(),
+    "code.open": () => (this.textTool.leave(), this.codes.open()),
+    "code.close": () => this.codes.close(),
+    "data.open": () => (this.textTool.leave(), this.data.open()),
+    "data.close": () => this.data.close(),
     "font.open": () => (this.textTool.leave(), this.fontManager.open()),
     "font.close": () => (void this.loadFonts(), this.fontManager.close()),
     "test.open": (p) => this.materialTest.open(p),
@@ -669,6 +680,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.images.refresh();
         this.trace.refresh();
         this.text.refresh();
+        this.codes.refresh();
+        this.data.refresh();
         this.panels.update(s);
         this.renderTabs(s);
         this.tool.onScene?.();
@@ -1271,6 +1284,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("trace.open", "tb-trace", "trace", {}, "tb-trace"),
       win("text.open", "tb-text", "text", {}, "text-btn"),
       win("font.open", "tb-fonts", "fonts", {}, "fonts-btn"),
+      win("code.open", "tb-code", "code", {}, "code-btn"),
+      win("data.open", "tb-data", "data", {}, "data-btn"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

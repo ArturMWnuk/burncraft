@@ -131,6 +131,10 @@ impl Workbench {
     /// polecenia obszaru roboczego — tutaj. Polecenia `undoable` zapisują krok
     /// historii aktywnego dokumentu.
     pub fn execute(&mut self, reg: &Registry, id: &str, params: Value) -> Result<Value, CmdError> {
+        // zadanie mogło się skończyć w innej zakładce
+        for d in &mut self.docs {
+            d.settle();
+        }
         let idx = self.active;
         self.docs[idx].progress = self.progress.clone();
         if let Some(p) = &self.prefs {

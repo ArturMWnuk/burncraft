@@ -50,7 +50,7 @@
 | REQ-01-026 | M6 | todo |  |  |
 | REQ-01-027 | M6 | todo |  |  |
 | REQ-01-028 | M6 | todo |  |  |
-| REQ-01-029 | M1 | verified | `crates/bc-commands/src/tests_m1close.rs::req_01_029_window_commands_are_in_registry`<br>`crates/bc-commands/src/tests_m1close.rs::req_01_029_window_command_needs_window`<br>`crates/bc-host/tests/host.rs::req_01_029_window_commands_are_forwarded_to_window`<br>`web/e2e/commands.spec.ts::req_01_029_every_toolbar_control_is_a_registry_command`<br>`web/e2e/commands.spec.ts::req_01_029_view_tool_and_snap_actions_run_registry_commands`<br>`web/e2e/commands.spec.ts::req_01_029_agent_drives_view_and_tools_of_the_window`<br>`web/e2e/machine.spec.ts::req_01_029_machine_windows_controls_are_registry_commands`<br>`web/e2e/ux.spec.ts::req_01_029_panel_tabs_switch_and_are_remembered` |  |
+| REQ-01-029 | M1 | verified | `crates/bc-commands/src/tests_m1close.rs::req_01_029_window_commands_are_in_registry`<br>`crates/bc-commands/src/tests_m1close.rs::req_01_029_window_command_needs_window`<br>`crates/bc-host/tests/host.rs::req_01_029_window_commands_are_forwarded_to_window`<br>`web/e2e/codes.spec.ts::req_01_029_code_and_data_controls_are_registry_commands`<br>`web/e2e/commands.spec.ts::req_01_029_every_toolbar_control_is_a_registry_command`<br>`web/e2e/commands.spec.ts::req_01_029_view_tool_and_snap_actions_run_registry_commands`<br>`web/e2e/commands.spec.ts::req_01_029_agent_drives_view_and_tools_of_the_window`<br>`web/e2e/machine.spec.ts::req_01_029_machine_windows_controls_are_registry_commands`<br>`web/e2e/ux.spec.ts::req_01_029_panel_tabs_switch_and_are_remembered` |  |
 | REQ-01-030 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
 | REQ-01-031 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
 | REQ-01-032 | M0 | verified | `crates/bc-commands/src/tests.rs::req_01_030_to_035_every_command_has_full_spec` |  |
@@ -80,8 +80,8 @@
 | REQ-02-012 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_02_012_text_object_stays_editable`<br>`crates/bc-commands/src/tests_m44.rs::req_02_012_text_survives_save_and_missing_font` |  |
 | REQ-02-013 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_02_013_detach_and_bad_targets`<br>`crates/bc-text/tests/text.rs::req_02_013_text_on_circle_keeps_letters_on_the_curve` |  |
 | REQ-02-014 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_02_014_text_in_frame_command`<br>`web/e2e/text.spec.ts::req_02_014_drag_makes_a_frame` |  |
-| REQ-02-015 | M4 | todo |  |  |
-| REQ-02-016 | M4 | todo |  |  |
+| REQ-02-015 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_02_015_05_026_031_serial_in_text`<br>`crates/bc-commands/src/tests_m45.rs::req_02_015_problems_are_reported`<br>`crates/bc-doc/src/model_m45_tests.rs::req_02_015_016_codes_and_data_survive_the_project_file` |  |
+| REQ-02-016 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_02_016_04_010_code_object`<br>`crates/bc-doc/src/model_m45_tests.rs::req_02_015_016_codes_and_data_survive_the_project_file`<br>`crates/bc-doc/src/model_m45_tests.rs::req_02_016_damaged_descriptions_are_refused` |  |
 | REQ-02-017 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_02_017_set_crop_mask_are_reversible`<br>`crates/bc-doc/src/model_m42_tests.rs::req_02_017_image_object_has_box_and_settings`<br>`crates/bc-image/tests/process.rs::req_02_017_mask_limits_burning` |  |
 | REQ-02-018 | M0 | verified | `crates/bc-doc/src/lib.rs::req_02_018_group_nested_transform` |  |
 | REQ-02-019 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_019_bake_virtual_array_into_real_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_virtual_array_grid_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_editing_source_updates_all_copies` |  |
@@ -112,7 +112,7 @@
 | REQ-02-044 | M1 | verified | `web/e2e/prefs.spec.ts::req_02_040_042_044_object_tree_with_search_hide_and_lock` |  |
 | REQ-02-045 | M1 | verified | `crates/bc-doc/src/model_tests.rs::req_02_045_layer_names_saved_per_file` |  |
 | REQ-02-046 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_046_bcraft_is_zip_with_document_json` |  |
-| REQ-02-047 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_047_schema_versioned_and_validated`<br>`crates/bc-plan/tests/cut_override.rs::req_02_047_schema_6_keeps_cut_and_rejects_bad_values` |  |
+| REQ-02-047 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_047_schema_versioned_and_validated`<br>`crates/bc-doc/src/model_m45_tests.rs::req_02_047_schema_9_gets_empty_data`<br>`crates/bc-plan/tests/cut_override.rs::req_02_047_schema_6_keeps_cut_and_rejects_bad_values` |  |
 | REQ-02-048 | M4 | verified | `crates/bc-doc/src/model_m42_tests.rs::req_02_048_images_embedded_in_bcraft` |  |
 | REQ-02-049 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_02_049_embedded_fonts_work_on_another_computer`<br>`crates/bc-text/tests/text.rs::req_02_049_font_that_forbids_embedding_is_refused` |  |
 | REQ-02-050 | M0 | verified | `crates/bc-doc/src/bcraft.rs::req_02_050_thumbnail_roundtrip` |  |
@@ -269,7 +269,7 @@
 | REQ-04-007 | M1 | verified | `web/e2e/tools.spec.ts::req_04_007_008_polygon_and_star_tools_with_options` |  |
 | REQ-04-008 | M1 | verified | `web/e2e/tools.spec.ts::req_04_007_008_polygon_and_star_tools_with_options` |  |
 | REQ-04-009 | M4 | verified | `web/e2e/text.spec.ts::req_04_009_text_tool_types_on_canvas` |  |
-| REQ-04-010 | M4 | todo |  |  |
+| REQ-04-010 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_04_010_every_listed_example_works`<br>`web/e2e/codes.spec.ts::req_04_010_code_window_adds_and_edits` |  |
 | REQ-04-011 | M1 | verified | `crates/bc-commands/src/tests_m1.rs::req_04_011_012_measure` |  |
 | REQ-04-012 | M1 | verified | `crates/bc-commands/src/tests_m1.rs::req_04_011_012_measure` |  |
 | REQ-04-013 | M6 | todo |  |  |
@@ -402,39 +402,39 @@
 | REQ-05-023 | M4 | verified | `crates/bc-text/tests/text.rs::req_05_023_ligature_joins_letters_and_can_be_off` |  |
 | REQ-05-024 | M4 | verified | `crates/bc-text/tests/text.rs::req_05_024_weld_joins_overlapping_letters`<br>`crates/bc-text/tests/text.rs::req_05_024_weld_leaves_single_line_fonts_open` |  |
 | REQ-05-025 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_05_025_spelling_with_user_dictionaries`<br>`crates/bc-text/tests/spell.rs::req_05_025_languages_come_from_the_user_folder`<br>`crates/bc-text/tests/spell.rs::req_05_025_finds_errors_with_positions_and_suggestions`<br>`web/e2e/text.spec.ts::req_05_025_spelling_in_the_dialog` |  |
-| REQ-05-026 | M4 | todo |  |  |
-| REQ-05-027 | M4 | todo |  |  |
-| REQ-05-028 | M4 | todo |  |  |
-| REQ-05-029 | M4 | todo |  |  |
-| REQ-05-030 | M4 | todo |  |  |
-| REQ-05-031 | M4 | todo |  |  |
-| REQ-05-032 | M4 | todo |  |  |
-| REQ-05-033 | M4 | todo |  |  |
-| REQ-05-034 | M4 | todo |  |  |
-| REQ-05-035 | M4 | todo |  |  |
-| REQ-05-036 | M4 | todo |  |  |
-| REQ-05-037 | M4 | todo |  |  |
-| REQ-05-038 | M4 | todo |  |  |
-| REQ-05-039 | M4 | todo |  |  |
-| REQ-05-040 | M4 | todo |  |  |
-| REQ-05-041 | M4 | todo |  |  |
-| REQ-05-042 | M4 | todo |  |  |
-| REQ-05-043 | M4 | todo |  |  |
-| REQ-05-044 | M4 | todo |  |  |
-| REQ-05-045 | M4 | todo |  |  |
-| REQ-05-046 | M4 | todo |  |  |
-| REQ-05-047 | M4 | todo |  |  |
-| REQ-05-048 | M4 | todo |  |  |
-| REQ-05-049 | M4 | todo |  |  |
-| REQ-05-050 | M4 | todo |  |  |
-| REQ-05-051 | M4 | todo |  |  |
-| REQ-05-052 | M4 | todo |  |  |
-| REQ-05-053 | M4 | todo |  |  |
-| REQ-05-054 | M4 | todo |  |  |
-| REQ-05-055 | M4 | todo |  |  |
-| REQ-05-056 | M4 | todo |  |  |
-| REQ-05-057 | M4 | todo |  |  |
-| REQ-05-058 | M4 | todo |  |  |
+| REQ-05-026 | M4 | verified | `crates/bc-doc/src/data.rs::req_05_026_serial_numbers`<br>`crates/bc-doc/src/data.rs::req_05_026_bad_ranges_are_refused`<br>`web/e2e/codes.spec.ts::req_05_026_031_serial_number_and_record_preview` |  |
+| REQ-05-027 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_027_date_is_taken_at_job_start`<br>`crates/bc-doc/src/data.rs::req_05_027_date_and_time` |  |
+| REQ-05-028 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_028_034_csv_sources`<br>`crates/bc-io/tests/tables.rs::req_05_028_csv_delimiters_and_quotes`<br>`crates/bc-io/tests/tables.rs::req_05_028_csv_encodings`<br>`crates/bc-io/tests/tables.rs::req_05_028_csv_uneven_rows_and_names`<br>`web/e2e/codes.spec.ts::req_05_028_030_csv_file_and_merge` |  |
+| REQ-05-029 | M4 | verified | `crates/bc-io/tests/tables.rs::req_05_029_xlsx_sheets_numbers_and_dates` |  |
+| REQ-05-030 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_030_merge`<br>`web/e2e/codes.spec.ts::req_05_028_030_csv_file_and_merge` |  |
+| REQ-05-031 | M4 | verified | `web/e2e/codes.spec.ts::req_05_026_031_serial_number_and_record_preview` |  |
+| REQ-05-032 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_032_number_advances_after_a_finished_job`<br>`crates/bc-commands/src/tests_m45.rs::req_05_032_sheet_and_own_step`<br>`crates/bc-commands/src/tests_m45.rs::req_05_032_stopped_job_keeps_the_number`<br>`crates/bc-commands/src/tests_m45.rs::req_05_032_other_tab_and_plain_job`<br>`web/e2e/codes.spec.ts::req_05_032_number_advances_in_open_window` |  |
+| REQ-05-033 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_033_skip_empty_lines`<br>`crates/bc-doc/src/data.rs::req_05_033_skip_empty_lines_and_keep_styles` |  |
+| REQ-05-034 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_028_034_csv_sources`<br>`crates/bc-doc/src/data.rs::req_05_034_columns_of_many_sources` |  |
+| REQ-05-035 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_035_variable_images` |  |
+| REQ-05-036 | M4 | verified | `crates/bc-commands/src/tests_m45.rs::req_05_036_variables_in_codes` |  |
+| REQ-05-037 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_037_code128` |  |
+| REQ-05-038 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_038_code39` |  |
+| REQ-05-039 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_039_code93` |  |
+| REQ-05-040 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_040_ean8` |  |
+| REQ-05-041 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_041_ean13` |  |
+| REQ-05-042 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_042_upc_a` |  |
+| REQ-05-043 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_043_upc_e` |  |
+| REQ-05-044 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_044_itf` |  |
+| REQ-05-045 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_045_codabar` |  |
+| REQ-05-046 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_046_gs1_128` |  |
+| REQ-05-047 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_047_qr_with_error_correction_levels`<br>`crates/bc-codes/tests/decode.rs::req_05_047_qr_all_versions`<br>`crates/bc-codes/tests/decode.rs::req_05_047_modules_match_another_encoder` |  |
+| REQ-05-048 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_048_data_matrix`<br>`crates/bc-codes/tests/decode.rs::req_05_048_modules_match_another_encoder` |  |
+| REQ-05-049 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_049_gs1_data_matrix` |  |
+| REQ-05-050 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_050_pdf417` |  |
+| REQ-05-051 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_051_aztec`<br>`crates/bc-codes/tests/decode.rs::req_05_051_modules_match_another_encoder` |  |
+| REQ-05-052 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_052_maxi_code` |  |
+| REQ-05-053 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_053_april_tag`<br>`crates/bc-codes/tests/decode.rs::req_05_053_marker_tables_are_distinct` |  |
+| REQ-05-054 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_054_aruco` |  |
+| REQ-05-055 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_055_module_size`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_057_058_code_settings`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_warnings` |  |
+| REQ-05-056 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_056_quiet_zone`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_057_058_code_settings`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_warnings` |  |
+| REQ-05-057 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_057_inversion_burns_the_background`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_057_058_code_settings` |  |
+| REQ-05-058 | M4 | verified | `crates/bc-codes/tests/decode.rs::req_05_058_burn_compensation`<br>`crates/bc-commands/src/tests_m45.rs::req_05_055_056_057_058_code_settings` |  |
 | REQ-06-001 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_001_threshold` |  |
 | REQ-06-002 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_002_ordered` |  |
 | REQ-06-003 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_003_atkinson` |  |
@@ -973,7 +973,7 @@
 | REQ-15-031 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_031_draw_shape` |  |
 | REQ-15-032 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_032_draw_path` |  |
 | REQ-15-033 | M4 | verified | `crates/bc-mcp/src/tests_m44.rs::req_15_033_add_text_tool` |  |
-| REQ-15-034 | M4 | todo |  |  |
+| REQ-15-034 | M4 | verified | `crates/bc-mcp/src/tests_m45.rs::req_15_034_add_barcode_tool` |  |
 | REQ-15-035 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_15_035_place_image_position_size_layer`<br>`crates/bc-mcp/src/tests_m42.rs::req_15_035_place_image_tool` |  |
 | REQ-15-036 | M4 | verified | `crates/bc-mcp/src/tests_m43.rs::req_15_036_trace_image_tool` |  |
 | REQ-15-037 | M1 | verified | `crates/bc-mcp/src/tests_m1.rs::req_15_037_transform_tool` |  |
@@ -1030,7 +1030,7 @@
 | REQ-15-088 | M4 | verified | `crates/bc-mcp/src/tests_m42.rs::req_15_088_engrave_photo_prompt` |  |
 | REQ-15-089 | M6 | todo |  |  |
 | REQ-15-090 | M4 | verified | `crates/bc-mcp/src/tests_m41.rs::req_15_090_run_material_test_prompt` |  |
-| REQ-15-091 | M4 | todo |  |  |
+| REQ-15-091 | M4 | verified | `crates/bc-mcp/src/tests_m45.rs::req_15_091_batch_serial_numbers_prompt` |  |
 | REQ-15-092 | M0 | verified | `crates/bc-mcp/src/policy.rs::req_15_092_tiers_ordered` |  |
 | REQ-15-093 | M0 | verified | `crates/bc-mcp/src/policy.rs::req_15_093_default_read_design_allowed`<br>`crates/bc-mcp/src/tests.rs::req_15_093_policy_denies_motion_and_fire_and_req_15_105_audits` |  |
 | REQ-15-094 | M2 | verified | `crates/bc-mcp/tests/mcp_safety.rs::req_15_094_motion_requires_user_confirmation`<br>`crates/bc-mcp/tests/mcp_safety.rs::req_15_094_motion_confirmation_is_audited` |  |

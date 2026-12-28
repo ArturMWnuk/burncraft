@@ -578,6 +578,34 @@ pub(crate) fn register_all(r: &mut Registry) {
     );
     add_req::<Empty, Empty>(
         r,
+        "code.open",
+        "Kod",
+        "Otwiera okno Kod: kody kreskowe, kody 2D i znaczniki z podglądem.",
+        &["REQ-01-029", "REQ-04-010"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "code.close",
+        "Zamknij okno Kod",
+        "Zamyka okno Kod.",
+        &["REQ-01-029", "REQ-04-010"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "data.open",
+        "Dane zmienne",
+        "Otwiera okno Dane zmienne: numery seryjne, daty, pliki CSV i XLSX, podgląd rekordu i scalanie.",
+        &["REQ-01-029", "REQ-02-015", "REQ-05-031"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "data.close",
+        "Zamknij okno Dane zmienne",
+        "Zamyka okno Dane zmienne.",
+        &["REQ-01-029", "REQ-02-015"],
+    );
+    add_req::<Empty, Empty>(
+        r,
         "trace.open",
         "Trasowanie",
         "Otwiera okno Trasowanie: zamiana obrazu na ścieżki z podglądem oraz trasowanie listy plików.",

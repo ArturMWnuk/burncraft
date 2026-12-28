@@ -6,7 +6,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+bc-codes.workspace = true
 bc-geom.workspace = true
+chrono.workspace = true
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true

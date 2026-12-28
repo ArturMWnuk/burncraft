@@ -6,6 +6,8 @@
 //! wyłącznie [`Session::execute`] / [`Session::batch`].
 
 mod builtin;
+mod codes;
+mod data;
 mod deform;
 mod edit;
 mod files;
@@ -28,6 +30,7 @@ mod ui;
 mod window;
 pub mod workbench;
 
+pub use data::Pending;
 pub use machine::JobMap;
 pub use workbench::Workbench;
 pub mod inspect;
@@ -210,6 +213,8 @@ impl Registry {
         images::register_all(&mut r);
         trace::register_all(&mut r);
         text::register_all(&mut r);
+        codes::register_all(&mut r);
+        data::register_all(&mut r);
         pcb::register_all(&mut r);
         materials::register_all(&mut r);
         mattest::register_all(&mut r);
@@ -298,6 +303,10 @@ pub struct Session {
     pub fonts: fonts::FontsHandle,
     /// Przebiegi bieżącego zadania na urządzeniu (licznik przejść, REQ-03-054).
     pub job_map: Option<machine::JobMap>,
+    /// Zadanie, po którym rekord danych zmiennych ma się przesunąć (REQ-05-032).
+    pub pending: Option<data::Pending>,
+    /// Czas wstawiany w pola daty; `None` = zegar komputera (ustawiają go testy).
+    pub clock: Option<chrono::NaiveDateTime>,
 }
 
 impl Default for Session {
@@ -334,6 +343,8 @@ impl Session {
             machines: bc_drivers::Machines::default().handle(),
             fonts: Default::default(),
             job_map: None,
+            pending: None,
+            clock: None,
         }
     }
 
@@ -367,6 +378,7 @@ impl Session {
 
     /// Wykonuje polecenie; polecenia `undoable` zapisują jeden krok historii.
     pub fn execute(&mut self, reg: &Registry, id: &str, params: Value) -> Result<Value, CmdError> {
+        self.settle();
         let cmd = self.check(reg, id)?;
         if matches!(cmd.exec, Exec::Window) {
             return Err(no_window(id));
@@ -412,6 +424,7 @@ impl Session {
         reg: &Registry,
         steps: &[BatchStep],
     ) -> Result<Vec<Value>, (usize, CmdError)> {
+        self.settle();
         for (i, s) in steps.iter().enumerate() {
             let cmd = self.check(reg, &s.id).map_err(|e| (i, e))?;
             if matches!(cmd.exec, Exec::Bench(_) | Exec::Window)
@@ -542,3 +555,5 @@ mod tests_m42;
 mod tests_m43;
 #[cfg(test)]
 mod tests_m44;
+#[cfg(test)]
+mod tests_m45;

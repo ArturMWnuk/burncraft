@@ -17,7 +17,9 @@ use crate::{ok, parse, CmdError, Registry, SafetyTier, Session};
 // ---------- pomocnicze ----------
 
 /// Rozróżnia brak pola od `null`.
-fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
+pub(crate) fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
 }
 
@@ -65,8 +67,14 @@ fn shape_for(doc: &Document, text: ObjectId, other: ObjectId) -> Result<BezPath,
     Ok(p)
 }
 
-/// Układa tekst obiektu według opisu i zapisuje kontury.
-fn relayout(doc: &mut Document, lib: &Library, id: ObjectId) -> Result<Laid, CmdError> {
+/// Układa tekst obiektu według opisu i zapisuje kontury. Tekst z danymi zmiennymi dostaje
+/// treść bieżącego rekordu; za końcem danych jest pusty, a przy kłopocie widać szablon.
+pub(crate) fn relayout(
+    doc: &mut Document,
+    lib: &Library,
+    now: chrono::NaiveDateTime,
+    id: ObjectId,
+) -> Result<Laid, CmdError> {
     let mut path = None;
     if let Flow::Path { object, offset, .. } = spec_of(doc, id)?.flow {
         let mut p = shape_for(doc, id, object)?;
@@ -88,7 +96,18 @@ fn relayout(doc: &mut Document, lib: &Library, id: ObjectId) -> Result<Laid, Cmd
         }
         path = Some(p);
     }
-    let laid = bc_text::layout(lib, spec_of(doc, id)?, path.as_ref()).map_err(text_err)?;
+    let mut spec = spec_of(doc, id)?.clone();
+    if let Some(b) = doc.find(id).and_then(|o| o.data.as_deref()) {
+        match doc
+            .data
+            .fill_runs(&spec.runs, b.offset, b.skip_empty_lines, now)
+        {
+            Ok(Some(runs)) => spec.runs = runs,
+            Ok(None) => spec.set_text(""),
+            Err(_) => {}
+        }
+    }
+    let laid = bc_text::layout(lib, &spec, path.as_ref()).map_err(text_err)?;
     if let Some(Kind::Text { d, .. }) = doc.find_mut(id).map(|o| &mut o.kind) {
         *d = laid.path.to_svg();
     }
@@ -124,7 +143,8 @@ pub(crate) fn follow_paths(s: &mut Session, before: &Document) {
         let lib = lib.get_or_insert_with(|| lock(&s.fonts).library(&s.doc));
         let old = s.doc.find(id).cloned();
         // brak fontu nie blokuje edycji ścieżki: kontury czekają na font
-        if relayout(&mut s.doc, lib, id).is_err() {
+        let now = s.now();
+        if relayout(&mut s.doc, lib, now, id).is_err() {
             if let (Some(o), Some(old)) = (s.doc.find_mut(id), old) {
                 *o = old;
             }
@@ -343,10 +363,14 @@ with_style! {
         /// Druga strona ścieżki.
         #[serde(default)]
         flip: bool,
+        /// Tekst ma pola {nazwa} z danych zmiennych (data.info).
+        #[serde(default)]
+        variable: bool,
     }
 }
 
 fn text_add(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: AddParams = parse(p)?;
     let (x, y) = (finite("x", p.x)?, finite("y", p.y)?);
     let lib = lock(&s.fonts).library(&s.doc);
@@ -375,7 +399,8 @@ fn text_add(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let r = created(s, p.layer, kind)?;
     let id = r["id"].as_u64().expect("id obiektu");
     s.doc.find_mut(id).expect("utworzony").transform = Affine::translate((x, y)).as_coeffs();
-    let laid = relayout(&mut s.doc, &lib, id)?;
+    crate::codes::set_variable(&mut s.doc, id, Some(p.variable));
+    let laid = relayout(&mut s.doc, &lib, now, id)?;
     ensure_in_range(&s.doc, &[id])?;
     lock(&s.fonts).used(&family);
     result(id, laid)
@@ -395,6 +420,9 @@ with_style! {
         /// Ramka [szerokość, wysokość] mm; null = bez ramki.
         #[serde(default, deserialize_with = "some")]
         frame: Option<Option<[f64; 2]>>,
+        /// Tekst ma pola {nazwa} z danych zmiennych (data.info).
+        #[serde(default)]
+        variable: Option<bool>,
     }
 }
 
@@ -425,6 +453,7 @@ fn set_spec(doc: &mut Document, id: ObjectId, new: TextSpec) {
 }
 
 fn text_set(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: SetParams = parse(p)?;
     let lib = lock(&s.fonts).library(&s.doc);
     let old = spec_of(&s.doc, p.id)?;
@@ -432,7 +461,8 @@ fn text_set(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     check_unlocked(&s.doc, &[p.id], false)?;
     keep_embedded(&mut s.doc, &lib, &new);
     set_spec(&mut s.doc, p.id, new);
-    let laid = relayout(&mut s.doc, &lib, p.id)?;
+    crate::codes::set_variable(&mut s.doc, p.id, p.variable);
+    let laid = relayout(&mut s.doc, &lib, now, p.id)?;
     ensure_in_range(&s.doc, &[p.id])?;
     if let Some(f) = &p.font {
         lock(&s.fonts).used(f.trim());
@@ -485,6 +515,7 @@ struct LayoutResult {
 }
 
 fn text_layout(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: LayoutParams = parse(p)?;
     let lib = lock(&s.fonts).library(&s.doc);
     let mut old = match p.id {
@@ -504,7 +535,11 @@ fn text_layout(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             // na kopii: podgląd nie zmienia dokumentu
             let mut doc = s.doc.clone();
             set_spec(&mut doc, id, spec);
-            let l = relayout(&mut doc, &lib, id)?;
+            // kursor stoi w szablonie, a nie we wstawionej treści
+            if let Some(o) = doc.find_mut(id) {
+                o.data = None;
+            }
+            let l = relayout(&mut doc, &lib, now, id)?;
             a = world_affine(&doc, id);
             l
         }
@@ -543,6 +578,8 @@ struct InfoResult {
     text: String,
     /// Pełny opis: fragmenty ze stylami, wyrównanie, odstępy, ramka albo ścieżka.
     spec: TextSpec,
+    /// Tekst ma pola z danych zmiennych.
+    variable: bool,
     /// Liczba wierszy po ułożeniu.
     lines: usize,
     overflow: bool,
@@ -551,6 +588,7 @@ struct InfoResult {
 }
 
 fn text_info(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: IdParams = parse(p)?;
     let spec = spec_of(&s.doc, p.id)?.clone();
     let lib = lock(&s.fonts).library(&s.doc);
@@ -565,7 +603,7 @@ fn text_info(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let text = spec.plain();
     let laid = missing_fonts
         .is_empty()
-        .then(|| relayout(&mut s.doc.clone(), &lib, p.id).ok())
+        .then(|| relayout(&mut s.doc.clone(), &lib, now, p.id).ok())
         .flatten();
     ok(InfoResult {
         id: p.id,
@@ -575,6 +613,7 @@ fn text_info(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         overflow: laid.is_some_and(|l| l.overflow),
         text,
         spec,
+        variable: s.doc.find(p.id).is_some_and(|o| o.data.is_some()),
         missing_fonts,
     })
 }
@@ -582,6 +621,7 @@ fn text_info(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 // ---------- text.lines ----------
 
 fn text_lines(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: IdParams = parse(p)?;
     let spec = spec_of(&s.doc, p.id)?.clone();
     check_unlocked(&s.doc, &[p.id], false)?;
@@ -615,6 +655,11 @@ fn text_lines(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let place = crate::edit::place_of(&s.doc, &[p.id]);
     s.doc.remove(p.id)?;
     crate::edit::insert_objects(&mut s.doc, place, new);
+    if base.data.is_some() {
+        for id in &ids {
+            relayout(&mut s.doc, &lib, now, *id)?;
+        }
+    }
     s.selection = ids.clone();
     ok(IdsResult { ids })
 }
@@ -636,6 +681,7 @@ struct OnPathParams {
 }
 
 fn text_on_path(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: OnPathParams = parse(p)?;
     let mut spec = spec_of(&s.doc, p.id)?.clone();
     check_unlocked(&s.doc, &[p.id], false)?;
@@ -656,7 +702,7 @@ fn text_on_path(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     };
     let lib = lock(&s.fonts).library(&s.doc);
     set_spec(&mut s.doc, p.id, spec);
-    let laid = relayout(&mut s.doc, &lib, p.id)?;
+    let laid = relayout(&mut s.doc, &lib, now, p.id)?;
     ensure_in_range(&s.doc, &[p.id])?;
     result(p.id, laid)
 }
@@ -736,6 +782,7 @@ fn preset_shape(p: Preset, amount: f64, b: bc_geom::Rect) -> BezPath {
 }
 
 fn text_warp(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let now = s.now();
     let p: WarpParams = parse(p)?;
     let mut spec = spec_of(&s.doc, p.id)?.clone();
     check_unlocked(&s.doc, &[p.id], false)?;
@@ -750,7 +797,7 @@ fn text_warp(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         (None, Some(k)) => {
             spec.warp = None;
             set_spec(&mut s.doc, p.id, spec.clone());
-            let plain = relayout(&mut s.doc, &lib, p.id)?;
+            let plain = relayout(&mut s.doc, &lib, now, p.id)?;
             let b = bc_geom::bbox(&plain.path)
                 .filter(|b| b.width() > 1e-6 && b.height() > 1e-6)
                 .ok_or_else(|| invalid("tekst nie ma konturów do wypaczenia"))?;
@@ -759,7 +806,7 @@ fn text_warp(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     };
     spec.warp = shape.map(|d| Warp { shape: d.to_svg() });
     set_spec(&mut s.doc, p.id, spec);
-    let laid = relayout(&mut s.doc, &lib, p.id)?;
+    let laid = relayout(&mut s.doc, &lib, now, p.id)?;
     ensure_in_range(&s.doc, &[p.id])?;
     result(p.id, laid)
 }
@@ -1236,6 +1283,7 @@ fn font_embed(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 /// Układa teksty wczytane z pliku (bez konturów). Brakujący font zastępuje wbudowany
 /// jednokreskowy; zwraca ostrzeżenia.
 pub(crate) fn lay_imported(s: &mut Session, ids: &[ObjectId]) -> Result<Vec<String>, CmdError> {
+    let now = s.now();
     let mut todo = Vec::new();
     for id in ids {
         for o in s.doc.find(*id).into_iter() {
@@ -1270,7 +1318,7 @@ pub(crate) fn lay_imported(s: &mut Session, ids: &[ObjectId]) -> Result<Vec<Stri
             };
         }
         set_spec(&mut s.doc, id, spec);
-        absent.extend(relayout(&mut s.doc, &lib, id)?.missing);
+        absent.extend(relayout(&mut s.doc, &lib, now, id)?.missing);
     }
     let mut out = Vec::new();
     if !replaced.is_empty() {
@@ -1292,7 +1340,7 @@ pub(crate) fn lay_imported(s: &mut Session, ids: &[ObjectId]) -> Result<Vec<Stri
 
 pub(crate) fn register_all(r: &mut Registry) {
     use SafetyTier::*;
-    add::<AddParams, TextResult>(r, "text.add", "Dodaj tekst", "Dodaje tekst, który można dalej edytować: w punkcie, w ramce z zawijaniem albo na ścieżce. Rozmiar to wysokość wielkiej litery w mm. Bez podanego fontu używa jednokreskowego Hershey Sans.", Design, true, &["REQ-02-012", "REQ-02-013", "REQ-02-014", "REQ-05-001", "REQ-05-012", "REQ-15-033"], text_add);
+    add::<AddParams, TextResult>(r, "text.add", "Dodaj tekst", "Dodaje tekst, który można dalej edytować: w punkcie, w ramce z zawijaniem albo na ścieżce. Rozmiar to wysokość wielkiej litery w mm. Bez podanego fontu używa jednokreskowego Hershey Sans.", Design, true, &["REQ-02-012", "REQ-02-013", "REQ-02-014", "REQ-02-015", "REQ-05-001", "REQ-05-012", "REQ-15-033"], text_add);
     add::<SetParams, TextResult>(r, "text.set", "Zmień tekst", "Zmienia treść, font, rozmiar, wyrównanie, odstępy i inne ustawienia tekstu; range ogranicza font i rozmiar do części liter.", Design, true, &["REQ-05-012", "REQ-05-013", "REQ-05-014", "REQ-05-015", "REQ-05-016", "REQ-05-017", "REQ-05-018", "REQ-05-019", "REQ-05-020", "REQ-05-022", "REQ-05-023", "REQ-05-024"], text_set);
     add::<LayoutParams, LayoutResult>(
         r,

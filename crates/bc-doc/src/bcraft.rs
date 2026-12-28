@@ -131,6 +131,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 8 -> 9: nowy typ obiektu text (ADR 0019) — stare dokumenty go nie używają
         v["schema"] = Value::from(9);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(9) as u32;
+    if version == 9 {
+        // 9 -> 10: nowy typ obiektu code i dane zmienne (ADR 0020) — stare dokumenty ich nie używają
+        v["schema"] = Value::from(10);
+    }
     Ok(v)
 }
 

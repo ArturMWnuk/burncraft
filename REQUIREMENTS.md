@@ -66,10 +66,10 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 86 | 0 | 0 | 23 | 2 |
+| 2 | 111 | 101 | 10 | 0 | 88 | 0 | 0 | 21 | 2 |
 | 3 | 83 | 83 | 0 | 0 | 55 | 0 | 0 | 28 | 0 |
-| 4 | 117 | 108 | 9 | 0 | 85 | 0 | 0 | 32 | 0 |
-| 5 | 58 | 58 | 0 | 0 | 25 | 0 | 0 | 33 | 0 |
+| 4 | 117 | 108 | 9 | 0 | 86 | 0 | 0 | 31 | 0 |
+| 5 | 58 | 58 | 0 | 0 | 58 | 0 | 0 | 0 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 38 | 0 | 0 | 4 | 0 |
 | 7 | 104 | 104 | 0 | 0 | 71 | 0 | 0 | 33 | 0 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
@@ -79,14 +79,14 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 84 | 0 | 0 | 24 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 86 | 0 | 0 | 22 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 12 | 1 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 692 | 0 | 4 | 414 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 730 | 0 | 4 | 376 | 38 |
 
 ### Etapy
 
@@ -96,7 +96,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
-| M4 | 170 | 118 | in_progress |
+| M4 | 170 | 156 | in_progress |
 | M5 | 108 | 0 | planned |
 | M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
@@ -197,8 +197,8 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-012 | 2.1 | MUST | M4 | auto | verified | Tekst edytowalny |
 | REQ-02-013 | 2.1 | MUST | M4 | auto | verified | Tekst na sciezce |
 | REQ-02-014 | 2.1 | MUST | M4 | auto | verified | Tekst w ramce |
-| REQ-02-015 | 2.1 | MUST | M4 | auto | todo | Tekst zmienny |
-| REQ-02-016 | 2.1 | MUST | M4 | auto | todo | Kod kreskowy / kod 2D |
+| REQ-02-015 | 2.1 | MUST | M4 | auto | verified | Tekst zmienny |
+| REQ-02-016 | 2.1 | MUST | M4 | auto | verified | Kod kreskowy / kod 2D |
 | REQ-02-017 | 2.1 | MUST | M4 | auto | verified | Obraz rastrowy z maska, przycieciem i ustawieniami obrazu |
 | REQ-02-018 | 2.1 | MUST | M0 | auto | verified | Grupa |
 | REQ-02-019 | 2.1 | MUST | M1 | auto | verified | Obiekt wirtualnej tablicy (dynamiczna kopia) |
@@ -396,7 +396,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-04-007 | 4.1 | MUST | M1 | auto | verified | Narzedzie wielokatow |
 | REQ-04-008 | 4.1 | MUST | M1 | auto | verified | Narzedzie gwiazd |
 | REQ-04-009 | 4.1 | MUST | M4 | auto | verified | Narzedzie tekstu |
-| REQ-04-010 | 4.1 | MUST | M4 | auto | todo | Narzedzie kodow |
+| REQ-04-010 | 4.1 | MUST | M4 | auto | verified | Narzedzie kodow |
 | REQ-04-011 | 4.1 | MUST | M1 | auto | verified | Pomiar odleglosci |
 | REQ-04-012 | 4.1 | MUST | M1 | auto | verified | Pomiar kata |
 | REQ-04-013 | 4.1 | MUST | M6 | auto | todo | Wymiarowanie: linia wymiarowa pozioma [POSTULAT 92] |
@@ -534,39 +534,39 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-05-023 | 5 | MUST | M4 | auto | verified | Ligatury OpenType |
 | REQ-05-024 | 5 | MUST | M4 | auto | verified | Spawanie liter (weld) |
 | REQ-05-025 | 5 | MUST | M4 | auto | verified | Sprawdzanie pisowni (Hunspell, slowniki wielojezyczne) [POSTULAT 87] |
-| REQ-05-026 | 5 | MUST | M4 | auto | todo | Tekst zmienny: numeracja seryjna (start/krok/zakres/format) |
-| REQ-05-027 | 5 | MUST | M4 | auto | todo | Tekst zmienny: data/czas |
-| REQ-05-028 | 5 | MUST | M4 | auto | todo | Tekst zmienny: pola z CSV |
-| REQ-05-029 | 5 | MUST | M4 | auto | todo | Tekst zmienny: pola z XLSX |
-| REQ-05-030 | 5 | MUST | M4 | auto | todo | Tekst zmienny: laczenie korespondencji (merge) |
-| REQ-05-031 | 5 | MUST | M4 | auto | todo | Tekst zmienny: podglad rekordu |
-| REQ-05-032 | 5 | MUST | M4 | auto | todo | Tekst zmienny: automatyczny przyrost po kazdym zadaniu |
-| REQ-05-033 | 5 | MUST | M4 | auto | todo | Tekst zmienny: pomijanie pustych linii |
-| REQ-05-034 | 5 | MUST | M4 | auto | todo | Wiele plikow CSV w projekcie [POSTULAT 270] |
-| REQ-05-035 | 5 | MUST | M4 | auto | todo | Zmienne obrazy/logo z CSV (kolumna ze sciezka obrazu/SVG) [POSTULAT 143] |
-| REQ-05-036 | 5 | MUST | M4 | auto | todo | Zmienne w kodach kreskowych |
-| REQ-05-037 | 5 | MUST | M4 | auto | todo | Kod 1D Code128 |
-| REQ-05-038 | 5 | MUST | M4 | auto | todo | Kod 1D Code39 |
-| REQ-05-039 | 5 | MUST | M4 | auto | todo | Kod 1D Code93 |
-| REQ-05-040 | 5 | MUST | M4 | auto | todo | Kod 1D EAN-8 |
-| REQ-05-041 | 5 | MUST | M4 | auto | todo | Kod 1D EAN-13 |
-| REQ-05-042 | 5 | MUST | M4 | auto | todo | Kod 1D UPC-A |
-| REQ-05-043 | 5 | MUST | M4 | auto | todo | Kod 1D UPC-E |
-| REQ-05-044 | 5 | MUST | M4 | auto | todo | Kod 1D ITF |
-| REQ-05-045 | 5 | MUST | M4 | auto | todo | Kod 1D Codabar |
-| REQ-05-046 | 5 | MUST | M4 | auto | todo | Kod 1D GS1-128 |
-| REQ-05-047 | 5 | MUST | M4 | auto | todo | Kod 2D QR z wyborem korekcji bledow |
-| REQ-05-048 | 5 | MUST | M4 | auto | todo | Kod 2D Data Matrix |
-| REQ-05-049 | 5 | MUST | M4 | auto | todo | Kod 2D GS1 DataMatrix |
-| REQ-05-050 | 5 | MUST | M4 | auto | todo | Kod 2D PDF417 |
-| REQ-05-051 | 5 | MUST | M4 | auto | todo | Kod 2D Aztec |
-| REQ-05-052 | 5 | MUST | M4 | auto | todo | Kod 2D MaxiCode |
-| REQ-05-053 | 5 | MUST | M4 | auto | todo | Znaczniki AprilTag |
-| REQ-05-054 | 5 | MUST | M4 | auto | todo | Znaczniki ArUco |
-| REQ-05-055 | 5 | MUST | M4 | auto | todo | Kody: parametr rozmiaru modulu |
-| REQ-05-056 | 5 | MUST | M4 | auto | todo | Kody: cicha strefa |
-| REQ-05-057 | 5 | MUST | M4 | auto | todo | Kody: inwersja (anodowane aluminium) |
-| REQ-05-058 | 5 | MUST | M4 | auto | todo | Kody: kompensacja wypalenia |
+| REQ-05-026 | 5 | MUST | M4 | auto | verified | Tekst zmienny: numeracja seryjna (start/krok/zakres/format) |
+| REQ-05-027 | 5 | MUST | M4 | auto | verified | Tekst zmienny: data/czas |
+| REQ-05-028 | 5 | MUST | M4 | auto | verified | Tekst zmienny: pola z CSV |
+| REQ-05-029 | 5 | MUST | M4 | auto | verified | Tekst zmienny: pola z XLSX |
+| REQ-05-030 | 5 | MUST | M4 | auto | verified | Tekst zmienny: laczenie korespondencji (merge) |
+| REQ-05-031 | 5 | MUST | M4 | auto | verified | Tekst zmienny: podglad rekordu |
+| REQ-05-032 | 5 | MUST | M4 | auto | verified | Tekst zmienny: automatyczny przyrost po kazdym zadaniu |
+| REQ-05-033 | 5 | MUST | M4 | auto | verified | Tekst zmienny: pomijanie pustych linii |
+| REQ-05-034 | 5 | MUST | M4 | auto | verified | Wiele plikow CSV w projekcie [POSTULAT 270] |
+| REQ-05-035 | 5 | MUST | M4 | auto | verified | Zmienne obrazy/logo z CSV (kolumna ze sciezka obrazu/SVG) [POSTULAT 143] |
+| REQ-05-036 | 5 | MUST | M4 | auto | verified | Zmienne w kodach kreskowych |
+| REQ-05-037 | 5 | MUST | M4 | auto | verified | Kod 1D Code128 |
+| REQ-05-038 | 5 | MUST | M4 | auto | verified | Kod 1D Code39 |
+| REQ-05-039 | 5 | MUST | M4 | auto | verified | Kod 1D Code93 |
+| REQ-05-040 | 5 | MUST | M4 | auto | verified | Kod 1D EAN-8 |
+| REQ-05-041 | 5 | MUST | M4 | auto | verified | Kod 1D EAN-13 |
+| REQ-05-042 | 5 | MUST | M4 | auto | verified | Kod 1D UPC-A |
+| REQ-05-043 | 5 | MUST | M4 | auto | verified | Kod 1D UPC-E |
+| REQ-05-044 | 5 | MUST | M4 | auto | verified | Kod 1D ITF |
+| REQ-05-045 | 5 | MUST | M4 | auto | verified | Kod 1D Codabar |
+| REQ-05-046 | 5 | MUST | M4 | auto | verified | Kod 1D GS1-128 |
+| REQ-05-047 | 5 | MUST | M4 | auto | verified | Kod 2D QR z wyborem korekcji bledow |
+| REQ-05-048 | 5 | MUST | M4 | auto | verified | Kod 2D Data Matrix |
+| REQ-05-049 | 5 | MUST | M4 | auto | verified | Kod 2D GS1 DataMatrix |
+| REQ-05-050 | 5 | MUST | M4 | auto | verified | Kod 2D PDF417 |
+| REQ-05-051 | 5 | MUST | M4 | auto | verified | Kod 2D Aztec |
+| REQ-05-052 | 5 | MUST | M4 | auto | verified | Kod 2D MaxiCode |
+| REQ-05-053 | 5 | MUST | M4 | auto | verified | Znaczniki AprilTag |
+| REQ-05-054 | 5 | MUST | M4 | auto | verified | Znaczniki ArUco |
+| REQ-05-055 | 5 | MUST | M4 | auto | verified | Kody: parametr rozmiaru modulu |
+| REQ-05-056 | 5 | MUST | M4 | auto | verified | Kody: cicha strefa |
+| REQ-05-057 | 5 | MUST | M4 | auto | verified | Kody: inwersja (anodowane aluminium) |
+| REQ-05-058 | 5 | MUST | M4 | auto | verified | Kody: kompensacja wypalenia |
 
 #### Sekcja 6
 
@@ -1155,7 +1155,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-031 | 15.2 | MUST | M1 | auto | verified | Narzedzie draw_shape {type, params, layer} |
 | REQ-15-032 | 15.2 | MUST | M1 | auto | verified | Narzedzie draw_path {d\|points, closed, layer} |
 | REQ-15-033 | 15.2 | MUST | M4 | auto | verified | Narzedzie add_text |
-| REQ-15-034 | 15.2 | MUST | M4 | auto | todo | Narzedzie add_barcode |
+| REQ-15-034 | 15.2 | MUST | M4 | auto | verified | Narzedzie add_barcode |
 | REQ-15-035 | 15.2 | MUST | M4 | auto | verified | Narzedzie place_image |
 | REQ-15-036 | 15.2 | MUST | M4 | auto | verified | Narzedzie trace_image |
 | REQ-15-037 | 15.2 | MUST | M1 | auto | verified | Narzedzie transform {ids, translate/rotate/scale/mirror, anchor} |
@@ -1212,7 +1212,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-088 | 15.3 | MUST | M4 | auto | verified | Prompt engrave_photo |
 | REQ-15-089 | 15.3 | MUST | M6 | auto | todo | Prompt make_box |
 | REQ-15-090 | 15.3 | MUST | M4 | auto | verified | Prompt run_material_test |
-| REQ-15-091 | 15.3 | MUST | M4 | auto | todo | Prompt batch_serial_numbers |
+| REQ-15-091 | 15.3 | MUST | M4 | auto | verified | Prompt batch_serial_numbers |
 | REQ-15-092 | 15.4 | MUST | M0 | auto | verified | Poziomy bezpieczenstwa read < design < motion < config < fire |
 | REQ-15-093 | 15.4 | MUST | M0 | auto | verified | Domyslna polityka: read + design bez pytan |
 | REQ-15-094 | 15.4 | MUST | M2 | auto | verified | Domyslna polityka: motion po potwierdzeniu uzytkownika |

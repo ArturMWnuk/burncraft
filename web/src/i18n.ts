@@ -1,6 +1,6 @@
 // Tłumaczenia interfejsu w formacie Fluent (REQ-03-059): web/locales/<język>.ftl.
 // Obsługiwany podzbiór: wiadomości, atrybuty (.title), wiersze kontynuacji,
-// zmienne { $nazwa }. Brak klucza w języku → polski → sam klucz.
+// zmienne { $nazwa } i napisy {"…"}. Brak klucza w języku → polski → sam klucz.
 
 import en from "../locales/en.ftl?raw";
 import pl from "../locales/pl.ftl?raw";
@@ -45,5 +45,5 @@ export function getLang(): Lang {
 /** Tekst wiadomości (`id` albo `id.atrybut`) z podstawionymi zmiennymi. */
 export function t(id: string, args: Record<string, string | number> = {}): string {
   const s = bundles[lang].get(id) ?? bundles.pl.get(id) ?? id;
-  return s.replace(/\{\s*\$([\w-]+)\s*\}/g, (_, k: string) => String(args[k] ?? ""));
+  return s.replace(/\{\s*(?:\$([\w-]+)|"([^"]*)")\s*\}/g, (_, k?: string, text?: string) => text ?? String(args[k!] ?? ""));
 }

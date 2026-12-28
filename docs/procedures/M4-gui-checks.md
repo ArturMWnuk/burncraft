@@ -108,3 +108,19 @@ Te wymagania mają testy automatyczne (`web/e2e/text.spec.ts`).
 Przegląd zrzutów wykrył usterkę, poprawioną przed zatwierdzeniem: tekst dłuższy niż zamknięta ścieżka zachodził na własny początek bez ostrzeżenia.
 
 **Niesprawdzone:** wypalenie tekstu na prawdziwym laserze i materiale.
+
+## Okna Kod i Dane zmienne (ilustracja do REQ-04-010, REQ-05-026…036)
+
+Te wymagania mają testy automatyczne (`web/e2e/codes.spec.ts`, testy poleceń i `crates/bc-codes/tests/decode.rs`).
+
+| Widok | Zrzut |
+|---|---|
+| kod QR z polem numeru | ![kod](img/m4/code.png) |
+| wersja angielska | ![code](img/m4/code-en.png) |
+| dane zmienne: pola, plik CSV, obiekty | ![dane](img/m4/data.png) |
+| wersja angielska | ![data](img/m4/data-en.png) |
+| arkusz ze scalonymi rekordami | ![arkusz](img/m4/data-sheet.png) |
+
+Przegląd zrzutów wykrył cztery usterki, poprawione przed zatwierdzeniem: podpowiedzi pokazywały nawiasy z cudzysłowami, rozmiar i treść kodu znikały po przerysowaniu okna, opis przyrostu był ucięty, a formularz nowego pola podsuwał nazwę istniejącego, więc „Zapisz pole” mogło nadpisać numerację.
+
+**Niesprawdzone:** odczyt kodu wypalonego na prawdziwym materiale.

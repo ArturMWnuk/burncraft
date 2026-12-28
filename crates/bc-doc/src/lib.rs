@@ -5,6 +5,7 @@
 //! Historia cofania jest w [`history`], format pliku `.bcraft` w [`bcraft`].
 
 pub mod bcraft;
+pub mod data;
 pub mod history;
 mod image;
 pub mod params;
@@ -29,7 +30,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -216,6 +217,12 @@ pub enum Kind {
         #[serde(default)]
         d: String,
     },
+    /// Kod kreskowy, kod 2D albo znacznik: opis i gotowe kontury `d` (ADR 0020 §2).
+    Code {
+        spec: Box<bc_codes::CodeSpec>,
+        #[serde(default)]
+        d: String,
+    },
     Group {
         children: Vec<Object>,
     },
@@ -347,6 +354,7 @@ impl Kind {
             Kind::Arc { .. } => "arc",
             Kind::Image { .. } => "image",
             Kind::Text { .. } => "text",
+            Kind::Code { .. } => "code",
             Kind::Group { .. } => "group",
             Kind::Array { .. } => "array",
             Kind::Clone { .. } => "clone",
@@ -390,6 +398,9 @@ pub struct Object {
     /// Własne ustawienia cięcia (ADR 0016, schemat 6); grupa przekazuje je dzieciom.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cut: Option<CutOverride>,
+    /// Powiązanie z danymi zmiennymi (ADR 0020 §3, schemat 10).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Box<data::Binding>>,
     #[serde(flatten)]
     pub kind: Kind,
 }
@@ -439,6 +450,7 @@ impl Object {
             transform: Affine::IDENTITY.as_coeffs(),
             tabs: Vec::new(),
             cut: None,
+            data: None,
             kind,
         }
     }
@@ -450,7 +462,7 @@ impl Object {
     /// Ścieżka lokalna (bez transformacji). Grupy nie mają własnej geometrii.
     pub fn local_path(&self) -> Result<BezPath, DocError> {
         Ok(match &self.kind {
-            Kind::Path { d } | Kind::Text { d, .. } => {
+            Kind::Path { d } | Kind::Text { d, .. } | Kind::Code { d, .. } => {
                 bc_geom::parse_svg_path(d).map_err(DocError::Invalid)?
             }
             Kind::Rect { x, y, w, h, radius } => bc_geom::rect_path(*x, *y, *w, *h, *radius),
@@ -557,6 +569,9 @@ pub struct Document {
     /// Ustawienia kompilatora G-code (ADR 0011, schemat 5).
     #[serde(default)]
     pub gcode: GcodeSettings,
+    /// Dane zmienne: pola, tabele i bieżący rekord (ADR 0020 §3, schemat 10).
+    #[serde(default, skip_serializing_if = "data::VariableData::is_default")]
+    pub data: data::VariableData,
     /// Notatki przechowywane w `.bcraft` jako osobny `notes.md`.
     #[serde(skip)]
     pub notes: String,
@@ -619,6 +634,7 @@ impl Document {
             plan: PlanSettings::default(),
             start: StartSettings::default(),
             gcode: GcodeSettings::default(),
+            data: Default::default(),
             notes: String::new(),
             note_images: Default::default(),
             images: Default::default(),
@@ -732,6 +748,7 @@ impl Document {
             let o = self.find_mut(*clone_id).expect("klon istnieje");
             o.transform = (o.affine() * pa * src.affine()).as_coeffs();
             o.kind = kind;
+            o.data = src.data;
             o.layer = src.layer;
         }
         Ok(targets.len())
@@ -760,6 +777,7 @@ impl Document {
                 let pa = self.parent_affine(*source).unwrap_or(Affine::IDENTITY);
                 out.transform = (o.affine() * pa * m.affine()).as_coeffs();
                 out.layer = m.layer;
+                out.data = m.data;
                 out.kind = m.kind;
             }
             Kind::Group { children } | Kind::Array { children, .. } => {
@@ -1000,6 +1018,9 @@ impl Document {
         self.gcode
             .validate()
             .map_err(|e| DocError::Invalid(format!("ustawienia G-code: {e}")))?;
+        self.data
+            .validate()
+            .map_err(|e| DocError::Invalid(format!("dane zmienne: {e}")))?;
         for o in self.all_objects() {
             if !seen.insert(o.id) {
                 return Err(DocError::Invalid(format!("zdublowane id obiektu {}", o.id)));
@@ -1042,6 +1063,18 @@ impl Document {
             if let Kind::Text { spec, .. } = &o.kind {
                 spec.validate()
                     .map_err(|e| DocError::Invalid(format!("tekst {}: {e}", o.id)))?;
+            }
+            if let Kind::Code { spec, .. } = &o.kind {
+                spec.validate()
+                    .map_err(|e| DocError::Invalid(format!("kod {}: {e}", o.id)))?;
+            }
+            if let Some(b) = o.data.as_ref().and_then(|d| d.image.as_ref()) {
+                if !(b.w > 0.0 && b.h > 0.0 && b.w.is_finite() && b.h.is_finite()) {
+                    return Err(DocError::Invalid(format!(
+                        "zmienny obraz {}: wymiary ramki muszą być > 0",
+                        o.id
+                    )));
+                }
             }
             if let Kind::Clone { source } = o.kind {
                 self.find(source).ok_or_else(|| {
@@ -1210,5 +1243,7 @@ mod tests {
 mod model_m12_tests;
 #[cfg(test)]
 mod model_m42_tests;
+#[cfg(test)]
+mod model_m45_tests;
 #[cfg(test)]
 mod model_tests;

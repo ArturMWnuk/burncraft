@@ -39,6 +39,8 @@ export interface TextInfo {
   lines: number;
   overflow: boolean;
   missing_fonts: string[];
+  /** Tekst ma pola {nazwa} z danych zmiennych. */
+  variable: boolean;
   spec: {
     runs: { text: string; font: FontChoice; size: number; kerning: boolean; ligatures: boolean; features?: string[] }[];
     align: string;

@@ -21,3 +21,5 @@ serde_json.workspace = true
 thiserror.workspace = true
 schemars = "1"
 base64.workspace = true
+bc-codes.workspace = true
+chrono.workspace = true
