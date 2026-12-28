@@ -66,12 +66,12 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 88 | 0 | 0 | 21 | 2 |
-| 3 | 83 | 83 | 0 | 0 | 55 | 0 | 0 | 28 | 0 |
+| 2 | 111 | 101 | 10 | 0 | 92 | 0 | 0 | 17 | 2 |
+| 3 | 83 | 83 | 0 | 0 | 56 | 0 | 0 | 27 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 86 | 0 | 0 | 31 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 58 | 0 | 0 | 0 | 0 |
-| 6 | 42 | 42 | 0 | 0 | 38 | 0 | 0 | 4 | 0 |
-| 7 | 104 | 104 | 0 | 0 | 71 | 0 | 0 | 33 | 0 |
+| 6 | 42 | 42 | 0 | 0 | 42 | 0 | 0 | 0 | 0 |
+| 7 | 104 | 104 | 0 | 0 | 72 | 0 | 0 | 32 | 0 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
@@ -86,7 +86,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 730 | 0 | 4 | 376 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 740 | 0 | 4 | 366 | 38 |
 
 ### Etapy
 
@@ -96,7 +96,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
-| M4 | 170 | 156 | in_progress |
+| M4 | 170 | 166 | in_progress |
 | M5 | 108 | 0 | planned |
 | M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
@@ -204,7 +204,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-019 | 2.1 | MUST | M1 | auto | verified | Obiekt wirtualnej tablicy (dynamiczna kopia) |
 | REQ-02-020 | 2.1 | MUST | M1 | auto | verified | Obiekt-odniesienie (klon) |
 | REQ-02-021 | 2.1 | MUST | M1 | auto | verified | Obiekt pomocniczy (linia prowadzaca, nie wycinana) |
-| REQ-02-022 | 2.1 | MUST | M4 | auto | todo | Obiekt „model 3D / mapa glebi” dla grawerowania 3D |
+| REQ-02-022 | 2.1 | MUST | M4 | auto | verified | Obiekt „model 3D / mapa glebi” dla grawerowania 3D |
 | REQ-02-023 | 2.1 | MUST | M0 | auto | verified | Atrybut: przypisanie do warstwy (kolor) |
 | REQ-02-024 | 2.1 | MUST | M0 | auto | verified | Atrybut: transformacja afiniczna niewypiekana do czasu polecenia |
 | REQ-02-025 | 2.1 | MUST | M1 | auto | verified | Atrybut: blokada pozycji |
@@ -258,9 +258,9 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-073 | 2.4 | MUST | M1 | auto | verified | DXF: jednostki z naglowka |
 | REQ-02-074 | 2.4 | MUST | M1 | auto | verified | Eksport DXF AC1009 |
 | REQ-02-075 | 2.4 | MUST | M1 | auto | verified | Eksport DXF AC1021 |
-| REQ-02-076 | 2.4 | MUST | M4 | auto | todo | Import AI (PDF-based) z kanalem alfa |
-| REQ-02-077 | 2.4 | MUST | M4 | auto | todo | Import PDF |
-| REQ-02-078 | 2.4 | MUST | M4 | auto | todo | Eksport PDF |
+| REQ-02-076 | 2.4 | MUST | M4 | auto | verified | Import AI (PDF-based) z kanalem alfa |
+| REQ-02-077 | 2.4 | MUST | M4 | auto | verified | Import PDF |
+| REQ-02-078 | 2.4 | MUST | M4 | auto | verified | Eksport PDF |
 | REQ-02-079 | 2.4 | MUST | M6 | auto | todo | Import EPS/PS przez Ghostscript (gdy dostepny) [POSTULAT 90] |
 | REQ-02-080 | 2.4 | MUST | M1 | auto | verified | Import HPGL/PLT |
 | REQ-02-081 | 2.4 | MUST | M1 | auto | verified | Eksport HPGL/PLT |
@@ -342,7 +342,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-041 | 3 | MUST | M2 | manual | verified | Okno Makra |
 | REQ-03-042 | 3 | MUST | M3 | manual | verified | Okno Lista plikow na sterowniku |
 | REQ-03-043 | 3 | MUST | M4 | manual | verified | Okno Biblioteka materialow |
-| REQ-03-044 | 3 | MUST | M4 | manual | todo | Okno Biblioteka grafik |
+| REQ-03-044 | 3 | MUST | M4 | manual | verified | Okno Biblioteka grafik |
 | REQ-03-045 | 3 | MUST | M5 | manual | todo | Okno Kamera |
 | REQ-03-046 | 3 | MUST | M2 | manual | verified | Okno Podglad |
 | REQ-03-047 | 3 | MUST | M1 | manual | verified | Okno Wlasciwosci ksztaltu |
@@ -584,9 +584,9 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-06-010 | 6 | MUST | M4 | auto | verified | Tryb obrazu Halftone (kat, LPI, ksztalt kropki) |
 | REQ-06-011 | 6 | MUST | M4 | auto | verified | Tryb obrazu Sketch |
 | REQ-06-012 | 6 | MUST | M4 | auto | verified | Tryb obrazu Grayscale (modulacja mocy) |
-| REQ-06-013 | 6 | MUST | M4 | auto | todo | Tryb obrazu 3D Slice (ciecie warstwami glebi) |
-| REQ-06-014 | 6 | MUST | M4 | auto | todo | Tryb obrazu Depth map 8-bit |
-| REQ-06-015 | 6 | MUST | M4 | auto | todo | Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo) |
+| REQ-06-013 | 6 | MUST | M4 | auto | verified | Tryb obrazu 3D Slice (ciecie warstwami glebi) |
+| REQ-06-014 | 6 | MUST | M4 | auto | verified | Tryb obrazu Depth map 8-bit |
+| REQ-06-015 | 6 | MUST | M4 | auto | verified | Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo) |
 | REQ-06-016 | 6 | MUST | M4 | auto | verified | Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu) |
 | REQ-06-017 | 6 | MUST | M4 | auto | verified | Dostosowanie: jasnosc |
 | REQ-06-018 | 6 | MUST | M4 | auto | verified | Dostosowanie: kontrast |
@@ -602,7 +602,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-06-028 | 6 | MUST | M4 | auto | verified | Tryb pass-through (bez przetwarzania) |
 | REQ-06-029 | 6 | MUST | M4 | auto | verified | Przycinanie obrazu |
 | REQ-06-030 | 6 | MUST | M4 | auto | verified | Maska wektorowa obrazu |
-| REQ-06-031 | 6 | MUST | M4 | auto | todo | Usuwanie tla lokalnym modelem segmentacji offline [POSTULAT 30] ⚠ konflikt priorytetu |
+| REQ-06-031 | 6 | MUST | M4 | auto | verified | Usuwanie tla lokalnym modelem segmentacji offline [POSTULAT 30] ⚠ konflikt priorytetu |
 | REQ-06-032 | 6 | MUST | M4 | auto | verified | Kalibracja rozmiaru obrazu po dwoch punktach [POSTULAT 35] |
 | REQ-06-033 | 6 | MUST | M4 | auto | verified | Trasowanie: prog |
 | REQ-06-034 | 6 | MUST | M4 | auto | verified | Trasowanie: odciecie |
@@ -711,7 +711,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-07-090 | 7.4 | MUST | M4 | auto | verified | Eksport/import CSV |
 | REQ-07-091 | 7.4 | MUST | M4 | auto | verified | Eksport/import JSON |
 | REQ-07-092 | 7.4 | MUST | M4 | auto | todo | Import .clb |
-| REQ-07-093 | 7.4 | MUST | M4 | auto | todo | Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk |
+| REQ-07-093 | 7.4 | MUST | M4 | auto | verified | Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk |
 | REQ-07-094 | 7.5 | MUST | M4 | auto | verified | Generator testu materialu: siatka moc x predkosc |
 | REQ-07-095 | 7.5 | MUST | M4 | auto | verified | Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse) |
 | REQ-07-096 | 7.5 | MUST | M4 | auto | verified | Generator testu: etykiety |

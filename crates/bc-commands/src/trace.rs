@@ -518,7 +518,7 @@ fn image_from_selection(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             source,
             w,
             h,
-            settings: ImageSettings {
+            settings: Box::new(ImageSettings {
                 // same kształty: ostre krawędzie zamiast ziarna na brzegach
                 mode: if b.shades {
                     ImageMode::default()
@@ -526,7 +526,7 @@ fn image_from_selection(s: &mut Session, p: Value) -> Result<Value, CmdError> {
                     ImageMode::Threshold
                 },
                 ..Default::default()
-            },
+            }),
         },
     )?;
     let o = s.doc.find_mut(id).expect("dodany");

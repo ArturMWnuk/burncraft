@@ -38,6 +38,22 @@ pub enum ImageMode {
     Sketch,
     /// Cieniowanie długością impulsu, dla rur CO2 (`pulse`).
     Pulse,
+    /// Mapa głębi cięta warstwami: ciemniejsze miejsca dostają więcej przejść (`depth`).
+    Slice,
+    /// Mapa głębi 8-bit: moc proporcjonalna do głębokości, 256 poziomów.
+    Depth,
+    /// Mapa głębi 16-bit: 65 536 poziomów mocy, do głębokiego grawerowania galvo.
+    Depth16,
+}
+
+impl ImageMode {
+    /// Czy obraz jest mapą głębi (czarne = najgłębiej).
+    pub fn is_depth(self) -> bool {
+        matches!(
+            self,
+            ImageMode::Slice | ImageMode::Depth | ImageMode::Depth16
+        )
+    }
 }
 
 /// Kształt kropki trybu Halftone.
@@ -107,6 +123,34 @@ impl Default for Pulse {
     }
 }
 
+/// Najwięcej warstw trybu Slice.
+pub const MAX_SLICES: u32 = 256;
+
+/// Mapa głębi: czarne miejsca leżą najgłębiej, białe zostają na powierzchni.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Depth {
+    /// Zamierzona głębokość czarnego, mm (0,01–100): podgląd reliefu i `follow_focus`.
+    pub relief: f64,
+    /// Tryb Slice: liczba warstw, 1–256.
+    pub slices: u32,
+    /// Tryb Slice: obrót linii skanowania między warstwami, stopnie.
+    pub rotate: f64,
+    /// Tryb Slice: opuszczaj oś Z o relief / slices na każdą warstwę.
+    pub follow_focus: bool,
+}
+
+impl Default for Depth {
+    fn default() -> Self {
+        Depth {
+            relief: 1.0,
+            slices: 10,
+            rotate: 0.0,
+            follow_focus: false,
+        }
+    }
+}
+
 /// Najwięcej punktów krzywej.
 pub const MAX_CURVE: usize = 32;
 
@@ -164,6 +208,7 @@ pub struct ImageSettings {
     pub halftone: Halftone,
     pub sketch: Sketch,
     pub pulse: Pulse,
+    pub depth: Depth,
 }
 
 impl Default for ImageSettings {
@@ -191,6 +236,7 @@ impl Default for ImageSettings {
             halftone: Halftone::default(),
             sketch: Sketch::default(),
             pulse: Pulse::default(),
+            depth: Depth::default(),
         }
     }
 }
@@ -236,6 +282,11 @@ impl ImageSettings {
         range("sketch.strength", self.sketch.strength, 0.1, 20.0)?;
         range("pulse.cell", self.pulse.cell, 0.05, 10.0)?;
         range("pulse.min", self.pulse.min, 0.0, self.pulse.cell)?;
+        range("depth.relief", self.depth.relief, 0.01, 100.0)?;
+        range("depth.rotate", self.depth.rotate, -360.0, 360.0)?;
+        if !(1..=MAX_SLICES).contains(&self.depth.slices) {
+            return Err(format!("depth.slices: 1–{MAX_SLICES}"));
+        }
         if let Some(d) = self.dpi {
             range("dpi", d, 1.0, MAX_DPI)?;
         }

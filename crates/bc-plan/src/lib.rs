@@ -22,7 +22,9 @@ mod warn;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use bc_doc::{CutOverride, Document, Layer, LayerMode, LayerRole, ObjectId, PlanSettings, Tab};
+use bc_doc::{
+    CutOverride, Document, ImageMode, Layer, LayerMode, LayerRole, ObjectId, PlanSettings, Tab,
+};
 use bc_geom::Point;
 use sha2::{Digest, Sha256};
 
@@ -151,8 +153,9 @@ enum Content {
     /// Części i ograniczenia kolejności (a przed b).
     Vector(Vec<Part>, Vec<(usize, usize)>),
     Raster(Vec<fill::FillGroup>),
-    /// Obrazy w kolejności wypalania (cross-hatch = drugi raster pod kątem +90°).
-    Image(Vec<Arc<bc_image::Raster>>),
+    /// Obrazy w kolejności wypalania (cross-hatch = drugi raster pod kątem +90°)
+    /// i opuszczenie osi Z tej warstwy mapy głębi, mm.
+    Image(Vec<Arc<bc_image::Raster>>, f64),
 }
 
 #[derive(Debug, Clone)]
@@ -485,10 +488,9 @@ fn prepare(l: &Layer, all: &[Item], ps: &PlanSettings) -> Result<Prepared, PlanE
                 }
             }
             LayerMode::Image => {
-                contents.push((
-                    OpKind::Raster,
-                    Content::Image(image_rasters(&images, &sp, &mut warnings)?),
-                ));
+                for (rasters, dz) in image_rasters(&images, &sp, &mut warnings)? {
+                    contents.push((OpKind::Raster, Content::Image(rasters, dz)));
+                }
             }
         }
         specs.push(PreparedSpec { spec: sp, contents });
@@ -522,12 +524,19 @@ fn prepare(l: &Layer, all: &[Item], ps: &PlanSettings) -> Result<Prepared, PlanE
     })
 }
 
-/// Obrazy przebiegu na siatce lasera, w kolejności priorytetu i dokumentu.
+/// Najwięcej ruchów wszystkich obrazów zadania (mapa głębi mnoży je przez liczbę warstw).
+const MAX_JOB_IMAGE_MOVES: usize = 60_000_000;
+
+/// Rastry jednej operacji i opuszczenie osi Z.
+type ImageRun = (Vec<Arc<bc_image::Raster>>, f64);
+
+/// Obrazy przebiegu na siatce lasera, w kolejności priorytetu i dokumentu. Zwykłe obrazy
+/// są jedną operacją, a każda warstwa mapy głębi (tryb Slice) osobną: od powierzchni w dół.
 fn image_rasters(
     images: &[Item],
     sp: &Spec,
     warnings: &mut Vec<Warning>,
-) -> Result<Vec<Arc<bc_image::Raster>>, PlanError> {
+) -> Result<Vec<ImageRun>, PlanError> {
     let p = &sp.params;
     let mut order: Vec<&Item> = images.iter().collect();
     order.sort_by_key(|i| (i.priority, i.order));
@@ -535,16 +544,17 @@ fn image_rasters(
     if p.cross_hatch {
         angles.push(p.scan_angle + 90.0);
     }
-    let (mut missing, mut rotated) = (Vec::new(), Vec::new());
+    let (mut missing, mut rotated, mut shallow) = (Vec::new(), Vec::new(), Vec::new());
     let mut out = Vec::new();
+    let mut layers: BTreeMap<(i64, u32), ImageRun> = BTreeMap::new();
     for it in order {
         let Some(im) = &it.image else { continue };
         let Some(data) = &im.data else {
             missing.push(it.id);
             continue;
         };
-        for &angle in &angles {
-            let r = bc_image::raster(
+        let raster = |angle: f64| {
+            bc_image::raster(
                 &im.source,
                 data,
                 &im.settings,
@@ -552,7 +562,39 @@ fn image_rasters(
                 p.interval,
                 angle,
             )
-            .map_err(|e| PlanError::Invalid(format!("obraz {}: {e}", it.id)))?;
+            .map_err(|e| PlanError::Invalid(format!("obraz {}: {e}", it.id)))
+        };
+        let mode = im.settings.mode;
+        if mode == ImageMode::Slice && !im.settings.pass_through {
+            let d = im.settings.depth;
+            for i in 0..d.slices {
+                let k = f64::from(i);
+                let dz = if d.follow_focus {
+                    k * d.relief / f64::from(d.slices)
+                } else {
+                    0.0
+                };
+                // obrazy o tej samej głębokości warstwy idą razem, bez zmian ogniska
+                let key = if d.follow_focus {
+                    ((dz * 1e6).round() as i64, 0)
+                } else {
+                    (0, i)
+                };
+                let run = &mut layers.entry(key).or_insert((Vec::new(), dz)).0;
+                for &angle in &angles {
+                    run.push(Arc::new(raster(angle + k * d.rotate)?.slice(i)));
+                }
+            }
+            continue;
+        }
+        if mode == ImageMode::Depth16 {
+            let bits = bc_image::decode_cached(&im.source, data).map_or(16, |d| d.bits);
+            if bits < 16 {
+                shallow.push(it.id);
+            }
+        }
+        for &angle in &angles {
+            let r = raster(angle)?;
             if im.settings.pass_through && !r.exact() {
                 rotated.push(it.id);
             }
@@ -560,7 +602,11 @@ fn image_rasters(
         }
     }
     warnings.extend(warn::images(sp, missing, rotated));
-    Ok(out)
+    if !shallow.is_empty() {
+        warnings.push(warn::shallow_depth(sp, shallow));
+    }
+    let plain = (!out.is_empty()).then_some((out, 0.0));
+    Ok(plain.into_iter().chain(layers.into_values()).collect())
 }
 
 /// Kolejność warstw (REQ-08-001, REQ-07-023, REQ-07-051).
@@ -696,6 +742,7 @@ fn assemble(
         .map(|z| z.rect)
         .collect();
     let mut cur = start;
+    let mut image_moves = 0;
     for li in layer_order(layers, prepared, ps) {
         let pr = &prepared[li];
         job.warnings.extend(pr.warnings.iter().cloned());
@@ -738,7 +785,7 @@ fn assemble(
                             }
                             moves = route_moves(tmp, op_start, &mut tr);
                         }
-                        Content::Image(rasters) => {
+                        Content::Image(rasters, _) => {
                             let mut tmp = Vec::new();
                             for r in rasters {
                                 let rp = raster::RasterParams {
@@ -756,6 +803,14 @@ fn assemble(
                                         raster::MAX_IMAGE_MOVES / 1_000_000
                                     ))
                                 })?;
+                                image_moves += m.len();
+                                if image_moves > MAX_JOB_IMAGE_MOVES {
+                                    return Err(PlanError::Invalid(format!(
+                                        "warstwa {}: obrazy dają ponad {} mln ruchów — zmniejsz liczbę warstw głębi albo przejść",
+                                        sp.label,
+                                        MAX_JOB_IMAGE_MOVES / 1_000_000
+                                    )));
+                                }
                                 tmp.extend(m);
                             }
                             if !beam.is_empty() {
@@ -770,7 +825,11 @@ fn assemble(
                             }
                         }
                     }
-                    let image = matches!(content, Content::Image(_));
+                    let image = matches!(content, Content::Image(..));
+                    let dz = match content {
+                        Content::Image(_, dz) => *dz,
+                        _ => 0.0,
+                    };
                     if sp.params.corner_ramp && !image {
                         moves = time::corner_ramp(&moves, op_start, sp.power_min, k);
                     }
@@ -794,7 +853,7 @@ fn assemble(
                         } else {
                             0.0
                         },
-                        z: sp.params.z_offset - sp.params.z_step * pass as f64,
+                        z: sp.params.z_offset - sp.params.z_step * pass as f64 - dz,
                         objects: if image {
                             pr.images.clone()
                         } else {

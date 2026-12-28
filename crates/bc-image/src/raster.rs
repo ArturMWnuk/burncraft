@@ -65,6 +65,11 @@ pub struct Raster {
     pulse: (usize, usize),
     /// Krzywa mocy Grayscale na wartościach wyjściowych.
     power: Option<[u8; 256]>,
+    /// Krzywa mocy z pełną rozdzielczością (Depth16).
+    fine: Option<Curve>,
+    /// Tryb Slice: warstwa (od 0) i liczba warstw; bez warstwy wynik to suma wszystkich.
+    slice: Option<u32>,
+    slices: u32,
     bits: OnceLock<Arc<Bits>>,
     key: Option<String>,
 }
@@ -265,6 +270,11 @@ fn cell_threshold(r: i32) -> i32 {
     (2 * r + 1) * 65535 / 128
 }
 
+/// Próg jasności warstwy `i` z `n`: ciemniejsze piksele są w niej wypalane.
+fn slice_limit(i: u32, n: u32) -> i32 {
+    ((1.0 - (f64::from(i) + 0.5) / f64::from(n)) * 65535.0).ceil() as i32
+}
+
 impl Raster {
     /// Obraz na siatce o odstępie `interval` (albo DPI obrazu) pod kątem `angle` (°).
     pub fn new(
@@ -433,6 +443,9 @@ impl Raster {
             dots,
             pulse,
             power,
+            fine: Curve::new(&s.power_curve),
+            slice: None,
+            slices: s.depth.slices,
             bits: OnceLock::new(),
             key: None,
         })
@@ -466,7 +479,41 @@ impl Raster {
 
     /// Czy wynik ma tylko dwa stany: wiązka i brak wiązki.
     pub fn is_binary(&self) -> bool {
-        !self.pass && self.mode != ImageMode::Grayscale
+        !self.pass
+            && match self.mode {
+                ImageMode::Grayscale | ImageMode::Depth | ImageMode::Depth16 => false,
+                ImageMode::Slice => self.slice.is_some(),
+                _ => true,
+            }
+    }
+
+    /// Tylko warstwa `i` trybu Slice (0 = od powierzchni).
+    pub fn slice(mut self, i: u32) -> Raster {
+        if self.mode == ImageMode::Slice {
+            self.slice = Some(i.min(self.slices - 1));
+        }
+        self
+    }
+
+    /// Czy moc ma 65 536 poziomów i trzeba czytać ją przez [`Raster::row16`].
+    pub fn is_deep(&self) -> bool {
+        !self.pass && self.mode == ImageMode::Depth16
+    }
+
+    /// Wiersz z pełną rozdzielczością: 0 = pełna moc, 65535 = bez wiązki.
+    pub fn row16(&self, y: u32, out: &mut [u16]) {
+        let mut buf = vec![0i32; self.cols as usize];
+        self.tones(y, 0, &mut buf);
+        for (o, v) in out.iter_mut().zip(buf) {
+            *o = match (&self.fine, v) {
+                (_, v) if !(0..65535).contains(&v) => 65535,
+                (Some(c), v) => {
+                    let p = c.at(f64::from(65535 - v) / 655.35).clamp(0.0, 100.0);
+                    (65535.0 - p * 655.35).round() as u16
+                }
+                (None, v) => v as u16,
+            };
+        }
     }
 
     /// Róg i boki siatki w świecie: punkt lewy dolny, wektor wiersza, wektor kolumny.
@@ -694,6 +741,17 @@ impl Raster {
                     let i = |v: f64| ((v - v.floor()) * CELL as f64) as usize % CELL;
                     i32::from(cell[i(p.y) * CELL + i(p.x)])
                 }
+                // warstwa i wypala miejsca głębsze niż jej środek
+                ImageMode::Slice if !self.pass => match self.slice {
+                    Some(i) => slice_limit(i, self.slices),
+                    None => {
+                        let k = (0..self.slices)
+                            .take_while(|i| v < slice_limit(*i, self.slices))
+                            .count() as u32;
+                        *o = (255 - (k * 255 + self.slices / 2) / self.slices) as u8;
+                        continue;
+                    }
+                },
                 _ => {
                     let v = ((v + 128) / 257) as u8;
                     *o = match &self.power {

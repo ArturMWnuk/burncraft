@@ -85,8 +85,8 @@ burncraft-cli mcp --connect 7984
 | `set_layer {color, settings}`, `assign_layer {ids?, color}` | `color` = indeks warstwy albo `#rrggbb` |
 | `open_file {path}` | `.bcraft`, `.bcraft-template`, `.lbrn2` (jako nowy dokument) |
 | `save_file {path?}` | zapis `.bcraft` |
-| `import_file {path, options?}` | SVG (auto-DPI), DXF R12–2018, HPGL/PLT, `.lbrn2`, Gerber X2/RS-274X, wiercenia Excellon, G-code `.nc`/`.gc`/`.gcode` (jak `gcode.import`); `options`: `layer_by` (`color`/`name`/`single` + `layer`), `dpi`, `ignore_text`, `units`, `group` |
-| `export_file {path, format?, ids?, include_helpers?}` | `svg` (mm), `dxf` (AC1021), `dxf-r12` (AC1009), `hpgl`; `.gcode`/`.nc`/`.gc` albo `format: "gcode"` — G-code GRBL (jak `gcode.export`) |
+| `import_file {path, options?}` | SVG (auto-DPI), PDF i AI zapisany ze zgodnością PDF, DXF R12–2018, HPGL/PLT, `.lbrn2`, Gerber X2/RS-274X, wiercenia Excellon, G-code `.nc`/`.gc`/`.gcode` (jak `gcode.import`); `options`: `layer_by` (`color`/`name`/`single` + `layer`), `dpi`, `page` (PDF, liczona od 1), `ignore_text`, `units`, `group` |
+| `export_file {path, format?, ids?, include_helpers?}` | `svg` (mm), `pdf`, `dxf` (AC1021), `dxf-r12` (AC1009), `hpgl`; `.gcode`/`.nc`/`.gc` albo `format: "gcode"` — G-code GRBL (jak `gcode.export`) |
 | `material_library_search {query?, material?, thickness?, device?, source?}` | wpisy biblioteki materiałów użytkownika; biblioteka zaczyna pusta (jak `material.list`) |
 | `apply_material {layer, entry_id}` | ustawienia wpisu do warstwy (jak `material.apply`) |
 | `place_image {path, x?, y?, width?, height?, settings?}` | wstawia zdjęcie na warstwę w trybie Image; `settings` jak w `image.set`. Dane trafiają do projektu |
@@ -119,6 +119,7 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 - `material.list`, `material.get {id}`, `material.save {entry}`, `material.from_layer {layer, object?, material, thickness?, operation, …}` (z `object` bierze także własne ustawienia pola płytki), `material.apply {layer, entry_id}`, `material.delete {ids}`.
 - `material.photo_add {id, path | data}` (PNG/JPEG do 8 MB), `material.photo {name}`, `material.photo_remove {id, name}`.
 - `material.export {path, ids?, separator?}` (`.json` ze zdjęciami, `.csv` bez), `material.import {path, conflict: keep|replace|newer|both, dry_run?}`.
+- `material.remote` (poziom `read`), `material.remote_set {remote: {kind: folder|http|git, location, branch?, auth_env?} | null}`, `material.sync {conflict?: newer|mine|theirs, dry_run?}` — wspólna biblioteka; nie działa w trakcie zadania na urządzeniu.
 - `test.create {kind: grid|interval|scan_offset|focus|kerf, x?, y?, width?, height?, at?, …}` — oś to `{param, from, to, steps}` z `param`: `power_max`, `speed`, `passes`, `interval`, `pwm_hz`, `pulse_ns`, `z_offset`, `scan_offset`. Płytka do 400 × 400 mm. Wynik zawiera pola (`cells`) i ostrzeżenia, np. gdy laser nie zmienia parametru z programu.
 - `test.list`, `test.kerf_calc {method: strips|part|hole, nominal, measured, cuts?, layer?, axis?}` — kerf z pomiaru; z `layer` wpisuje kompensację (połowę kerfu).
 - `object.cut {ids?, cut}` — własne ustawienia cięcia obiektu ponad ustawieniami warstwy; `null` je usuwa.
@@ -126,7 +127,7 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 
 **Obrazy** (M4.2, ADR 0017; przez `execute`):
 - `image.place {path | data_base64, x?, y?, width?, height?, dpi?, layer?, settings?}` — PNG, JPG, BMP, GIF (pierwsza klatka), TIFF 8/16 bit, WebP, HEIC (kodekiem systemu; w projekcie zostaje PNG). Bez rozmiaru liczy się DPI z pliku (96, gdy go brak), a obraz większy niż obszar roboczy jest zmniejszany z ostrzeżeniem.
-- `image.set {ids?, settings}` — tylko zmieniane pola: `mode` (`threshold`, `ordered`, `atkinson`, `dither`, `stucki`, `jarvis`, `sierra`, `burkes`, `newsprint`, `halftone`, `sketch`, `pulse`, `grayscale`), `threshold` 0–255, `brightness` i `contrast` −100…100, `gamma` 0,1–10, `negative`, `mirror_x`, `mirror_y`, `pass_through`, `dpi` (`null` = odstęp linii warstwy), `sharpen` 0–500 % z `sharpen_radius` (punkty lasera), `equalize`, `black_point` i `white_point` 0–255, `curve` (`[[wejście, wyjście], …]` 0–255), `power_curve` (`[[zaczernienie %, moc %], …]`, tylko `grayscale`), `halftone {lpi, angle, shape: round|ellipse|diamond|line}`, `sketch {radius, strength}`, `pulse {cell, min}` w mm.
+- `image.set {ids?, settings}` — tylko zmieniane pola: `mode` (`threshold`, `ordered`, `atkinson`, `dither`, `stucki`, `jarvis`, `sierra`, `burkes`, `newsprint`, `halftone`, `sketch`, `pulse`, `grayscale`, `slice`, `depth`, `depth16`), `threshold` 0–255, `brightness` i `contrast` −100…100, `gamma` 0,1–10, `negative`, `mirror_x`, `mirror_y`, `pass_through`, `dpi` (`null` = odstęp linii warstwy), `sharpen` 0–500 % z `sharpen_radius` (punkty lasera), `equalize`, `black_point` i `white_point` 0–255, `curve` (`[[wejście, wyjście], …]` 0–255), `power_curve` (`[[zaczernienie %, moc %], …]`, tylko `grayscale`), `halftone {lpi, angle, shape: round|ellipse|diamond|line}`, `sketch {radius, strength}`, `pulse {cell, min}` w mm, `depth {relief, slices, rotate, follow_focus}` dla map głębi.
 - `image.crop {id, rect?}` — prostokąt `[x, y, szerokość, wysokość]` w pikselach oryginału; bez `rect` cały obraz. `image.mask {id, mask_ids?, invert?, keep?}` — zamknięte kształty jako maska (`keep` zostawia je w projekcie); bez `mask_ids` i `invert` zdejmuje maskę i oddaje kształt.
 - `image.preview {id, x?, y?, w?, h?, zoom?, spot?, settings?}` (poziom `read`) — PNG z dokładnie tymi punktami, które wypali zadanie. `zoom: 0` = cały obraz zmniejszony do `w` × `h`; `spot` = średnica plamki w mm; `settings` pozwala wypróbować zmianę bez zapisu. Wynik zawiera też `grid`, `dpi` i `burned` (udział wiązki, 0–1) i `corners` (rogi siatki w mm).
 - `image.export {id, path}` — przetworzona bitmapa (`.png`, `.jpg`, `.bmp`, `.tif`): piksel pliku to punkt lasera. `image.info {id}` — rozmiar, bity i ustawienia.
@@ -134,6 +135,15 @@ Polecenia rdzenia domykające M1 (przez `execute`; te same wywołuje GUI):
 - `image.trace {id? | path, …, options?, layer?, keep_image?}` — jak `trace_image`. `options`: `threshold` 1–255, `cutoff` (pomija ciemniejsze od tej jasności), `smoothness` 0–100, `optimize` (odchyłka krzywych, px), `ignore` (najmniejsza plamka, px²), `centerline`, `sketch` (próg względem otoczenia). `image.trace_preview {id?, options?}` (poziom `read`) zwraca ścieżkę SVG w pikselach obrazu bez zmiany projektu.
 - `image.trace_files {files, folder, format: svg|dxf, options?, dpi?, overwrite?}` — trasuje listę plików do folderu; błąd jednego nie przerywa pozostałych.
 - `image.from_selection {ids?, dpi?, line_width?, keep?}` — zamienia obiekty na jeden obraz: zamknięte wypełnione, otwarte kreską.
+- `depth.add {path | data_base64, x?, y?, width?, height?, layer?, relief?, mode?: slice|depth|depth16, slices?, invert?}` — mapa głębi do grawerowania reliefu: ciemne = głęboko, `relief` = zamierzona głębokość w mm. Bez `mode` plik 16-bitowy dostaje `depth16`, a inny `depth`. `depth.preview {id, max_size?, exaggerate?, settings?}` (poziom `read`) — oświetlony relief PNG i zakres głębokości.
+- `image.remove_background {id?, threshold?}` — usuwa tło modelem działającym na tym komputerze; tło staje się przezroczyste. `image.background_model {path?}` — własny plik ONNX (U²-Net, IS-Net) albo `null` = model z programu.
+- `file.pdf_pages {path}` (poziom `read`) — liczba stron PDF; stronę wybiera `page` w `file.import`.
+
+Biblioteka grafik (ADR 0021 §4):
+
+- `library.list {query?, category?, folder?}`, `library.thumb {path, max_size?}` (poziom `read`) — pliki z folderu programu i z folderów użytkownika, miniatura PNG i rozmiar w mm.
+- `library.insert {path, x?, y?, width?}` — wstawia grafikę; `x`, `y` to jej środek.
+- `library.save {name, category?, ids?, replace?}`, `library.add {paths, category?}`, `library.move {path, name?, category?}`, `library.remove {path}` — tylko w folderze programu; usunięty plik trafia do `graphics-deleted`. `library.folders {add?, remove?}` — foldery użytkownika.
 - `plan.burn {selection_only?, bbox?, max_size?, laser?}` (poziom `read`) — symulacja wypalenia jak `render_preview mode=burn_sim`. Do porównywania ustawień, nie do przewidywania koloru.
 
 **Tekst i fonty** (M4.4, ADR 0019; przez `execute`):

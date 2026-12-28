@@ -52,6 +52,19 @@ pub(crate) fn shape_on_image_layer(l: &Layer, shapes: &[Item]) -> Warning {
     )
 }
 
+/// Tryb 16-bit na obrazie z 256 odcieniami.
+pub fn shallow_depth(sp: &Spec, ids: Vec<ObjectId>) -> Warning {
+    Warning::new(
+        "depth_8bit_source",
+        format!(
+            "warstwa {}: mapa głębi 16-bit z obrazu 8-bit — powierzchnia będzie miała najwyżej 256 stopni",
+            sp.label
+        ),
+        Some(sp.layer),
+        ids,
+    )
+}
+
 /// Brak danych obrazu i pass-through na obróconym obrazie.
 pub(crate) fn images(sp: &Spec, missing: Vec<ObjectId>, rotated: Vec<ObjectId>) -> Vec<Warning> {
     let mut out = Vec::new();

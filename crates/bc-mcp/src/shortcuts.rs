@@ -99,7 +99,7 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
     ),
     ("open_file", "file.open", "Otwórz plik", "Otwiera .bcraft, szablon .bcraft-template albo projekt .lbrn2 w aktywnej zakładce."),
     ("save_file", "file.save", "Zapisz plik", "Zapisuje aktywny dokument jako .bcraft (path albo bieżący plik)."),
-    ("export_file", "file.export", "Eksportuj plik", "Eksport do SVG (mm), DXF (AC1021 / dxf-r12 = AC1009) albo HPGL; format z rozszerzenia lub parametru."),
+    ("export_file", "file.export", "Eksportuj plik", "Eksport do SVG (mm), PDF, DXF (AC1021 / dxf-r12 = AC1009) albo HPGL; format z rozszerzenia lub parametru."),
 ];
 
 const SHAPES: &[&str] = &["rect", "ellipse", "polygon", "star", "arc"];
@@ -148,7 +148,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Ścieżka z danych SVG d (mm, Y w górę) albo z listy punktów.",
             cmd_schema(reg, "shape.path", true), cmd_schema(reg, "shape.path", false), false),
         tool("import_file", "Importuj plik",
-            "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do aktywnego dokumentu. Negatyw miedzi PCB do wypalania farby: polecenie pcb.etch_mask. options jak w describe_command file.import (layer_by, layer, dpi, ignore_text, units, group).",
+            "Importuje SVG, PDF, AI (zgodny z PDF), DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do aktywnego dokumentu. Negatyw miedzi PCB do wypalania farby: polecenie pcb.etch_mask. options jak w describe_command file.import (layer_by, layer, dpi, page, ignore_text, units, group).",
             json!({"type": "object", "properties": {"path": {"type": "string"}, "options": {"type": "object"}}, "required": ["path"], "additionalProperties": false}),
             cmd_schema(reg, "file.import", false), false),
         tool(

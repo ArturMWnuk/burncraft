@@ -13,10 +13,12 @@ import { ToolDialog, ToolDialogHost } from "./tooldialog";
 /** Obrazy rozpoznawane przez rdzeń (ADR 0017 §3). */
 export const IMAGE_EXT = ["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"];
 
-const MODES = ["dither", "atkinson", "stucki", "jarvis", "sierra", "burkes", "ordered", "newsprint", "halftone", "sketch", "pulse", "threshold", "grayscale"];
+const MODES = ["dither", "atkinson", "stucki", "jarvis", "sierra", "burkes", "ordered", "newsprint", "halftone", "sketch", "pulse", "threshold", "grayscale", "slice", "depth", "depth16"];
+/** Tryby mapy głębi (ADR 0021 §1). */
+const DEPTH = ["slice", "depth", "depth16"];
 const SHAPES = ["round", "ellipse", "diamond", "line"];
 /** Tryby z wyjaśnieniem pod listą. */
-const NOTES = ["halftone", "sketch", "pulse"];
+const NOTES = ["halftone", "sketch", "pulse", ...DEPTH];
 const ZOOMS = [0, 1, 2, 4, 8, 16];
 const VIEW = { w: 512, h: 384 };
 /** Zakresy suwaków; pole obok przyjmuje dowolną wartość dozwoloną przez polecenie. */
@@ -42,6 +44,7 @@ interface Settings {
   halftone: { lpi: number; angle: number; shape: string };
   sketch: { radius: number; strength: number };
   pulse: { cell: number; min: number };
+  depth: { relief: number; slices: number; rotate: number; follow_focus: boolean };
   dpi?: number | null;
   crop?: [number, number, number, number] | null;
   mask?: { d: string; invert: boolean } | null;
@@ -68,7 +71,7 @@ interface Shown {
   corners: Point[];
 }
 
-type Nested = "halftone" | "sketch" | "pulse";
+type Nested = "halftone" | "sketch" | "pulse" | "depth";
 
 const local = (v: number) => (getLang() === "pl" ? num(v).replace(".", ",") : num(v));
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -94,6 +97,8 @@ export class ImagesDialog extends ToolDialog {
   private queue: Promise<unknown> = Promise.resolve();
   private previewing = false;
   private previewAgain = false;
+  /** Zakres głębokości z podglądu reliefu, mm. */
+  private depths: [number, number] = [0, 0];
   private trial: Partial<Settings> | null = null;
   private drawing = false;
   /** Numer ostatniego odczytu: spóźniona odpowiedź nie cofa nowszych ustawień. */
@@ -102,6 +107,12 @@ export class ImagesDialog extends ToolDialog {
   private marks: Point[] | null = null;
   private calDistance = "";
   private maskKeep = false;
+  /** Podgląd jako oświetlony relief zamiast siatki lasera. */
+  private relief = false;
+  /** Próg ostrej krawędzi przy usuwaniu tła; puste = miękka krawędź. */
+  private cut = "";
+  /** Własny plik modelu; `null` = model z programu. */
+  private model: string | null = null;
   private bitmap = { dpi: "254", line: "", keep: false };
   private curves = {
     curve: new CurveEditor(255, "img-curve", "image.set", this.curveHost("curve")),
@@ -124,6 +135,7 @@ export class ImagesDialog extends ToolDialog {
     this.bitmap.line ||= local(0.1);
     this.show();
     void this.load();
+    void this.loadModel();
     return {};
   }
 
@@ -223,7 +235,7 @@ export class ImagesDialog extends ToolDialog {
   }
 
   /** Zmiana jednego pola grupy. Reszta grupy pochodzi z dokumentu po poprzednich zmianach z kolejki. */
-  private async setIn(key: Nested, field: string, v: number | string | null): Promise<boolean> {
+  private async setIn(key: Nested, field: string, v: number | string | boolean | null): Promise<boolean> {
     this.trial = null;
     this.message = "";
     const id = this.id;
@@ -318,6 +330,7 @@ export class ImagesDialog extends ToolDialog {
       h("div", { class: "row" },
         this.button("cal-pick", "image.calibrate", () => {
           this.marks = this.marks ? null : [];
+          this.relief = false;
           this.zoom = 0;
           this.redraw();
           void this.preview();
@@ -364,6 +377,21 @@ export class ImagesDialog extends ToolDialog {
         this.previewAgain = false;
         const id = this.id;
         if (id === null || !this.root) break;
+        if (this.relief && DEPTH.includes(this.info?.settings.mode ?? "")) {
+          const r = await this.host.rpc.execute<{ width: number; height: number; depth: [number, number]; png: string }>("depth.preview", { id, max_size: VIEW.w, exaggerate: 3, ...(this.trial ? { settings: this.trial } : {}) });
+          const img = new Image();
+          img.src = `data:image/png;base64,${r.png}`;
+          await img.decode();
+          if (this.id !== id) continue;
+          const c = this.canvas.getContext("2d")!;
+          c.fillStyle = "#808080";
+          c.fillRect(0, 0, VIEW.w, VIEW.h);
+          const k = Math.min(VIEW.w / r.width, VIEW.h / r.height);
+          c.drawImage(img, (VIEW.w - r.width * k) / 2, (VIEW.h - r.height * k) / 2, r.width * k, r.height * k);
+          this.depths = r.depth;
+          this.labels();
+          continue;
+        }
         const z = Math.max(1, this.zoom);
         const [w, ht] = this.zoom === 0 ? [VIEW.h, VIEW.h] : [Math.ceil(VIEW.w / z), Math.ceil(VIEW.h / z)];
         const g = this.shown?.grid ?? [0, 0];
@@ -391,12 +419,18 @@ export class ImagesDialog extends ToolDialog {
     }
   }
 
+  private reliefOn() {
+    return this.relief && DEPTH.includes(this.info?.settings.mode ?? "");
+  }
+
   private gridText(): string {
+    if (this.reliefOn()) return t("img-relief-range", { max: local(Math.round(this.depths[0] * 100) / 100), min: local(Math.round(this.depths[1] * 100) / 100) });
     const s = this.shown;
     return s ? t("img-grid", { grid: `${s.grid[0]} × ${s.grid[1]}`, dpi: local(Math.round(s.dpi * 10) / 10) }) : "";
   }
 
   private burnedText(): string {
+    if (this.reliefOn()) return "";
     return this.shown ? t("img-burned", { n: String(Math.round(this.shown.burned * 100)) }) : "";
   }
 
@@ -416,7 +450,7 @@ export class ImagesDialog extends ToolDialog {
       return VIEW.w / Math.max(1, r.width);
     };
     this.canvas.addEventListener("pointerdown", (e) => {
-      if (!this.shown) return;
+      if (!this.shown || this.reliefOn()) return;
       if (this.zoom === 0) {
         // klik w cały obraz: powiększenie tego miejsca
         const r = this.canvas.getBoundingClientRect();
@@ -457,6 +491,17 @@ export class ImagesDialog extends ToolDialog {
   private async insert() {
     const path = await this.pick({ title: t("img-insert"), action: t("img-insert-do"), save: false, command: "image.place", types: [{ label: `${t("file-type-image")} (${IMAGE_EXT.map((x) => `.${x}`).join(", ")})`, ext: IMAGE_EXT }] });
     if (path) await this.change("image.place", { path });
+  }
+
+  private async insertDepth() {
+    const path = await this.pick({ title: t("img-insert-depth"), action: t("img-insert-do"), save: false, command: "depth.add", types: [{ label: `${t("file-type-image")} (${IMAGE_EXT.map((x) => `.${x}`).join(", ")})`, ext: IMAGE_EXT }] });
+    if (!path) return;
+    const r = await this.change<{ warnings: string[] }>("depth.add", { path });
+    if (!r) return;
+    this.relief = true;
+    this.message = r.warnings.join(" ");
+    this.redraw();
+    void this.preview();
   }
 
   private async exportFile() {
@@ -537,7 +582,62 @@ export class ImagesDialog extends ToolDialog {
     }
     if (s.mode === "sketch") return [num("sketch", "radius"), num("sketch", "strength")];
     if (s.mode === "pulse") return [num("pulse", "cell", "mm"), num("pulse", "min", "mm")];
+    if (DEPTH.includes(s.mode)) {
+      const follow = h("input", { type: "checkbox", ...this.attr("depth-follow_focus", "image.set"), checked: s.depth.follow_focus, disabled });
+      follow.addEventListener("change", () => void this.setIn("depth", "follow_focus", follow.checked));
+      const slice = s.mode === "slice";
+      return [
+        num("depth", "relief", "mm"),
+        ...(slice ? [num("depth", "slices"), num("depth", "rotate", "°"), h("label", { class: "td-check" }, follow, h("span", {}, t("img-depth-follow_focus")))] : []),
+      ];
+    }
     return [];
+  }
+
+  // ---------- usuwanie tła ----------
+
+  private async loadModel() {
+    try {
+      this.model = (await this.host.rpc.execute<{ path: string | null }>("image.background_model", {})).path;
+      this.redraw();
+    } catch {
+      // bez katalogu preferencji działa tylko model z programu
+    }
+  }
+
+  private async setModel(path: string | null) {
+    const r = await this.change<{ path: string | null }>("image.background_model", { path });
+    if (r) this.model = r.path;
+    this.redraw();
+  }
+
+  private background(): HTMLElement {
+    const go = async () => {
+      let threshold: number | null;
+      try {
+        threshold = this.number("bg-cut", this.cut);
+      } catch (e) {
+        this.error = (e as Error).message;
+        return this.redraw();
+      }
+      this.message = t("img-bg-working");
+      this.redraw();
+      const r = await this.change<{ kept: number }>("image.remove_background", { id: this.id, ...(threshold === null ? {} : { threshold }) });
+      this.message = r ? t("img-bg-done", { n: String(Math.round(r.kept * 100)) }) : "";
+      this.redraw();
+    };
+    const own = async () => {
+      const path = await this.pick({ title: t("img-bg-model"), action: t("mat-choose"), save: false, command: "image.background_model", types: [{ label: "ONNX (.onnx)", ext: ["onnx"] }] });
+      if (path) await this.setModel(path);
+    };
+    return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-bg")),
+      h("p", { class: "muted" }, t("img-bg-help")),
+      this.text("bg-cut", "image.remove_background", this.cut, (v) => (this.cut = v), { decimal: true, placeholder: t("img-bg-soft") }),
+      h("div", { class: "row" }, this.button("bg-remove", "image.remove_background", () => void go())),
+      h("p", { class: "muted", "data-testid": "img-bg-info" }, this.model ? t("img-bg-own", { name: this.model.replace(/^.*[\\/]/, "") }) : t("img-bg-builtin")),
+      h("div", { class: "row" },
+        this.button("bg-model", "image.background_model", () => void own()),
+        this.button("bg-model-reset", "image.background_model", () => void this.setModel(null), { disabled: !this.model })));
   }
 
   private curveField(id: "curve" | "power_curve", s: Settings, disabled: boolean): HTMLElement {
@@ -615,7 +715,7 @@ export class ImagesDialog extends ToolDialog {
 
   protected view(): (Node | string)[] {
     const i = this.info;
-    const foot = (...extra: HTMLElement[]) => h("div", { class: "row" }, this.button("insert", "image.place", () => void this.insert()), h("span", { class: "grow" }), ...extra, this.button("close", "images.close", () => this.host.exec("images.close")));
+    const foot = (...extra: HTMLElement[]) => h("div", { class: "row" }, this.button("insert", "image.place", () => void this.insert()), this.button("insert-depth", "depth.add", () => void this.insertDepth()), h("span", { class: "grow" }), ...extra, this.button("close", "images.close", () => this.host.exec("images.close")));
     if (!i) return [h("p", {}, t("img-none")), this.fromSelection(), this.errorLine(), foot()];
     const s = i.settings;
     const layer = this.host.scene?.layers.find((l) => l.index === i.layer);
@@ -663,12 +763,19 @@ export class ImagesDialog extends ToolDialog {
             this.tone("black_point", s, pass), this.tone("white_point", s, pass),
             this.curveField("curve", s, pass),
             s.mode === "grayscale" ? this.curveField("power_curve", s, pass) : ""),
-          this.crop(), this.mask(), this.calibration(), this.fromSelection()),
+          this.crop(), this.background(), this.mask(), this.calibration(), this.fromSelection()),
         h("div", { class: "img-preview" },
-          h("div", { class: "img-bar" }, h("label", {}, h("span", {}, t("img-zoom")), zoom), h("label", {}, h("span", {}, t("img-spot")), spot)),
+          h("div", { class: "img-bar" },
+            DEPTH.includes(s.mode) ? this.check("relief", "depth.preview", this.relief, (v) => {
+              this.relief = v;
+              this.marks = null;
+              this.redraw();
+              void this.preview();
+            }) : "",
+            ...(this.reliefOn() ? [] : [h("label", {}, h("span", {}, t("img-zoom")), zoom), h("label", {}, h("span", {}, t("img-spot")), spot)])),
           this.canvas,
           h("p", { class: "muted" }, h("span", { "data-testid": "img-grid" }, this.gridText()), " ", h("span", { "data-testid": "img-burned" }, this.burnedText())),
-          h("p", { class: "muted" }, t(this.marks ? "img-hint-cal" : this.zoom === 0 ? "img-hint-all" : this.spot > 0 ? "img-hint-spot" : "img-hint")))),
+          h("p", { class: "muted" }, t(this.reliefOn() ? "img-hint-relief" : this.marks ? "img-hint-cal" : this.zoom === 0 ? "img-hint-all" : this.spot > 0 ? "img-hint-spot" : "img-hint")))),
       this.errorLine(),
       h("p", { class: "img-message", role: "status", "data-testid": "img-message" }, this.message),
       foot(this.button("export", "image.export", () => void this.exportFile())),

@@ -398,44 +398,87 @@ struct CopyResult {
     count: usize,
 }
 
+/// Obiekty wyjęte z dokumentu: współrzędne świata, klony zmaterializowane, użyte warstwy i obrazy.
+pub(crate) struct Clip {
+    pub objects: Vec<Object>,
+    pub layers: Vec<Layer>,
+    pub images: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
+}
+
+impl Clip {
+    pub fn of(s: &Session, ids: &[ObjectId]) -> Result<Clip, CmdError> {
+        let ids = top_most(&s.doc, ids.to_vec());
+        let mut objects = Vec::new();
+        let mut layers: Vec<Layer> = Vec::new();
+        let mut images = std::collections::BTreeMap::new();
+        for id in &ids {
+            let o = s.doc.find(*id).expect("sprawdzone");
+            let mut m = s.doc.materialize(o)?;
+            let pa = s
+                .doc
+                .parent_affine(*id)
+                .unwrap_or(bc_geom::Affine::IDENTITY);
+            m.transform = (pa * m.affine()).as_coeffs();
+            let mut used = Vec::new();
+            collect_layers(&m, &mut used);
+            for l in used {
+                if !layers.iter().any(|x| x.index == l) {
+                    if let Ok(layer) = s.doc.layer(l) {
+                        layers.push(layer.clone());
+                    }
+                }
+            }
+            for (leaf, _) in s.doc.leaves_of(*id)? {
+                if let bc_doc::Kind::Image { source, .. } = &leaf.kind {
+                    if let Some(d) = s.doc.images.get(source) {
+                        images.insert(source.clone(), d.clone());
+                    }
+                }
+            }
+            objects.push(m);
+        }
+        Ok(Clip {
+            objects,
+            layers,
+            images,
+        })
+    }
+
+    /// Wstawia kopie przesunięte o `t` i je zaznacza.
+    pub fn paste(self, s: &mut Session, t: bc_geom::Affine) -> Result<Vec<ObjectId>, CmdError> {
+        for (name, data) in self.images {
+            s.doc.images.entry(name).or_insert(data);
+        }
+        let mut objects = self.objects;
+        image_layers(&mut s.doc, &mut objects)?;
+        for l in self.layers {
+            if s.doc.layer(l.index).is_err() {
+                s.doc.layers.push(l);
+            }
+        }
+        let mut ids = Vec::new();
+        for o in objects {
+            let mut c = crate::edit::clone_new_ids(&mut s.doc, &o);
+            c.transform = (t * c.affine()).as_coeffs();
+            ids.push(c.id);
+            s.doc.objects.push(c);
+        }
+        s.selection = ids.clone();
+        crate::builtin::ensure_in_range(&s.doc, &ids)?;
+        Ok(ids)
+    }
+}
+
 fn copy_to_clipboard(
     w: &mut Workbench,
     ids: &Option<Vec<ObjectId>>,
 ) -> Result<Vec<ObjectId>, CmdError> {
     let s = w.active();
     let ids = top_most(&s.doc, s.targets(ids)?);
-    let mut objs = Vec::new();
-    let mut layers: Vec<Layer> = Vec::new();
-    let mut images = std::collections::BTreeMap::new();
-    for id in &ids {
-        let o = s.doc.find(*id).expect("sprawdzone");
-        let mut m = s.doc.materialize(o)?;
-        let pa = s
-            .doc
-            .parent_affine(*id)
-            .unwrap_or(bc_geom::Affine::IDENTITY);
-        m.transform = (pa * m.affine()).as_coeffs();
-        let mut used = Vec::new();
-        collect_layers(&m, &mut used);
-        for l in used {
-            if !layers.iter().any(|x| x.index == l) {
-                if let Ok(layer) = s.doc.layer(l) {
-                    layers.push(layer.clone());
-                }
-            }
-        }
-        for (leaf, _) in s.doc.leaves_of(*id)? {
-            if let bc_doc::Kind::Image { source, .. } = &leaf.kind {
-                if let Some(d) = s.doc.images.get(source) {
-                    images.insert(source.clone(), d.clone());
-                }
-            }
-        }
-        objs.push(m);
-    }
-    w.clipboard_images = images;
-    w.clipboard = objs;
-    w.clipboard_layers = layers;
+    let c = Clip::of(s, &ids)?;
+    w.clipboard_images = c.images;
+    w.clipboard = c.objects;
+    w.clipboard_layers = c.layers;
     Ok(ids)
 }
 
@@ -510,29 +553,12 @@ fn edit_paste(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
         Some(_) => return Err(invalid("offset musi być skończony")),
         None => bc_geom::Affine::IDENTITY,
     };
-    let clip = w.clipboard.clone();
-    let layers = w.clipboard_layers.clone();
-    let images = w.clipboard_images.clone();
-    let s = w.active_mut();
-    for (name, data) in images {
-        s.doc.images.entry(name).or_insert(data);
-    }
-    let mut clip = clip;
-    image_layers(&mut s.doc, &mut clip)?;
-    for l in layers {
-        if s.doc.layer(l.index).is_err() {
-            s.doc.layers.push(l);
-        }
-    }
-    let mut ids = Vec::new();
-    for o in clip {
-        let mut c = crate::edit::clone_new_ids(&mut s.doc, &o);
-        c.transform = (t * c.affine()).as_coeffs();
-        ids.push(c.id);
-        s.doc.objects.push(c);
-    }
-    s.selection = ids.clone();
-    crate::builtin::ensure_in_range(&s.doc, &ids)?;
+    let clip = Clip {
+        objects: w.clipboard.clone(),
+        layers: w.clipboard_layers.clone(),
+        images: w.clipboard_images.clone(),
+    };
+    let ids = clip.paste(w.active_mut(), t)?;
     ok(IdsResult { ids })
 }
 

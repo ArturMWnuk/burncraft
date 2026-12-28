@@ -9,6 +9,7 @@ pub mod gerber;
 pub mod hpgl;
 pub mod image_file;
 pub mod lbrn;
+pub mod pdf;
 pub mod svg;
 pub mod table;
 
@@ -71,7 +72,9 @@ pub struct ImportOptions {
     pub layer_by: LayerBy,
     /// SVG: wymuszone DPI dla px / wartości bez jednostek (inaczej auto-DPI).
     pub dpi: Option<f64>,
-    /// DXF: pomiń tekst (TEXT, MTEXT).
+    /// PDF: numer strony od 1; bez niego pierwsza.
+    pub page: Option<u32>,
+    /// DXF i PDF: pomiń tekst.
     pub ignore_text: bool,
     /// DXF bez $INSUNITS: przyjmowana jednostka (domyślnie mm).
     pub units: Option<Unit>,
@@ -84,6 +87,7 @@ impl Default for ImportOptions {
         ImportOptions {
             layer_by: LayerBy::Color,
             dpi: None,
+            page: None,
             ignore_text: false,
             units: None,
             group: true,
@@ -430,6 +434,8 @@ pub enum Format {
     Excellon,
     /// PNG, JPG, BMP, GIF, TIFF, WebP.
     Image,
+    /// PDF i AI zapisany ze zgodnością PDF.
+    Pdf,
 }
 
 impl Format {
@@ -438,6 +444,7 @@ impl Format {
             "svg" => Some(Format::Svg),
             "dxf" => Some(Format::Dxf),
             "plt" | "hpgl" | "hpg" => Some(Format::Hpgl),
+            "pdf" | "ai" => Some(Format::Pdf),
             "lbrn" => Some(Format::Lbrn),
             "lbrn2" => Some(Format::Lbrn2),
             "gbr" | "ger" | "gbx" | "gtl" | "gbl" | "gts" | "gbs" | "gto" | "gbo" | "gtp"
@@ -457,7 +464,7 @@ impl Format {
 pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError> {
     let unsupported = || {
         IoError::Unsupported(format!(
-            "{} (obsługiwane: svg, dxf, plt/hpgl, lbrn2, gerber, excellon, png, jpg, bmp, gif, tiff, webp)",
+            "{} (obsługiwane: svg, pdf, ai, dxf, plt/hpgl, lbrn2, gerber, excellon, png, jpg, bmp, gif, tiff, webp)",
             path.display()
         ))
     };
@@ -470,6 +477,7 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
     // bywają zapisane jako Gerber — decyduje zawartość
     let fmt = match known {
         None if bc_image::is_image(&data) => Some(Format::Image),
+        None if pdf::sniff(&data) => Some(Format::Pdf),
         None | Some(Format::Gerber | Format::Excellon) if gerber::sniff(&data) => {
             Some(Format::Gerber)
         }
@@ -482,6 +490,7 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
     match fmt {
         Format::Svg => svg::import(&data, opt),
         Format::Dxf => dxf_io::import(&data, opt),
+        Format::Pdf => pdf::import(&data, opt),
         Format::Hpgl => hpgl::import(&data, opt),
         Format::Lbrn2 => lbrn::import_lbrn2(&data, opt),
         Format::Lbrn => lbrn::import_lbrn(&data, opt),
@@ -506,16 +515,18 @@ pub enum ExportFormat {
     /// DXF AC1021 (R2007).
     Dxf2007,
     Hpgl,
+    Pdf,
 }
 
 impl ExportFormat {
-    /// `svg`, `dxf` (= R2007), `dxf-r12`, `dxf-2007`, `hpgl`/`plt`.
+    /// `svg`, `pdf`, `dxf` (= R2007), `dxf-r12`, `dxf-2007`, `hpgl`/`plt`.
     pub fn parse(name: &str) -> Option<ExportFormat> {
         match name.to_ascii_lowercase().as_str() {
             "svg" => Some(ExportFormat::Svg),
             "dxf" | "dxf-2007" | "dxf2007" | "ac1021" => Some(ExportFormat::Dxf2007),
             "dxf-r12" | "dxfr12" | "r12" | "ac1009" => Some(ExportFormat::DxfR12),
             "hpgl" | "plt" => Some(ExportFormat::Hpgl),
+            "pdf" => Some(ExportFormat::Pdf),
             _ => None,
         }
     }
@@ -525,6 +536,7 @@ impl ExportFormat {
             "svg" => Some(ExportFormat::Svg),
             "dxf" => Some(ExportFormat::Dxf2007),
             "plt" | "hpgl" | "hpg" => Some(ExportFormat::Hpgl),
+            "pdf" => Some(ExportFormat::Pdf),
             _ => None,
         }
     }
@@ -536,6 +548,7 @@ impl ExportFormat {
             ExportFormat::DxfR12 => "dxf-r12",
             ExportFormat::Dxf2007 => "dxf",
             ExportFormat::Hpgl => "hpgl",
+            ExportFormat::Pdf => "pdf",
         }
     }
 }
@@ -555,5 +568,6 @@ pub fn export(doc: &Document, fmt: ExportFormat, opt: &ExportOptions) -> Result<
         ExportFormat::DxfR12 => dxf_io::export(doc, true, opt)?,
         ExportFormat::Dxf2007 => dxf_io::export(doc, false, opt)?,
         ExportFormat::Hpgl => hpgl::export(doc, opt)?.into_bytes(),
+        ExportFormat::Pdf => pdf::export(doc, opt)?,
     })
 }

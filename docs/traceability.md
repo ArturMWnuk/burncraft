@@ -87,7 +87,7 @@
 | REQ-02-019 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_019_bake_virtual_array_into_real_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_virtual_array_grid_copies`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_019_editing_source_updates_all_copies` |  |
 | REQ-02-020 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_020_clone_command_and_unlink`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_020_clone_follows_source`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_020_deleting_source_detaches_clones` |  |
 | REQ-02-021 | M1 | verified | `crates/bc-commands/src/tests_m12.rs::req_02_021_helper_objects`<br>`crates/bc-doc/src/model_m12_tests.rs::req_02_021_helper_object_roundtrip` |  |
-| REQ-02-022 | M4 | todo |  |  |
+| REQ-02-022 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_02_022_depth_map_object`<br>`web/e2e/library.spec.ts::req_02_022_depth_map_window` |  |
 | REQ-02-023 | M0 | verified | `crates/bc-doc/src/lib.rs::req_02_023_object_layer_assignment` |  |
 | REQ-02-024 | M0 | verified | `crates/bc-commands/src/tests.rs::req_02_024_transform_rotate_scale_mirror`<br>`crates/bc-doc/src/lib.rs::req_02_024_transform_not_baked` |  |
 | REQ-02-025 | M1 | verified | `crates/bc-commands/src/tests_m1.rs::req_02_025_026_lock_position_and_lock_size` |  |
@@ -141,9 +141,9 @@
 | REQ-02-073 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_073_dxf_units_from_header` |  |
 | REQ-02-074 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_074_dxf_export_ac1009` |  |
 | REQ-02-075 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_075_dxf_export_ac1021` |  |
-| REQ-02-076 | M4 | todo |  |  |
-| REQ-02-077 | M4 | todo |  |  |
-| REQ-02-078 | M4 | todo |  |  |
+| REQ-02-076 | M4 | verified | `crates/bc-io/tests/pdf.rs::req_02_076_ai_file_keeps_image_alpha` |  |
+| REQ-02-077 | M4 | verified | `crates/bc-io/tests/pdf.rs::req_02_077_paths_transforms_and_colours`<br>`crates/bc-io/tests/pdf.rs::req_02_077_page_box_rotation_and_unit`<br>`crates/bc-io/tests/pdf.rs::req_02_077_page_choice`<br>`crates/bc-io/tests/pdf.rs::req_02_077_clipping_cuts_fills_and_skips_outside`<br>`crates/bc-io/tests/pdf.rs::req_02_077_clip_path_may_be_open`<br>`crates/bc-io/tests/pdf.rs::req_02_077_forms_layers_and_hidden_layers`<br>`crates/bc-io/tests/pdf.rs::req_02_077_form_loop_ends`<br>`crates/bc-io/tests/pdf.rs::req_02_077_image_formats`<br>`crates/bc-io/tests/pdf.rs::req_02_077_clipped_image_gets_a_mask`<br>`crates/bc-io/tests/pdf.rs::req_02_077_embedded_font_becomes_curves`<br>`crates/bc-io/tests/pdf.rs::req_02_077_embedded_cff_font_becomes_curves`<br>`crates/bc-io/tests/pdf.rs::req_02_077_text_without_font_stays_editable`<br>`crates/bc-io/tests/pdf.rs::req_02_077_type3_font_draws_its_glyphs`<br>`crates/bc-io/tests/pdf.rs::req_02_077_damaged_and_encrypted_files`<br>`web/e2e/library.spec.ts::req_02_077_pdf_import_asks_for_page` |  |
+| REQ-02-078 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_02_078_pdf_export_and_import_by_command`<br>`crates/bc-io/tests/pdf.rs::req_02_078_export_and_reimport_match`<br>`crates/bc-io/tests/pdf.rs::req_02_078_huge_workspace_uses_user_unit`<br>`web/e2e/library.spec.ts::req_02_078_pdf_export` |  |
 | REQ-02-079 | M6 | todo |  |  |
 | REQ-02-080 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_080_hpgl_import` |  |
 | REQ-02-081 | M1 | verified | `crates/bc-io/tests/import_export.rs::req_02_081_hpgl_export_roundtrip` |  |
@@ -220,7 +220,7 @@
 | REQ-03-041 | M2 | verified | `web/e2e/machine.spec.ts::req_03_041_macros_window` | docs/procedures/M2-gui-checks.md |
 | REQ-03-042 | M3 | verified | `crates/bc-commands/tests/m34_commands.rs::req_03_042_files_window_commands`<br>`web/e2e/files.spec.ts::req_03_042_driver_files_window_list_upload_run_delete`<br>`web/e2e/files.spec.ts::req_03_042_driver_files_window_unsupported_and_english` | docs/procedures/M3-gui-checks.md |
 | REQ-03-043 | M4 | verified | `web/e2e/materials.spec.ts::req_03_043_req_07_083_library_add_edit_apply_delete` | docs/procedures/M4-gui-checks.md |
-| REQ-03-044 | M4 | todo |  |  |
+| REQ-03-044 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_03_044_graphics_library_round_trip`<br>`crates/bc-commands/src/tests_m46.rs::req_03_044_user_folders_and_unsafe_names`<br>`web/e2e/library.spec.ts::req_03_044_art_library_window`<br>`web/e2e/library.spec.ts::req_03_044_user_folder` | docs/procedures/M4-gui-checks.md |
 | REQ-03-045 | M5 | todo |  |  |
 | REQ-03-046 | M2 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_046_037_038_window_commands_of_machine_windows`<br>`web/e2e/machine.spec.ts::req_03_046_preview_window_playback_req_09_001_slider_speed` | docs/procedures/M2-gui-checks.md |
 | REQ-03-047 | M1 | verified | `crates/bc-commands/src/tests_m14c.rs::req_03_047_shape_set_params_edits_parametric_shapes`<br>`web/e2e/app.spec.ts::req_03_024_026_and_req_03_047_properties_numeric_edit`<br>`web/e2e/panels2.spec.ts::req_03_047_shape_parameters_panel_edits_rect_and_polygon` | docs/procedures/M1-gui-checks.md |
@@ -447,9 +447,9 @@
 | REQ-06-010 | M4 | verified | `crates/bc-image/tests/advanced.rs::req_06_010_halftone_lpi_angle_shape`<br>`web/e2e/advanced.spec.ts::req_06_010_new_modes_and_corrections` |  |
 | REQ-06-011 | M4 | verified | `crates/bc-image/tests/advanced.rs::req_06_011_sketch_keeps_edges_only`<br>`crates/bc-image/tests/advanced.rs::req_06_011_sketch_clears_solid_black` |  |
 | REQ-06-012 | M4 | verified | `crates/bc-drivers/tests/image_jobs.rs::req_06_012_grayscale_on_grbl_sends_s_per_pixel`<br>`crates/bc-image/tests/process.rs::req_06_012_grayscale_keeps_levels`<br>`crates/bc-plan/tests/image.rs::req_06_012_grayscale_modulates_power` |  |
-| REQ-06-013 | M4 | todo |  |  |
-| REQ-06-014 | M4 | todo |  |  |
-| REQ-06-015 | M4 | todo |  |  |
+| REQ-06-013 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_06_013_slice_settings_by_command`<br>`crates/bc-plan/tests/image.rs::req_06_013_slices_burn_deeper_areas_more_times`<br>`crates/bc-plan/tests/image.rs::req_06_013_slices_follow_focus_and_rotate` |  |
+| REQ-06-014 | M4 | verified | `crates/bc-plan/tests/image.rs::req_06_014_depth_map_power_follows_depth` |  |
+| REQ-06-015 | M4 | verified | `crates/bc-plan/tests/image.rs::req_06_015_depth_16_keeps_fine_steps` |  |
 | REQ-06-016 | M4 | verified | `crates/bc-image/tests/advanced.rs::req_06_016_pulse_shading_has_minimum_length` |  |
 | REQ-06-017 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_017_brightness` |  |
 | REQ-06-018 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_018_contrast` |  |
@@ -465,7 +465,7 @@
 | REQ-06-028 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_028_pass_through_is_one_to_one`<br>`crates/bc-plan/tests/image.rs::req_06_028_rotated_pass_through_warns` |  |
 | REQ-06-029 | M4 | verified | `crates/bc-image/tests/process.rs::req_06_029_crop`<br>`web/e2e/images.spec.ts::req_06_029_req_06_041_crop_mask_export` |  |
 | REQ-06-030 | M4 | verified | `crates/bc-commands/src/tests_m43.rs::req_06_030_vector_mask_keeps_shape_on_request` |  |
-| REQ-06-031 | M4 | todo |  |  |
+| REQ-06-031 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_06_031_background_removed_offline`<br>`crates/bc-commands/src/tests_m46.rs::req_06_031_own_model_from_settings`<br>`crates/bc-segment/src/lib.rs::req_06_031_builtin_model_separates_object`<br>`crates/bc-segment/src/lib.rs::req_06_031_bad_model_is_an_error`<br>`web/e2e/library.spec.ts::req_06_031_background_button` |  |
 | REQ-06-032 | M4 | verified | `crates/bc-commands/src/tests_m43.rs::req_06_032_calibrate_by_two_points`<br>`web/e2e/advanced.spec.ts::req_06_032_calibrate_with_two_clicks` |  |
 | REQ-06-033 | M4 | verified | `crates/bc-commands/src/tests_m43.rs::req_06_033_trace_creates_path_over_image`<br>`crates/bc-image/tests/trace.rs::req_06_033_threshold_outlines_dark_area`<br>`web/e2e/advanced.spec.ts::req_06_033_trace_dialog` |  |
 | REQ-06-034 | M4 | verified | `crates/bc-image/tests/trace.rs::req_06_034_cutoff_selects_band` |  |
@@ -569,7 +569,7 @@
 | REQ-07-090 | M4 | verified | `crates/bc-commands/tests/material_commands.rs::req_07_090_csv_round_trip_and_spreadsheet_edits`<br>`crates/bc-commands/tests/material_commands.rs::req_07_090_csv_error_names_row_and_changes_nothing` |  |
 | REQ-07-091 | M4 | verified | `crates/bc-commands/tests/material_commands.rs::req_07_091_json_round_trip_with_photos`<br>`crates/bc-commands/tests/material_commands.rs::req_07_091_import_drops_foreign_gcode_macros`<br>`web/e2e/materials.spec.ts::req_07_086_req_07_089_req_07_091_photos_export_and_merge` |  |
 | REQ-07-092 | M4 | todo |  |  |
-| REQ-07-093 | M4 | todo |  |  |
+| REQ-07-093 | M4 | verified | `crates/bc-commands/src/tests_m46.rs::req_07_093_shared_materials_by_command`<br>`crates/bc-commands/src/tests_m46.rs::req_07_093_long_commands_wait_for_the_job`<br>`crates/bc-materials/tests/remote.rs::req_07_093_shared_folder`<br>`crates/bc-materials/tests/remote.rs::req_07_093_http_server`<br>`crates/bc-materials/tests/remote.rs::req_07_093_git_repository`<br>`crates/bc-materials/tests/remote.rs::req_07_093_merge_rules`<br>`crates/bc-materials/tests/remote.rs::req_07_093_unsafe_locations_are_refused`<br>`web/e2e/library.spec.ts::req_07_093_shared_material_library` |  |
 | REQ-07-094 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_094_power_speed_grid`<br>`crates/bc-commands/tests/material_test_commands.rs::req_07_094_uses_free_layers_and_keeps_drawing_settings`<br>`crates/bc-plan/tests/cut_override.rs::req_07_094_objects_with_own_cut_become_separate_ops`<br>`crates/bc-plan/tests/cut_override.rs::req_07_094_group_passes_cut_to_children`<br>`web/e2e/materials.spec.ts::req_07_094_req_07_099_test_plate_to_laser_and_library` |  |
 | REQ-07-095 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_095_any_two_parameters`<br>`crates/bc-commands/tests/material_test_commands.rs::req_07_095_warns_when_device_ignores_parameter`<br>`crates/bc-plan/tests/cut_override.rs::req_07_095_cut_changes_interval_z_pulse_and_scan_offset`<br>`web/e2e/materials.spec.ts::req_07_095_own_cut_settings_in_properties` |  |
 | REQ-07-096 | M4 | verified | `crates/bc-commands/tests/material_test_commands.rs::req_07_096_labels_name_values_and_do_not_touch_samples` |  |

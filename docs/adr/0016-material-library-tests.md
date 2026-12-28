@@ -68,3 +68,7 @@ Kerf to szerokość szczeliny. Pasków jest `n`, a szczelin razem z obrysem w pr
 ### 8. Bezpieczeństwo
 
 `test.create` i `material.apply` tylko zmieniają projekt (poziom `design`). Wypalanie to zawsze osobne `job.start` poziomu `fire`: w oknie wymaga drugiego kliknięcia, a przez MCP podlega ADR 0005 i 0012.
+
+### 9. Biblioteka wspólna (M4.6)
+
+Synchronizację przez folder, HTTP i Git opisuje [ADR 0021](0021-pdf-depth-libraries.md) §5.

@@ -404,7 +404,126 @@ pub struct MergeReport {
     pub conflicts: Vec<ConflictInfo>,
 }
 
+/// Wpis zmieniony po obu stronach od ostatniej synchronizacji.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SyncPolicy {
+    /// Zostaje nowszy.
+    #[default]
+    Newer,
+    /// Zostaje mój.
+    Mine,
+    /// Zostaje wspólny.
+    Theirs,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct SyncCount {
+    pub added: usize,
+    pub updated: usize,
+    pub deleted: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, JsonSchema)]
+pub struct SyncReport {
+    /// Zmiany w mojej bibliotece.
+    pub received: SyncCount,
+    /// Zmiany we wspólnej bibliotece.
+    pub sent: SyncCount,
+    /// Wpisy zmienione po obu stronach.
+    pub conflicts: Vec<ConflictInfo>,
+}
+
+fn count(from: &Library, to: &Library) -> SyncCount {
+    let mut c = SyncCount::default();
+    for e in &to.entries {
+        match from.find(&e.id) {
+            None => c.added += 1,
+            Some(o) if !o.same(e) => c.updated += 1,
+            _ => {}
+        }
+    }
+    c.deleted = from
+        .entries
+        .iter()
+        .filter(|e| to.find(&e.id).is_none())
+        .count();
+    c
+}
+
 impl Library {
+    /// Łączy moją i wspólną bibliotekę, znając stan po ostatniej synchronizacji (`base`).
+    /// Zmiana wygrywa z usunięciem, więc niczyja praca nie ginie.
+    pub fn merge3(
+        base: &Library,
+        mine: &Library,
+        theirs: &Library,
+        policy: SyncPolicy,
+    ) -> (Library, SyncReport) {
+        let mut mine = mine.clone();
+        // ten sam wpis dodany osobno na dwóch komputerach: zostaje wspólny identyfikator
+        let known: Vec<String> = mine.entries.iter().map(|e| e.id.clone()).collect();
+        let mut taken = std::collections::BTreeSet::new();
+        for e in &mut mine.entries {
+            if base.find(&e.id).is_some() || theirs.find(&e.id).is_some() {
+                continue;
+            }
+            let twin = theirs.entries.iter().find(|t| {
+                t.same(e)
+                    && !known.contains(&t.id)
+                    && base.find(&t.id).is_none()
+                    && !taken.contains(&t.id)
+            });
+            if let Some(t) = twin {
+                taken.insert(t.id.clone());
+                *e = t.clone();
+            }
+        }
+        let ids: std::collections::BTreeSet<&String> = mine
+            .entries
+            .iter()
+            .chain(&theirs.entries)
+            .map(|e| &e.id)
+            .collect();
+        let same = |a: Option<&Entry>, b: Option<&Entry>| match (a, b) {
+            (Some(a), Some(b)) => a.same(b),
+            (None, None) => true,
+            _ => false,
+        };
+        let mut out = Library::default();
+        let mut rep = SyncReport::default();
+        for id in ids {
+            let (b, m, t) = (base.find(id), mine.find(id), theirs.find(id));
+            let keep = if same(m, t) || same(m, b) {
+                t
+            } else if same(t, b) {
+                m
+            } else {
+                let e = m.or(t).expect("wpis po którejś stronie");
+                rep.conflicts.push(ConflictInfo {
+                    id: e.id.clone(),
+                    material: e.material.clone(),
+                    thickness: e.thickness,
+                    operation: e.operation.clone(),
+                });
+                match (m, t) {
+                    (Some(a), Some(c)) => Some(match policy {
+                        SyncPolicy::Mine => a,
+                        SyncPolicy::Theirs => c,
+                        SyncPolicy::Newer if a.modified_ms > c.modified_ms => a,
+                        SyncPolicy::Newer => c,
+                    }),
+                    _ => Some(e),
+                }
+            };
+            out.entries.extend(keep.cloned());
+        }
+        out.sort();
+        rep.received = count(&mine, &out);
+        rep.sent = count(theirs, &out);
+        (out, rep)
+    }
+
     pub fn sort(&mut self) {
         self.entries.sort_by_key(|e| e.sort_key());
     }

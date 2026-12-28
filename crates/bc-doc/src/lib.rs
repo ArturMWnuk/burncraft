@@ -12,8 +12,8 @@ pub mod params;
 pub mod text;
 
 pub use image::{
-    image_name, Halftone, HalftoneShape, ImageMask, ImageMode, ImageSettings, Pulse, Sketch,
-    MAX_CURVE, MAX_DPI,
+    image_name, Depth, Halftone, HalftoneShape, ImageMask, ImageMode, ImageSettings, Pulse, Sketch,
+    MAX_CURVE, MAX_DPI, MAX_SLICES,
 };
 
 pub use params::{
@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 11;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -209,7 +209,7 @@ pub enum Kind {
         w: f64,
         h: f64,
         #[serde(default)]
-        settings: ImageSettings,
+        settings: Box<ImageSettings>,
     },
     /// Tekst: opis i gotowe kontury `d` policzone z fontów (ADR 0019 §1).
     Text {

@@ -89,7 +89,7 @@ requirements:
   - {id: "REQ-02-019", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obiekt wirtualnej tablicy (dynamiczna kopia)"}
   - {id: "REQ-02-020", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obiekt-odniesienie (klon)"}
   - {id: "REQ-02-021", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obiekt pomocniczy (linia prowadzaca, nie wycinana)"}
-  - {id: "REQ-02-022", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Obiekt „model 3D / mapa glebi” dla grawerowania 3D"}
+  - {id: "REQ-02-022", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Obiekt „model 3D / mapa glebi” dla grawerowania 3D", note: "M4.6: depth.add, podglad reliefu; import STL w M5"}
   - {id: "REQ-02-023", sec: "2.1", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Atrybut: przypisanie do warstwy (kolor)"}
   - {id: "REQ-02-024", sec: "2.1", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Atrybut: transformacja afiniczna niewypiekana do czasu polecenia"}
   - {id: "REQ-02-025", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Atrybut: blokada pozycji"}
@@ -143,9 +143,9 @@ requirements:
   - {id: "REQ-02-073", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: jednostki z naglowka"}
   - {id: "REQ-02-074", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport DXF AC1009"}
   - {id: "REQ-02-075", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport DXF AC1021"}
-  - {id: "REQ-02-076", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import AI (PDF-based) z kanalem alfa"}
-  - {id: "REQ-02-077", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import PDF"}
-  - {id: "REQ-02-078", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Eksport PDF"}
+  - {id: "REQ-02-076", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import AI (PDF-based) z kanalem alfa", note: "M4.6"}
+  - {id: "REQ-02-077", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import PDF", note: "M4.6: wlasna interpretacja strony, wybor strony"}
+  - {id: "REQ-02-078", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport PDF", note: "M4.6: eksport i ponowny import"}
   - {id: "REQ-02-079", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Import EPS/PS przez Ghostscript (gdy dostepny)", postulat: 90}
   - {id: "REQ-02-080", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Import HPGL/PLT"}
   - {id: "REQ-02-081", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport HPGL/PLT"}
@@ -222,7 +222,7 @@ requirements:
   - {id: "REQ-03-041", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Makra", note: "okno Makra (macro.save/run/delete) + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-042", sec: "3", pri: "MUST", ms: "M3", verify: "manual", status: "verified", text: "Okno Lista plikow na sterowniku", note: "M3.4: okno Lista plikow na sterowniku (files.open/close; lista z rozmiarem i suma, uruchom, usun z potwierdzeniem, wyslij projekt albo plik z dysku; komunikat dla urzadzen bez pamieci plikow) + testy E2E na emulatorze FluidNC; procedura reczna ze zrzutami zgodna", procedure: "docs/procedures/M3-gui-checks.md"}
   - {id: "REQ-03-043", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "verified", text: "Okno Biblioteka materialow", note: "M4.1: okno Biblioteka materialow (material.open/close) + testy E2E; procedura reczna ze zrzutami (M4.1) zgodna", procedure: "docs/procedures/M4-gui-checks.md"}
-  - {id: "REQ-03-044", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "todo", text: "Okno Biblioteka grafik"}
+  - {id: "REQ-03-044", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "verified", text: "Okno Biblioteka grafik", note: "M4.6: okno Biblioteka grafik (library.open/close) + test E2E; procedura reczna ze zrzutami zgodna", procedure: "docs/procedures/M4-gui-checks.md"}
   - {id: "REQ-03-045", sec: "3", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Okno Kamera"}
   - {id: "REQ-03-046", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Podglad", note: "okno Podglad (plan.preview, preview.open/set/close) + testy E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-047", sec: "3", pri: "MUST", ms: "M1", verify: "manual", status: "verified", text: "Okno Wlasciwosci ksztaltu", note: "panel Wlasciwosci (pozycja, rozmiar, obrot, nazwa, notatka) i parametry ksztaltow parametrycznych (shape.set_params) + testy; procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
@@ -449,9 +449,9 @@ requirements:
   - {id: "REQ-06-010", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Halftone (kat, LPI, ksztalt kropki)", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-011", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Sketch", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-012", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Grayscale (modulacja mocy)", note: "M4.2: 256 poziomow mocy, obraz wzorcowy"}
-  - {id: "REQ-06-013", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu 3D Slice (ciecie warstwami glebi)"}
-  - {id: "REQ-06-014", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 8-bit"}
-  - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)"}
+  - {id: "REQ-06-013", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu 3D Slice (ciecie warstwami glebi)", note: "M4.6"}
+  - {id: "REQ-06-014", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Depth map 8-bit", note: "M4.6"}
+  - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)", note: "M4.6: plan 16-bit; wysylka do galvo w M5"}
   - {id: "REQ-06-016", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu)", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-017", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: jasnosc", note: "M4.2"}
   - {id: "REQ-06-018", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: kontrast", note: "M4.2"}
@@ -467,7 +467,7 @@ requirements:
   - {id: "REQ-06-028", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb pass-through (bez przetwarzania)", note: "M4.2: piksel pliku = piksel lasera"}
   - {id: "REQ-06-029", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przycinanie obrazu", note: "M4.2: w pikselach oryginalu"}
   - {id: "REQ-06-030", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Maska wektorowa obrazu", note: "M4.3: keep zostawia ksztalt"}
-  - {id: "REQ-06-031", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Usuwanie tla lokalnym modelem segmentacji offline", postulat: 30, conflict: true}
+  - {id: "REQ-06-031", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Usuwanie tla lokalnym modelem segmentacji offline", postulat: 30, conflict: true, note: "M4.6: U2-Net p w programie albo wlasny plik ONNX"}
   - {id: "REQ-06-032", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Kalibracja rozmiaru obrazu po dwoch punktach", note: "M4.3", postulat: 35}
   - {id: "REQ-06-033", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: prog", note: "M4.3"}
   - {id: "REQ-06-034", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: odciecie", note: "M4.3"}
@@ -571,7 +571,7 @@ requirements:
   - {id: "REQ-07-090", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport/import CSV", note: "M4.1: CSV z separatorem i przecinkiem dziesietnym wg wyboru"}
   - {id: "REQ-07-091", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport/import JSON", note: "M4.1: JSON ze zdjeciami"}
   - {id: "REQ-07-092", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Import .clb"}
-  - {id: "REQ-07-093", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk"}
+  - {id: "REQ-07-093", sec: "7.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Biblioteka zdalna/wspolna (Git/HTTP/folder sieciowy) dla wielu stanowisk", note: "M4.6: folder, HTTP i Git"}
   - {id: "REQ-07-094", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu materialu: siatka moc x predkosc", note: "M4.1: test.create grid: pola z wlasnymi ustawieniami ciecia (Object.cut, schemat 6)"}
   - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)", note: "M4.1: dowolne 2 z 8 parametrow; Q-pulse w modelu i planie, wysylka do galvo w M5; ostrzezenie, gdy sterownik nie obsluguje parametru"}
   - {id: "REQ-07-096", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: etykiety", note: "M4.1: etykiety fontem Hershey, na wlasnej warstwie, nie zachodza na pola"}

@@ -69,6 +69,39 @@ export function confirmDialog(text: string, yes: string): Promise<boolean> {
   });
 }
 
+/** Numer strony pliku PDF do wczytania; `null` = rezygnacja. */
+export function pageDialog(count: number): Promise<number | null> {
+  return new Promise((resolve) => {
+    let answer: number | null = null;
+    const back = document.activeElement as HTMLElement | null;
+    const d = dialog("page-dialog", t("page-title"), () => {
+      back?.focus?.();
+      resolve(answer);
+    });
+    d.box.classList.add("confirm");
+    const page = h("input", { type: "number", min: 1, max: count, step: 1, value: 1, "data-testid": "page-number", "data-command": "file.import", title: t("page-number.title"), "aria-label": t("page-number") });
+    const accept = () => {
+      const n = Number(page.value);
+      if (!Number.isInteger(n) || n < 1 || n > count) return page.select();
+      answer = n;
+      d.close();
+    };
+    d.box.append(
+      h("p", {}, t("page-question", { n: count })),
+      h("label", { class: "td-field" }, h("span", {}, t("page-number")), page),
+      h("div", { class: "row end" },
+        h("button", { "data-testid": "page-cancel", "data-command": "file.import", title: t("dialog-cancel"), onclick: d.close }, t("dialog-cancel")),
+        h("button", { class: "primary", "data-testid": "page-ok", "data-command": "file.import", title: t("file-do-import"), onclick: accept }, t("file-do-import"))));
+    d.root.addEventListener("keydown", (e: KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === "Escape") d.close();
+      if (e.key === "Enter" && e.target === page) accept();
+    });
+    page.focus();
+    page.select();
+  });
+}
+
 export function openSettings(host: DialogHost) {
   host.modal = true;
   const onKey = (e: KeyboardEvent) => {

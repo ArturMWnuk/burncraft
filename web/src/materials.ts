@@ -46,6 +46,26 @@ interface ImportReport {
   warnings: string[];
 }
 
+interface Remote {
+  kind: string;
+  location: string;
+  branch?: string | null;
+  auth_env?: string | null;
+}
+
+interface SyncCount {
+  added: number;
+  updated: number;
+  deleted: number;
+}
+
+interface SyncResult {
+  received: SyncCount;
+  sent: SyncCount;
+  conflicts: ImportReport["conflicts"];
+  warnings: string[];
+}
+
 export const SOURCES = ["co2", "diode", "fiber", "uv", "ir", "other"];
 const MODES = ["line", "fill", "offset_fill", "fill_line", "image", "flood_fill"];
 
@@ -85,6 +105,8 @@ export class MaterialsDialog extends ToolDialog {
   private draft: Draft | null = null;
   private target = 0;
   private merge: { path: string; conflict: string; report: ImportReport } | null = null;
+  /** Widok wspólnej biblioteki; pola przeżywają przerysowanie. */
+  private shared: { kind: string; location: string; branch: string; auth: string; saved: string; last: number | null; conflict: string; result: SyncResult | null; tried: boolean } | null = null;
   private message = "";
   private photos = new Map<string, string>();
   private profiles: string[] = [];
@@ -97,7 +119,7 @@ export class MaterialsDialog extends ToolDialog {
   open(p: { layer?: number } = {}) {
     this.target = Number.isInteger(p.layer) ? Number(p.layer) : this.host.layer;
     if (!this.layer()) this.target = this.host.scene?.layers.find((l) => l.role === "cut")?.index ?? 0;
-    this.draft = this.merge = null;
+    this.draft = this.merge = this.shared = null;
     this.message = "";
     this.show();
     void this.load();
@@ -108,7 +130,7 @@ export class MaterialsDialog extends ToolDialog {
   startNew() {
     const l = this.layer() as any;
     if (!l) return;
-    this.merge = null;
+    this.merge = this.shared = null;
     this.draft = this.toDraft({
       id: "", material: "", thickness: null, operation: "", device: this.host.scene?.device?.name ?? null, source: null, lens_focal: null, note: "", photos: [],
       settings: { mode: l.mode, speed: l.speed, power_max: l.power_max, power_min: l.power_min, passes: l.passes, air_assist: l.air_assist, params: l.params ?? {} },
@@ -246,7 +268,7 @@ export class MaterialsDialog extends ToolDialog {
   private async importFile() {
     const path = await this.pick({ title: t("mat-import"), action: t("mat-choose"), save: false, command: "material.import", types: [{ label: `${t("mat-type-library")} (.json, .csv)`, ext: ["json", "csv"] }] });
     if (!path) return;
-    this.draft = null;
+    this.draft = this.shared = null;
     await this.preview(path, "keep");
   }
 
@@ -278,6 +300,108 @@ export class MaterialsDialog extends ToolDialog {
     this.render();
   }
 
+  // ---------- wspólna biblioteka (REQ-07-093) ----------
+
+  private async openShared() {
+    if (this.shared) {
+      this.shared = null;
+      return this.render();
+    }
+    const r = await this.call<{ remote: Remote | null; last_sync_ms: number | null }>("material.remote");
+    if (r) this.showRemote(r);
+    this.render();
+  }
+
+  private showRemote(r: { remote: Remote | null; last_sync_ms: number | null }) {
+    const m = r.remote;
+    this.draft = this.merge = null;
+    this.message = "";
+    this.shared = { kind: m?.kind ?? "folder", location: m?.location ?? "", branch: m?.branch ?? "", auth: m?.auth_env ?? "", saved: "", last: r.last_sync_ms, conflict: this.shared?.conflict ?? "newer", result: null, tried: false };
+    if (m) this.shared.saved = this.remoteKey(this.shared);
+  }
+
+  private remoteOf(s: NonNullable<MaterialsDialog["shared"]>): Remote {
+    return { kind: s.kind, location: s.location.trim(), ...(s.kind === "git" && s.branch.trim() ? { branch: s.branch.trim() } : {}), ...(s.kind === "http" && s.auth.trim() ? { auth_env: s.auth.trim() } : {}) };
+  }
+
+  private remoteKey(s: NonNullable<MaterialsDialog["shared"]>) {
+    return JSON.stringify(this.remoteOf(s));
+  }
+
+  /** Zapisuje miejsce, gdy się zmieniło. */
+  private async saveRemote(remote: Remote | null): Promise<boolean> {
+    const r = await this.call<{ remote: Remote | null; last_sync_ms: number | null }>("material.remote_set", { remote });
+    if (r) this.showRemote(r);
+    return r !== undefined;
+  }
+
+  private async sync(dry: boolean) {
+    const s = this.shared;
+    if (!s) return;
+    if (this.remoteKey(s) !== s.saved && !(await this.saveRemote(this.remoteOf(s)))) return this.render();
+    const r = await this.call<SyncResult>("material.sync", { conflict: this.shared!.conflict, dry_run: dry });
+    if (r && this.shared) {
+      this.shared.result = r;
+      this.shared.tried = dry;
+      if (!dry) {
+        this.shared.last = Date.now();
+        this.message = t("mat-synced");
+        return this.load();
+      }
+    }
+    this.render();
+  }
+
+  private sharedView(s: NonNullable<MaterialsDialog["shared"]>): HTMLElement[] {
+    const edit = (k: "location" | "branch" | "auth") => (v: string) => {
+      s[k] = v;
+      s.result = null;
+    };
+    const r = s.result;
+    const line = (key: string, c: SyncCount) => h("li", {}, t(key, { added: c.added, updated: c.updated, deleted: c.deleted }));
+    return [
+      h("h3", { class: "mat-name" }, t("mat-shared-title")),
+      h("p", { class: "muted" }, t("mat-shared-help")),
+      this.select("kind", "material.remote_set", s.kind, ["folder", "http", "git"], (v) => {
+        s.kind = v;
+        s.location = "";
+        s.result = null;
+        this.render();
+      }),
+      this.text("location", "material.remote_set", s.location, edit("location"), { placeholder: t(`mat-location-${s.kind}`) }),
+      ...(s.kind === "git" ? [this.text("branch", "material.remote_set", s.branch, edit("branch"), { placeholder: t("mat-branch-default") })] : []),
+      ...(s.kind === "http" ? [this.text("auth", "material.remote_set", s.auth, edit("auth")), h("p", { class: "muted" }, t("mat-auth-help"))] : []),
+      h("div", { class: "row mat-actions" },
+        ...(s.kind === "folder" ? [this.button("folder", "material.remote_set", async () => {
+          const path = await fileDialog(this.host, { title: t("mat-folder"), action: t("mat-choose"), save: false, folder: true, command: "material.remote_set", types: [{ label: `${t("mat-type-json")} (.json)`, ext: ["json"] }] });
+          if (!this.root) return;
+          this.host.modal = true;
+          if (path) edit("location")(path);
+          this.render();
+        })] : []),
+        this.button("disconnect", "material.remote_set", async () => {
+          if (await this.saveRemote(null)) this.message = t("mat-disconnected");
+          this.render();
+        }, { disabled: !s.saved })),
+      this.select("policy", "material.sync", s.conflict, ["newer", "mine", "theirs"], (v) => {
+        s.conflict = v;
+        s.result = null;
+        this.render();
+      }),
+      h("p", { class: "muted", "data-testid": "mat-last-sync" }, s.last ? t("mat-last-sync", { date: new Date(s.last).toLocaleString(getLang()) }) : t("mat-never-synced")),
+      ...(r ? [
+        h("ul", { class: "mat-conflicts", "data-testid": "mat-sync-result" }, line(s.tried ? "mat-will-receive" : "mat-received", r.received), line(s.tried ? "mat-will-send" : "mat-sent", r.sent)),
+        ...(r.conflicts.length ? [h("p", {}, t("mat-both-changed")), h("ul", { class: "mat-conflicts", "data-testid": "mat-sync-conflicts" }, ...r.conflicts.slice(0, 50).map((c) => h("li", {}, entryName(c))))] : []),
+        ...(r.warnings.length ? [h("ul", { class: "td-warnings" }, ...r.warnings.map((w) => h("li", {}, w)))] : []),
+      ] : []),
+      h("p", { class: "note" }, t("mat-merge-note")),
+      h("div", { class: "row mat-actions" },
+        h("span", { class: "grow" }),
+        this.button("sync-check", "material.sync", () => void this.sync(true)),
+        this.button("sync", "material.sync", () => void this.sync(false), { cls: "primary" })),
+    ];
+  }
+
   // ---------- widok ----------
 
   protected view() {
@@ -300,13 +424,14 @@ export class MaterialsDialog extends ToolDialog {
         }) : ""),
       h("div", { class: "mat-body" },
         h("div", { class: "mat-tree", "data-scroll": "tree", "data-testid": "mat-tree" }, ...this.tree()),
-        h("div", { class: "mat-detail", "data-scroll": "detail" }, ...(this.merge ? this.mergeView() : this.draft ? this.form(this.draft) : this.detail()))),
+        h("div", { class: "mat-detail", "data-scroll": "detail" }, ...(this.shared ? this.sharedView(this.shared) : this.merge ? this.mergeView() : this.draft ? this.form(this.draft) : this.detail()))),
       this.errorLine(),
       h("p", { class: "muted mat-message", role: "status", "data-testid": "mat-message" }, this.message),
       h("div", { class: "row" },
         this.button("new", "material.save", () => this.startNew()),
         this.button("import", "material.import", () => void this.importFile()),
         this.button("export", "material.export", () => void this.exportFile(), { disabled: !this.data.total }),
+        this.button("shared", "material.remote", () => void this.openShared(), { pressed: this.shared !== null }),
         h("span", { class: "grow" }),
         this.button("test", "test.open", () => {
           this.host.exec("material.close");
@@ -323,10 +448,10 @@ export class MaterialsDialog extends ToolDialog {
         h("span", { class: "mat-mm" }, th.thickness === null ? t("mat-any") : `${show(th.thickness)} mm`),
         h("div", { class: "mat-ops" }, ...th.operations.map((o) => h("button", {
           type: "button", "data-testid": `mat-entry-${o.id}`, "data-command": "material.get", title: [entryName({ ...m, ...th, ...o }), o.device].filter(Boolean).join(", "),
-          "aria-pressed": String(o.id === this.selected && !this.draft && !this.merge),
+          "aria-pressed": String(o.id === this.selected && !this.draft && !this.merge && !this.shared),
           onclick: () => {
             this.selected = o.id;
-            this.draft = this.merge = null;
+            this.draft = this.merge = this.shared = null;
             this.message = "";
             this.render();
             void this.loadPhotos();

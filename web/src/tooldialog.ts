@@ -4,7 +4,7 @@
 
 import { h, parseNum } from "./dom";
 import { t } from "./i18n";
-import { Rpc } from "./rpc";
+import { Rpc, RpcError } from "./rpc";
 import { Scene } from "./scene";
 
 export interface ToolDialogHost {
@@ -26,6 +26,8 @@ export abstract class ToolDialog {
   protected box: HTMLElement | null = null;
   protected busy = false;
   protected error = "";
+  /** Kod błędu z hosta (np. `exists`), gdy polecenie się nie udało. */
+  protected errorCode = "";
   /** Wciśnięty przycisk myszy w oknie: przerysowanie czeka, bo podmiana kontrolki połyka kliknięcie. */
   private pressed = false;
   private waiting = false;
@@ -110,13 +112,14 @@ export abstract class ToolDialog {
   protected async call<T>(id: string, params: unknown = {}, change = true): Promise<T | undefined> {
     if (this.busy) return undefined;
     this.busy = true;
-    this.error = "";
+    this.error = this.errorCode = "";
     if (change) this.render();
     try {
       this.host.commandLog.push(id);
       return await this.host.rpc.execute<T>(id, params);
     } catch (e) {
       this.error = String((e as Error).message ?? e);
+      this.errorCode = (e instanceof RpcError && e.data?.code) || "";
       return undefined;
     } finally {
       this.busy = false;

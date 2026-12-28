@@ -126,7 +126,8 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
       host.modal = false;
       resolve(path);
     };
-    const withExt = (name: string) => (type.ext.some((x) => name.toLowerCase().endsWith(`.${x}`)) ? name : `${name}.${type.ext[0]}`);
+    // wpisane rozszerzenie innego z oferowanych typów też wybiera format
+    const withExt = (name: string) => (o.types.some((y) => y.ext.some((x) => name.toLowerCase().endsWith(`.${x}`))) ? name : `${name}.${type.ext[0]}`);
     const browse = (dir?: string, ext: string[] = type.ext) => host.rpc.call<Listing>("gui.browse", { ...(dir ? { dir } : {}), ext });
     const fail = (e: unknown) => (error.textContent = String((e as Error).message ?? e));
 

@@ -22,4 +22,5 @@ thiserror.workspace = true
 schemars = "1"
 base64.workspace = true
 bc-codes.workspace = true
+bc-segment.workspace = true
 chrono.workspace = true

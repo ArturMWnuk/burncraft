@@ -9,11 +9,13 @@ mod builtin;
 mod codes;
 mod data;
 mod deform;
+mod depth;
 mod edit;
 mod files;
 pub mod fonts;
 pub mod gcode;
 mod images;
+mod library;
 mod machine;
 mod materials;
 mod mattest;
@@ -211,6 +213,8 @@ impl Registry {
         structure::register_all(&mut r);
         files::register_all(&mut r);
         images::register_all(&mut r);
+        depth::register_all(&mut r);
+        library::register_all(&mut r);
         trace::register_all(&mut r);
         text::register_all(&mut r);
         codes::register_all(&mut r);
@@ -557,3 +561,5 @@ mod tests_m43;
 mod tests_m44;
 #[cfg(test)]
 mod tests_m45;
+#[cfg(test)]
+mod tests_m46;

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://burncraft.invalid/schemas/document/6.json",
-  "title": "BurnCraft document.json (schemat 9)",
+  "title": "BurnCraft document.json (schemat 11)",
   "description": "Zawartość pliku document.json w archiwum .bcraft. Jednostki: mm, oś Y w górę (ADR 0003).",
   "type": "object",
   "required": ["schema", "name", "units", "workspace", "layers", "objects", "next_id"],
   "properties": {
-    "schema": { "const": 10 },
+    "schema": { "const": 11 },
     "name": { "type": "string" },
     "units": { "const": "mm" },
     "workspace": {

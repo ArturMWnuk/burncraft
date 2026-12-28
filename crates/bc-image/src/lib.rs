@@ -18,7 +18,13 @@ use std::sync::{Arc, Mutex, OnceLock};
 use bc_doc::{Document, ImageSettings, Kind, Object};
 use bc_geom::Affine;
 
-pub use codec::{decode, embed, embed_limited, encode, Embedded, OutFormat, MAX_PIXELS, MAX_SIDE};
+mod relief;
+pub use relief::shaded_relief;
+
+pub use codec::{
+    cut_out, decode, embed, embed_limited, encode, png_gray16, png_raw, samples, Embedded,
+    OutFormat, Samples8, MAX_PIXELS, MAX_SIDE,
+};
 pub use decoded::{Decoded, Tile};
 pub use raster::{tone_lut, Grid, Placement, Raster, MAX_GRID};
 pub use trace::{trace, TraceOptions, Traced};

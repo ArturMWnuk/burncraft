@@ -61,6 +61,16 @@ pub fn pixel_power(v: u8, p: &RasterParams) -> f64 {
     }
 }
 
+/// Moc piksela mapy głębi 16-bit: 65535 = bez wiązki, 0 = `power_max`.
+pub fn depth_power(v: u16, p: &RasterParams) -> f64 {
+    if v == u16::MAX {
+        return 0.0;
+    }
+    let k = f64::from(u16::MAX - v) / 65535.0;
+    let pw = p.power_min + (p.power_max - p.power_min) * k;
+    (pw * 1e5).round() / 1e5
+}
+
 /// Ruchy skanowania bitmapy (wiersze od góry; puste wiersze pominięte).
 pub fn bitmap_moves(b: &Bitmap, p: &RasterParams) -> Vec<Move> {
     let mut out = Vec::new();
@@ -164,22 +174,32 @@ pub(crate) fn image_moves(r: &Raster, p: &RasterParams, offset: f64) -> Option<V
     let g = *r.grid();
     let rot = Affine::rotate(g.angle.to_radians());
     let powers: [f64; 256] = std::array::from_fn(|v| pixel_power(v as u8, p));
+    let deep = r.is_deep();
     let mut out = Vec::new();
     let mut line = vec![255u8; r.cols() as usize];
+    let mut line16 = vec![65535u16; if deep { r.cols() as usize } else { 0 }];
+    // moc każdego piksela wiersza, %
+    let mut watt = vec![0.0f64; r.cols() as usize];
     let mut runs: Vec<(usize, usize, f64)> = Vec::new();
     let mut forward = true;
     for row in 0..r.rows() {
-        r.row(row, &mut line);
-        let Some(first) = line.iter().position(|&v| powers[usize::from(v)] > 0.0) else {
+        if deep {
+            r.row16(row, &mut line16);
+            for (w, &v) in watt.iter_mut().zip(&line16) {
+                *w = depth_power(v, p);
+            }
+        } else {
+            r.row(row, &mut line);
+            for (w, &v) in watt.iter_mut().zip(&line) {
+                *w = powers[usize::from(v)];
+            }
+        }
+        let Some(first) = watt.iter().position(|&w| w > 0.0) else {
             continue;
         };
-        let last = line
-            .iter()
-            .rposition(|&v| powers[usize::from(v)] > 0.0)
-            .unwrap_or(first);
+        let last = watt.iter().rposition(|&w| w > 0.0).unwrap_or(first);
         runs.clear();
-        for (i, &v) in line[first..=last].iter().enumerate() {
-            let w = powers[usize::from(v)];
+        for (i, &w) in watt[first..=last].iter().enumerate() {
             match runs.last_mut() {
                 Some((_, e, pw)) if *pw == w => *e = first + i + 1,
                 _ => runs.push((first + i, first + i + 1, w)),

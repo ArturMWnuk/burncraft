@@ -640,7 +640,7 @@ pub(crate) fn common_parent(
     Ok(parent)
 }
 
-fn object_group(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+pub(crate) fn object_group(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: Ids = parse(p)?;
     let ids = s.targets(&p.ids)?;
     let parent = common_parent(&s.doc, &ids)?;

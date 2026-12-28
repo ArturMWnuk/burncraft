@@ -63,6 +63,10 @@ impl Store {
         Store { dir: dir.into() }
     }
 
+    pub(crate) fn dir(&self) -> &std::path::Path {
+        &self.dir
+    }
+
     fn file(&self) -> PathBuf {
         self.dir.join("materials.json")
     }

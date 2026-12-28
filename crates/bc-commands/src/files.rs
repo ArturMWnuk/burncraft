@@ -46,7 +46,7 @@ fn yes() -> bool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ImportParams {
-    /// Plik .svg, .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln), obraz (.png, .jpg, .bmp, .gif, .tif, .webp) albo G-code (.nc, .gc, .gcode).
+    /// Plik .svg, .pdf, .ai (zapisany ze zgodnością PDF), .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln), obraz (.png, .jpg, .bmp, .gif, .tif, .webp) albo G-code (.nc, .gc, .gcode).
     path: String,
     #[serde(default)]
     layer_by: LayerByParam,
@@ -56,7 +56,10 @@ struct ImportParams {
     /// SVG: DPI dla px/wartości bez jednostek (domyślnie wykrywane z generatora).
     #[serde(default)]
     dpi: Option<f64>,
-    /// DXF: pomiń tekst (domyślnie tekst jest wczytywany i można go edytować).
+    /// PDF: numer strony od 1 (domyślnie pierwsza).
+    #[serde(default)]
+    page: Option<u32>,
+    /// DXF i PDF: pomiń tekst. Domyślnie tekst jest wczytywany: z PDF z osadzonym fontem jako krzywe, poza tym do edycji.
     #[serde(default)]
     ignore_text: bool,
     /// DXF bez $INSUNITS: jednostka pliku (domyślnie mm).
@@ -74,7 +77,33 @@ struct ImportResult {
     warnings: Vec<String>,
 }
 
-fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+const MAX_PDF: u64 = 512 << 20;
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct PagesParams {
+    /// Plik .pdf albo .ai.
+    path: String,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct PagesResult {
+    pages: usize,
+}
+
+fn pdf_pages(_: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let p: PagesParams = parse(p)?;
+    let f = std::path::Path::new(&p.path);
+    let err = |e: std::io::Error| CmdError::new("failed", format!("{}: {e}", f.display()));
+    if std::fs::metadata(f).map_err(err)?.len() > MAX_PDF {
+        return Err(invalid(format!("{}: plik jest za duży", f.display())));
+    }
+    ok(PagesResult {
+        pages: bc_io::pdf::page_count(&std::fs::read(f).map_err(err)?).map_err(io_err)?,
+    })
+}
+
+pub(crate) fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: ImportParams = parse(p)?;
     // G-code: program do podglądu i uruchamiania (REQ-02-089)
     if crate::gcode::is_gcode_path(std::path::Path::new(&p.path)) {
@@ -103,6 +132,7 @@ fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let opt = ImportOptions {
         layer_by,
         dpi: p.dpi,
+        page: p.page,
         ignore_text: p.ignore_text,
         units: p.units.map(|u| match u {
             UnitParam::Mm => Unit::Mm,
@@ -132,7 +162,7 @@ fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 struct ExportParams {
     /// Plik docelowy.
     path: String,
-    /// svg, dxf (AC1021), dxf-r12 (AC1009), hpgl, gcode (GRBL); domyślnie z rozszerzenia (.gcode/.nc/.gc = G-code GRBL).
+    /// svg, pdf, dxf (AC1021), dxf-r12 (AC1009), hpgl, gcode (GRBL); domyślnie z rozszerzenia (.gcode/.nc/.gc = G-code GRBL).
     #[serde(default)]
     format: Option<String>,
     /// Tylko te obiekty (domyślnie cały dokument).
@@ -173,10 +203,10 @@ fn file_export(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     }
     let fmt = match &p.format {
         Some(f) => ExportFormat::parse(f)
-            .ok_or_else(|| invalid(format!("nieznany format {f} (svg, dxf, dxf-r12, hpgl)")))?,
+            .ok_or_else(|| invalid(format!("nieznany format {f} (svg, pdf, dxf, dxf-r12, hpgl)")))?,
         None => ExportFormat::from_path(&path).ok_or_else(|| {
             invalid(
-                "nie rozpoznano formatu z rozszerzenia — podaj format (svg, dxf, dxf-r12, hpgl)",
+                "nie rozpoznano formatu z rozszerzenia — podaj format (svg, pdf, dxf, dxf-r12, hpgl)",
             )
         })?,
     };
@@ -209,14 +239,14 @@ pub(crate) fn register_all(r: &mut Registry) {
             executor: crate::Executor::Document,
             id: "file.import",
             title: "Importuj",
-            description: "Importuje SVG, DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
+            description: "Importuje SVG, PDF, AI (zapisany ze zgodnością PDF), DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
             params_schema: schema_of::<ImportParams>(),
             result_schema: schema_of::<ImportResult>(),
             undoable: true,
             requires_device: false,
             safety_tier: SafetyTier::Design,
             shortcut: Some("Ctrl+I"),
-            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-082", "REQ-02-083", "REQ-02-092", "REQ-15-029", "REQ-02-089", "REQ-02-067", "REQ-02-096", "REQ-02-097", "REQ-02-098", "REQ-02-099", "REQ-02-100", "REQ-02-101", "REQ-02-102"],
+            requirements: &["REQ-02-062", "REQ-02-064", "REQ-02-065", "REQ-02-066", "REQ-02-068", "REQ-02-069", "REQ-02-070", "REQ-02-071", "REQ-02-072", "REQ-02-073", "REQ-02-080", "REQ-02-082", "REQ-02-083", "REQ-02-092", "REQ-15-029", "REQ-02-089", "REQ-02-067", "REQ-02-096", "REQ-02-097", "REQ-02-098", "REQ-02-099", "REQ-02-100", "REQ-02-101", "REQ-02-102", "REQ-02-076", "REQ-02-077"],
         },
         file_import,
     );
@@ -224,16 +254,33 @@ pub(crate) fn register_all(r: &mut Registry) {
         r,
         CommandSpec {
             executor: crate::Executor::Document,
+            id: "file.pdf_pages",
+            title: "Liczba stron PDF",
+            description: "Podaje liczbę stron pliku PDF albo AI; stronę do wczytania wybiera parametr page polecenia file.import.",
+            params_schema: schema_of::<PagesParams>(),
+            result_schema: schema_of::<PagesResult>(),
+            undoable: false,
+            requires_device: false,
+            safety_tier: SafetyTier::Read,
+            shortcut: None,
+            requirements: &["REQ-02-077"],
+        },
+        pdf_pages,
+    );
+    add(
+        r,
+        CommandSpec {
+            executor: crate::Executor::Document,
             id: "file.export",
             title: "Eksportuj",
-            description: "Eksportuje dokument lub zaznaczone obiekty do SVG (mm), DXF AC1021/AC1009 albo HPGL. Pliki .gcode/.nc/.gc (lub format gcode) zapisuje jak gcode.export (sterownik grbl).",
+            description: "Eksportuje dokument lub zaznaczone obiekty do SVG (mm), PDF (1:1, warstwy jako warstwy PDF), DXF AC1021/AC1009 albo HPGL. Pliki .gcode/.nc/.gc (lub format gcode) zapisuje jak gcode.export (sterownik grbl).",
             params_schema: schema_of::<ExportParams>(),
             result_schema: schema_of::<ExportResult>(),
             undoable: false,
             requires_device: false,
             safety_tier: SafetyTier::Design,
             shortcut: Some("Ctrl+E"),
-            requirements: &["REQ-02-063", "REQ-02-074", "REQ-02-075", "REQ-02-081", "REQ-15-030", "REQ-02-090"],
+            requirements: &["REQ-02-063", "REQ-02-074", "REQ-02-075", "REQ-02-081", "REQ-15-030", "REQ-02-090", "REQ-02-078"],
         },
         file_export,
     );

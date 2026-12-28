@@ -3,7 +3,7 @@
 
 import "./style.css";
 import { toolCursor } from "./cursors";
-import { confirmDialog, DialogHost, keyCombo, openSettings, openShortcuts } from "./dialogs";
+import { confirmDialog, DialogHost, keyCombo, openSettings, openShortcuts, pageDialog } from "./dialogs";
 import { h } from "./dom";
 import { fileDialog, FileType, rememberFile } from "./filedialog";
 import { inRect, pick } from "./hit";
@@ -25,6 +25,7 @@ import { IMAGE_EXT, ImagesDialog } from "./images";
 import { TraceDialog } from "./trace";
 import { FontManager, FontManagerHost } from "./fontmanager";
 import { CodeDialog } from "./codedialog";
+import { LibraryDialog } from "./librarydialog";
 import { DataDialog } from "./datadialog";
 import { TextDialog } from "./textdialog";
 import { saveStyle, TextTool, TextToolHost } from "./texttool";
@@ -63,7 +64,8 @@ const TAB_KEY = "bc.panelTab";
 
 /** Typy plików okna plików; polecenie rejestru wykonuje zapis albo odczyt. */
 const PROJECT_EXT = ["bcraft", "bcraft-template", "lbrn2", "lbrn"];
-const IMPORT_EXT = ["svg", "dxf", "plt", "hpgl", "hpg", "lbrn2", "lbrn", "gcode", "gc", "nc", "ngc"];
+const PDF_EXT = ["pdf", "ai"];
+const IMPORT_EXT = ["svg", ...PDF_EXT, "dxf", "plt", "hpgl", "hpg", "lbrn2", "lbrn", "gcode", "gc", "nc", "ngc"];
 
 const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers", "edges", "align"];
 
@@ -106,6 +108,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   fontManager = new FontManager(this);
   /** Okna Kod i Dane zmienne (M4.5). */
   codes = new CodeDialog(this);
+  /** Biblioteka grafik (REQ-03-044). */
+  library = new LibraryDialog(this);
   data = new DataDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
@@ -292,7 +296,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       "file.import": { ...base, name: "", title: t("file-title-import"), action: t("file-do-import"), save: false, types: [{ label: t("file-type-any"), ext: [...IMPORT_EXT, ...IMAGE_EXT, ...GERBER_EXT, ...DRILL_EXT] }, type("file-type-drawing", IMPORT_EXT), type("file-type-image", IMAGE_EXT), { label: `${t("file-type-pcb")} (.gbr, .gtl, .gbl, .drl…)`, ext: [...GERBER_EXT, ...DRILL_EXT] }] },
       "file.save": { ...base, title: t("file-title-save"), action: t("file-do-save"), save: true, types: [type("file-type-project", ["bcraft"])] },
       "file.export": { ...base, title: t("file-title-export"), action: t("file-do-export"), save: true,
-        types: [type("file-type-svg", ["svg"]), type("file-type-dxf", ["dxf"]), type("file-type-hpgl", ["plt"])] },
+        types: [type("file-type-svg", ["svg"]), type("file-type-pdf", ["pdf"]), type("file-type-dxf", ["dxf"]), type("file-type-hpgl", ["plt"])] },
       "gcode.export": { ...base, title: t("file-title-gcode"), action: t("file-do-export"), save: true, types: [type("file-type-gcode", ["gcode", "nc", "gc"])] },
     }[id];
     if (!o) return;
@@ -304,7 +308,17 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       this.exec("pcb.open", { path });
       return;
     }
-    const r = await this.run(id, { path });
+    const params: { path: string; page?: number } = { path };
+    if (id === "file.import" && PDF_EXT.includes(path.split(".").pop()!.toLowerCase())) {
+      const r = (await this.run("file.pdf_pages", { path })) as { pages: number } | undefined;
+      if (r === undefined) return;
+      if (r.pages > 1) {
+        const page = await pageDialog(r.pages);
+        if (page === null) return;
+        params.page = page;
+      }
+    }
+    const r = await this.run(id, params);
     if (r !== undefined && id === "file.save") rememberFile(path);
     await this.refresh();
   }
@@ -438,6 +452,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.text.retranslate();
     this.fontManager.retranslate();
     this.codes.retranslate();
+    this.library.retranslate();
     this.data.retranslate();
     this.buildToolbar();
     if (this.scene) {
@@ -601,6 +616,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "text.close": () => this.text.close(),
     "code.open": () => (this.textTool.leave(), this.codes.open()),
     "code.close": () => this.codes.close(),
+    "library.open": () => (this.textTool.leave(), this.library.open()),
+    "library.close": () => this.library.close(),
     "data.open": () => (this.textTool.leave(), this.data.open()),
     "data.close": () => this.data.close(),
     "font.open": () => (this.textTool.leave(), this.fontManager.open()),
@@ -681,6 +698,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.trace.refresh();
         this.text.refresh();
         this.codes.refresh();
+        this.library.refresh();
         this.data.refresh();
         this.panels.update(s);
         this.renderTabs(s);
@@ -1286,6 +1304,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("font.open", "tb-fonts", "fonts", {}, "fonts-btn"),
       win("code.open", "tb-code", "code", {}, "code-btn"),
       win("data.open", "tb-data", "data", {}, "data-btn"),
+      win("library.open", "tb-library", "library", {}, "library-btn"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

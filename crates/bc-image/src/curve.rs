@@ -1,6 +1,7 @@
 //! Krzywa przez punkty: monotoniczna interpolacja sześcienna (Fritsch i Carlson 1980).
 //! Nie wychodzi poza punkty, a przed pierwszym i za ostatnim jest pozioma.
 
+#[derive(Debug)]
 pub(crate) struct Curve {
     p: Vec<[f64; 2]>,
     /// Nachylenia w punktach.

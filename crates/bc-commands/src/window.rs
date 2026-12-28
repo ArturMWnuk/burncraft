@@ -606,6 +606,20 @@ pub(crate) fn register_all(r: &mut Registry) {
     );
     add_req::<Empty, Empty>(
         r,
+        "library.open",
+        "Biblioteka grafik",
+        "Otwiera okno Biblioteka grafik: miniatury, kategorie, wstawianie i zapis zaznaczenia.",
+        &["REQ-01-029", "REQ-03-044"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "library.close",
+        "Zamknij okno Biblioteka grafik",
+        "Zamyka okno Biblioteka grafik.",
+        &["REQ-01-029", "REQ-03-044"],
+    );
+    add_req::<Empty, Empty>(
+        r,
         "trace.open",
         "Trasowanie",
         "Otwiera okno Trasowanie: zamiana obrazu na ścieżki z podglądem oraz trasowanie listy plików.",

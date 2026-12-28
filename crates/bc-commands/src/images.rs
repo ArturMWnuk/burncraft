@@ -48,7 +48,10 @@ pub(crate) fn image(
 }
 
 /// Ustawienia po dopisaniu zmienianych pól; `null` przywraca wartość domyślną.
-fn merged(old: &ImageSettings, patch: Map<String, Value>) -> Result<ImageSettings, CmdError> {
+pub(crate) fn merged(
+    old: &ImageSettings,
+    patch: Map<String, Value>,
+) -> Result<ImageSettings, CmdError> {
     let mut v = serde_json::to_value(old).map_err(|e| CmdError::new("failed", e.to_string()))?;
     let m = v.as_object_mut().expect("ustawienia są obiektem");
     for (k, x) in patch {
@@ -64,7 +67,7 @@ fn merged(old: &ImageSettings, patch: Map<String, Value>) -> Result<ImageSetting
 }
 
 /// Rozmiar oryginału w pikselach i głębia bitowa.
-fn original(doc: &Document, source: &str) -> Result<(u32, u32, u8), CmdError> {
+pub(crate) fn original(doc: &Document, source: &str) -> Result<(u32, u32, u8), CmdError> {
     let data = doc
         .images
         .get(source)
@@ -92,7 +95,7 @@ fn on_laser_grid(
     let (o, ..) = image(&s.doc, id)?;
     let mut o = o.clone();
     if let (Some(new), Kind::Image { settings, .. }) = (settings, &mut o.kind) {
-        *settings = new;
+        **settings = new;
     }
     let p = &s.doc.layer(o.layer)?.params;
     let parent = s.doc.parent_affine(id).unwrap_or(Affine::IDENTITY);
@@ -213,7 +216,7 @@ pub(crate) fn image_place(s: &mut Session, p: Value) -> Result<Value, CmdError> 
             source,
             w,
             h,
-            settings,
+            settings: Box::new(settings),
         },
     )?;
     let o = s.doc.find_mut(id).expect("dodany");
@@ -239,12 +242,13 @@ struct SetParams {
     #[serde(default)]
     ids: Option<Vec<ObjectId>>,
     /// Zmieniane pola: mode (threshold, ordered, atkinson, dither, stucki, jarvis, sierra,
-    /// burkes, newsprint, grayscale, halftone, sketch, pulse), threshold 0–255, brightness i contrast −100…100,
+    /// burkes, newsprint, grayscale, halftone, sketch, pulse, slice, depth, depth16), threshold 0–255, brightness i contrast −100…100,
     /// gamma 0,1–10, negative, mirror_x, mirror_y, pass_through, dpi (null = odstęp linii
     /// warstwy), sharpen 0–500 %, sharpen_radius (punkty lasera), equalize, black_point
     /// i white_point 0–255, curve ([[wejście, wyjście]…] 0–255), power_curve ([[zaczernienie
     /// %, moc %]…]), halftone {lpi, angle, shape: round|ellipse|diamond|line}, sketch
-    /// {radius, strength}, pulse {cell, min} w mm. Przycięcie i maskę ustawiają image.crop i image.mask.
+    /// {radius, strength}, pulse {cell, min} w mm, depth {relief mm, slices, rotate, follow_focus}
+    /// dla trybów slice, depth i depth16. Przycięcie i maskę ustawiają image.crop i image.mask.
     settings: Map<String, Value>,
 }
 
@@ -263,7 +267,7 @@ fn image_set(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     for id in &ids {
         let new = merged(image(&s.doc, *id)?.2, p.settings.clone())?;
         if let Some(Kind::Image { settings, .. }) = s.doc.find_mut(*id).map(|o| &mut o.kind) {
-            *settings = new;
+            **settings = new;
         }
     }
     ok(IdsResult { ids })
@@ -721,7 +725,7 @@ pub(crate) fn plan_images(s: &Session, selection_only: bool) -> Result<Vec<PlanI
 pub(crate) fn register_all(r: &mut Registry) {
     use SafetyTier::*;
     add::<PlaceParams, PlaceResult>(r, "image.place", "Wstaw obraz", "Wstawia obraz (PNG, JPG, BMP, GIF, TIFF 8/16 bit, WebP, HEIC) w podanym miejscu i rozmiarze na warstwę w trybie Image. Dane są zapisywane w projekcie, a ustawienia nie zmieniają oryginału.", Design, true, &["REQ-02-017", "REQ-15-035", "REQ-07-007", "REQ-02-103"], image_place);
-    add::<SetParams, IdsResult>(r, "image.set", "Ustawienia obrazu", "Zmienia przetwarzanie obrazu: tryb (dithery, próg, Grayscale, Halftone, Sketch, Pulse), jasność, kontrast, gamma, krzywe, progi czerni i bieli, ostrzenie, wyrównanie histogramu, negatyw, lustro, DPI, pass-through.", Design, true, &["REQ-02-017", "REQ-06-001", "REQ-06-002", "REQ-06-003", "REQ-06-004", "REQ-06-005", "REQ-06-006", "REQ-06-007", "REQ-06-008", "REQ-06-009", "REQ-06-010", "REQ-06-011", "REQ-06-012", "REQ-06-016", "REQ-06-017", "REQ-06-018", "REQ-06-019", "REQ-06-020", "REQ-06-021", "REQ-06-022", "REQ-06-023", "REQ-06-024", "REQ-06-025", "REQ-06-026", "REQ-06-027", "REQ-06-028"], image_set);
+    add::<SetParams, IdsResult>(r, "image.set", "Ustawienia obrazu", "Zmienia przetwarzanie obrazu: tryb (dithery, próg, Grayscale, Halftone, Sketch, Pulse, Slice, Depth map 8 i 16 bitów), jasność, kontrast, gamma, krzywe, progi czerni i bieli, ostrzenie, wyrównanie histogramu, negatyw, lustro, DPI, pass-through.", Design, true, &["REQ-02-017", "REQ-06-001", "REQ-06-002", "REQ-06-003", "REQ-06-004", "REQ-06-005", "REQ-06-006", "REQ-06-007", "REQ-06-008", "REQ-06-009", "REQ-06-010", "REQ-06-011", "REQ-06-012", "REQ-06-013", "REQ-06-014", "REQ-06-015", "REQ-06-016", "REQ-06-017", "REQ-06-018", "REQ-06-019", "REQ-06-020", "REQ-06-021", "REQ-06-022", "REQ-06-023", "REQ-06-024", "REQ-06-025", "REQ-06-026", "REQ-06-027", "REQ-06-028"], image_set);
     add::<CropParams, IdResult>(r, "image.crop", "Przytnij obraz", "Przycina obraz do prostokąta w pikselach oryginału; piksele zostają na miejscu. Bez rect przywraca cały obraz.", Design, true, &["REQ-06-029", "REQ-02-017"], image_crop);
     add::<MaskParams, MaskResult>(r, "image.mask", "Maska obrazu", "Zamienia zamknięte kształty w maskę obrazu (wypalane jest wnętrze, z invert zewnętrze). Z keep kształt zostaje też w projekcie. Bez mask_ids zdejmuje maskę i oddaje kształt.", Design, true, &["REQ-02-017", "REQ-06-030"], image_mask);
     add::<ExportParams, ExportResult>(r, "image.export", "Zapisz przetworzoną bitmapę", "Zapisuje obraz po przetworzeniu na siatkę lasera (PNG, JPG, BMP, TIFF) — piksel pliku to punkt lasera, w układzie linii skanowania.", Design, false, &["REQ-06-041", "REQ-02-104"], image_export);

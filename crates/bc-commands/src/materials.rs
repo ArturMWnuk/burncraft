@@ -574,8 +574,73 @@ fn import(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
     })
 }
 
+// ---------- wspólna biblioteka (REQ-07-093) ----------
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RemoteSetParams {
+    /// Miejsce wspólnej biblioteki; null = wyłącz (moja biblioteka zostaje bez zmian).
+    remote: Option<bc_materials::Remote>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct RemoteResult {
+    /// null = nie ustawiono.
+    remote: Option<bc_materials::Remote>,
+    /// Ostatnia synchronizacja (ms od epoki).
+    last_sync_ms: Option<u64>,
+}
+
+fn remote_get(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
+    let _: crate::builtin::NoParams = parse(p)?;
+    let (remote, last_sync_ms) = store(w)?.remote().map_err(failed)?;
+    ok(RemoteResult {
+        remote,
+        last_sync_ms,
+    })
+}
+
+fn remote_set(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
+    let mut p: RemoteSetParams = parse(p)?;
+    if let Some(r) = &mut p.remote {
+        r.normalize().map_err(invalid)?;
+    }
+    store(w)?.set_remote(p.remote).map_err(failed)?;
+    remote_get(w, serde_json::json!({}))
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SyncParams {
+    /// Wpis zmieniony po obu stronach: newer (zostaje nowszy), mine (mój) albo theirs (wspólny).
+    #[serde(default)]
+    conflict: bc_materials::SyncPolicy,
+    /// Tylko policz, bez zmian po żadnej stronie.
+    #[serde(default)]
+    dry_run: bool,
+}
+
+fn sync(w: &mut Workbench, p: Value) -> Result<Value, CmdError> {
+    let p: SyncParams = parse(p)?;
+    crate::depth::no_job(w, "synchronizacja")?;
+    ok(store(w)?.sync(p.conflict, p.dry_run).map_err(failed)?)
+}
+
 pub(crate) fn register_all(r: &mut Registry) {
     use SafetyTier::*;
+    add::<crate::builtin::NoParams, RemoteResult>(
+        r,
+        "material.remote",
+        "Miejsce wspólnej biblioteki materiałów",
+        "Pokazuje, gdzie jest wspólna biblioteka materiałów i kiedy była synchronizowana.",
+        Read,
+        false,
+        None,
+        &["REQ-07-093"],
+        remote_get,
+    );
+    add::<RemoteSetParams, RemoteResult>(r, "material.remote_set", "Ustaw wspólną bibliotekę materiałów", "Ustawia miejsce wspólnej biblioteki: folder sieciowy, plik na serwerze HTTPS (GET i PUT) albo repozytorium Git. Hasła program nie zapisuje.", Design, false, None, &["REQ-07-093"], remote_set);
+    add::<SyncParams, bc_materials::SyncResult>(r, "material.sync", "Synchronizuj bibliotekę materiałów", "Łączy moją bibliotekę materiałów ze wspólną w obie strony, razem z usunięciami. Zmiana wygrywa z usunięciem. Nie działa w trakcie zadania na urządzeniu.", Design, false, None, &["REQ-07-093"], sync);
     add::<ListParams, ListResult>(r, "material.list", "Biblioteka materiałów", "Wpisy biblioteki materiałów użytkownika (materiał → grubość → operacja) z wyszukiwaniem. Ustawienia pochodzą od użytkownika albo z pliku, który wczytał; program ich nie sprawdza.", Read, false, None, &["REQ-07-083", "REQ-07-084", "REQ-15-048", "REQ-15-085"], list);
     add::<IdParam, EntryResult>(
         r,

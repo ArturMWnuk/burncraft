@@ -136,6 +136,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 9 -> 10: nowy typ obiektu code i dane zmienne (ADR 0020) — stare dokumenty ich nie używają
         v["schema"] = Value::from(10);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(10) as u32;
+    if version == 10 {
+        // 10 -> 11: tryby mapy głębi obrazu (ADR 0021) mają wartości domyślne
+        v["schema"] = Value::from(11);
+    }
     Ok(v)
 }
 

@@ -279,7 +279,7 @@ fn image(im: &usvg::Image, view: Affine, label: Option<&str>, out: &mut Imported
             source,
             w,
             h,
-            settings: ImageSettings::default(),
+            settings: Box::default(),
         },
         transform: px * local,
         color_key: None,
@@ -344,6 +344,37 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Szare piksele, szerokość i wysokość w pikselach, rozmiar w mm.
+pub(crate) type Flat = (Vec<u8>, u32, u32, [f64; 2]);
+
+/// Obraz po przycięciu, odbiciu i maskowaniu, w pikselach oryginału.
+pub(crate) fn flat_image(doc: &Document, o: &bc_doc::Object) -> Result<Option<Flat>, IoError> {
+    let Kind::Image {
+        source,
+        w,
+        h,
+        settings,
+    } = &o.kind
+    else {
+        return Ok(None);
+    };
+    let Some(data) = doc.images.get(source) else {
+        return Ok(None);
+    };
+    let one = ImageSettings {
+        pass_through: true,
+        ..(**settings).clone()
+    };
+    let p = bc_image::Placement {
+        w: *w,
+        h: *h,
+        affine: Affine::IDENTITY,
+    };
+    let r =
+        bc_image::raster(source, data, &one, &p, 1.0, 0.0).map_err(crate::image_file::image_err)?;
+    Ok(Some((r.render(), r.cols(), r.rows(), [*w, *h])))
+}
+
 /// Element `<image>`: PNG z danymi oryginału albo z przyciętym i odbitym obrazem.
 fn image_tag(doc: &Document, o: &bc_doc::Object, a: Affine) -> Result<Option<String>, IoError> {
     let Kind::Image {
@@ -362,26 +393,11 @@ fn image_tag(doc: &Document, o: &bc_doc::Object, a: Affine) -> Result<Option<Str
     let png = if plain && source.ends_with(".png") {
         data.to_vec()
     } else {
-        let one = ImageSettings {
-            pass_through: true,
-            ..s.clone()
+        let Some((px, cols, rows, _)) = flat_image(doc, o)? else {
+            return Ok(None);
         };
-        let p = bc_image::Placement {
-            w: *w,
-            h: *h,
-            affine: Affine::IDENTITY,
-        };
-        bc_image::raster(source, data, &one, &p, 1.0, 0.0)
-            .and_then(|r| {
-                let dpi = 25.4 / r.grid().px;
-                bc_image::encode(
-                    &r.render(),
-                    r.cols(),
-                    r.rows(),
-                    dpi,
-                    bc_image::OutFormat::Png,
-                )
-            })
+        let dpi = 25.4 * f64::from(cols) / w;
+        bc_image::encode(&px, cols, rows, dpi, bc_image::OutFormat::Png)
             .map_err(crate::image_file::image_err)?
     };
     // SVG ma y w dół: obraz stoi w (0, 0)–(w, h) po odbiciu układu lokalnego

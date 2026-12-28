@@ -1,6 +1,6 @@
 # Procedury ręczne GUI — etap M4
 
-Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/materials.spec.ts` i `web/e2e/text.spec.ts`. Zrzuty (2026-12-28) robi `web/e2e/procedures-m4.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
+Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/materials.spec.ts`, `web/e2e/text.spec.ts` i `web/e2e/library.spec.ts`. Zrzuty (2026-12-28) robi `web/e2e/procedures-m4.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
 
 ```bash
 BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m4
@@ -124,3 +124,35 @@ Te wymagania mają testy automatyczne (`web/e2e/codes.spec.ts`, testy poleceń i
 Przegląd zrzutów wykrył cztery usterki, poprawione przed zatwierdzeniem: podpowiedzi pokazywały nawiasy z cudzysłowami, rozmiar i treść kodu znikały po przerysowaniu okna, opis przyrostu był ucięty, a formularz nowego pola podsuwał nazwę istniejącego, więc „Zapisz pole” mogło nadpisać numerację.
 
 **Niesprawdzone:** odczyt kodu wypalonego na prawdziwym materiale.
+
+## REQ-03-044 — okno Biblioteka grafik
+
+1. Zaznacz obiekty na kanwie i na pasku głównym wybierz „Biblioteka grafik”.
+2. W „Zapisz zaznaczenie” wpisz nazwę i kategorię, np. `Zwierzęta/Koty`, i wybierz „Zapisz w bibliotece”. Grafika pojawia się na liście z miniaturą. Ta sama nazwa wywołuje pytanie o zastąpienie.
+3. „Dodaj plik…” kopiuje plik do biblioteki. „Dołącz folder…” pokazuje grafiki z własnego folderu; tych plików okno nie zmienia.
+4. Lista po lewej wybiera folder i kategorię, a „Szukaj grafiki” działa też bez polskich znaków.
+5. Wybierz grafikę, wpisz szerokość albo zostaw „z pliku” i wybierz „Wstaw”. Grafika trafia na środek obszaru roboczego.
+6. „Zmień” zapisuje nową nazwę i kategorię, a „Usuń” po potwierdzeniu przenosi plik do `graphics-deleted`.
+
+| Stan | Zrzut |
+|---|---|
+| kategorie, miniatury i wybrana grafika | ![biblioteka](img/m4/art-library.png) |
+| wersja angielska | ![library](img/m4/art-library-en.png) |
+| grafika wstawiona do projektu | ![kanwa](img/m4/art-library-canvas.png) |
+
+Wynik (2026-12-28): **zgodne**. Zrzuty obejrzano. Kroki 2–6 potwierdzają też testy `req_03_044_*`. Przegląd wykrył usterkę, poprawioną przed zatwierdzeniem: miniatury pokazywały cały obszar roboczy, a grafika była w nich mała.
+
+## Mapa głębi, tło i wspólna biblioteka (ilustracja do REQ-02-022, REQ-06-013…015, REQ-06-031, REQ-07-093)
+
+Te wymagania mają testy automatyczne (`web/e2e/library.spec.ts`, testy poleceń, `crates/bc-plan/tests/image.rs`, `crates/bc-materials/tests/remote.rs`).
+
+| Widok | Zrzut |
+|---|---|
+| mapa głębi z podglądem reliefu | ![relief](img/m4/depth.png) |
+| wersja angielska | ![depth](img/m4/depth-en.png) |
+| obraz przed usunięciem tła | ![przed](img/m4/background-before.png) |
+| obraz po usunięciu tła | ![po](img/m4/background.png) |
+| wspólna biblioteka materiałów | ![wspólna](img/m4/materials-shared.png) |
+| wersja angielska | ![shared](img/m4/materials-shared-en.png) |
+
+**Niesprawdzone:** relief wypalony na prawdziwym materiale, usuwanie tła na większym zbiorze zdjęć, serwer HTTP i serwer Git poza tym komputerem.

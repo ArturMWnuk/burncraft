@@ -76,6 +76,7 @@ Kandydaci sprawdzeni 2026-12-28 w crates.io (licencja i minimalna wersja Rusta; 
 | M4.5 | `calamine` | MIT | XLSX; wersja 0.41 wymaga Rusta 1.89, więc potrzebna starsza |
 | M4.6 | `lopdf` 0.48, `pdf-writer` 0.16 | MIT; MIT OR Apache-2.0 | odczyt i zapis PDF; interpretacja stron własna; `hayro` odpada (wymaga Rusta 1.92) |
 | M4.6 | `tract-onnx` 0.22 | MIT OR Apache-2.0 | uruchamianie modelu segmentacji offline |
+| M4.6 | `ureq` 3 | MIT OR Apache-2.0 | wspólna biblioteka materiałów przez HTTPS; TLS z systemu |
 
 Bez nowych bibliotek: dithery, filtry obrazu, trasowanie, generatory kodów i parser SHX (kod własny z publicznych opisów). Programy na licencji GPL, np. Potrace, nie są źródłem kodu, bo rdzeń ma licencję MIT/Apache-2.0. Dane fontów Hershey i słowniki AprilTag/ArUco wejdą dopiero po sprawdzeniu licencji i wpisaniu do `THIRD_PARTY.md`.
 
@@ -87,8 +88,8 @@ Do podjęcia przed danym przyrostem, żadna nie blokuje M4.1 poza zgodą na `csv
 
 1. **M4.1** — pobranie `csv`. Zgoda: 2026-12-28, „Zacznij M4.1”.
 2. **M4.4** — słowniki pisowni. Decyzja 2026-12-28: „Od użytkownika” — program nie dołącza słowników. Zgoda na pobranie bibliotek z tabeli wyżej: 2026-12-28.
-3. **M4.6** — model usuwania tła. Rekomendacja: osobny plik pobierany za zgodą użytkownika, z licencją sprawdzoną przed wyborem, żeby nie powiększać programu.
-4. **M4.6** — pliki przykładowe `.clb`, `.lbart` i `.lbzip`. Bez nich REQ-02-093, 094, 095 i REQ-07-092 nie da się wykonać (zasada clean-room, REQ-00-017) i będą wymagały odstępstwa.
+3. **M4.6** — model usuwania tła. Decyzja 2026-12-28: „Mały w programie” — U²-Net „p” (4,4 MB, Apache-2.0) jest częścią programu, a większy plik użytkownik wskazuje sam. Zgoda na `lopdf`, `pdf-writer`, `tract-onnx` i `ureq`: 2026-12-28; Git obsługuje program zainstalowany przez użytkownika.
+4. **M4.6** — pliki przykładowe `.clb`, `.lbart` i `.lbzip`. Decyzja 2026-12-28: „Dostarczę później”. REQ-02-093, 094, 095 i REQ-07-092 zostają otwarte, a etap M4 zamknie się dopiero z nimi.
 
 ## Ryzyka
 
@@ -110,4 +111,4 @@ Przegląd według §21.3 w `docs/reviews/M4-review.md`, pełna macierz CI z fuzz
 - **M4.3** — gotowy 2026-12-28: 22 wymagania zweryfikowane testami. Tryby Halftone, Sketch i Pulse, krzywe, ostrzenie, trasowanie, bitmapa z zaznaczenia, symulacja wypalenia i HEIC (kodekiem systemu, bez nowej zależności). Schemat dokumentu 8. Na Ryzen 5 7530U trasowanie obrazu 12 MPix trwa od 0,6 do 1,2 s, a symulacja zdjęcia 200 × 150 mm około 2 s. Podgląd z ostrzeniem albo szkicem liczy się około 0,2 s na 2 MPix siatki lasera. Symulacja jest przybliżeniem: jej domyślnych wartości nikt nie zmierzył na materiale.
 - **M4.4** — gotowy 2026-12-28: 35 wymagań zweryfikowanych (34 testami, Menedżer fontów procedurą `docs/procedures/M4-gui-checks.md`). Edytowalny tekst na kanwie i w oknie, fonty systemowe, z folderów, SHX, SVG i jednokreskowe, tekst na ścieżce i wypaczany, pisownia, osadzanie, tekst z DXF (DEV-004 domknięte) i własna próbka w teście materiału. Schemat dokumentu 9. Ograniczenia: pliki SHX typu bigfont (pisma wschodnioazjatyckie) dają błąd, a formatowanie wewnątrz MTEXT jest upraszczane.
 - **M4.5** — gotowy 2026-12-28: 38 wymagań zweryfikowanych testami. 18 rodzajów kodów odczytanych niezależnym dekoderem z wyrenderowanych konturów, także po inwersji i kompensacji; 7996 znaczników AprilTag i ArUco odczytanych detektorem OpenCV (skrypt `tools/codes/check_markers.py`, poza CI). Numeracja, daty, tabele CSV i XLSX, scalanie na arkuszu, zmienne obrazy i przyrost po zadaniu sprawdzony na emulatorze GRBL. Schemat dokumentu 10. Zgoda na `calamine`, `rxing` i tablice OpenCV: 2026-12-28. Ograniczenia: MaxiCode tylko w trybach 4 i 5, bez słownika ArUco MIP 36h12 (GPL). Kodu wypalonego na materiale nikt jeszcze nie odczytał.
-- **M4.6** — nierozpoczęty.
+- **M4.6** — część bez plików przykładowych gotowa 2026-12-28: 10 wymagań zweryfikowanych (9 testami, okno Biblioteka grafik procedurą `docs/procedures/M4-gui-checks.md`). Import PDF porównano z plikami z programów Cairo, Inkscape, Ghostscript i matplotlib. Wspólna biblioteka sprawdzona na dwóch „komputerach” przez folder, HTTP i Git. Schemat dokumentu 11. **Otwarte:** REQ-02-093, 094, 095 i REQ-07-092 (import `.clb`, `.lbart`, `.lbzip`) czekają na pliki użytkownika. Reliefu na materiale nikt jeszcze nie wypalił.

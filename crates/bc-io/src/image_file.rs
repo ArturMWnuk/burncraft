@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use bc_doc::{Document, ImageSettings, Kind, Layer, LayerMode, LayerRole};
+use bc_doc::{Document, Kind, Layer, LayerMode, LayerRole};
 use bc_geom::Affine;
 
 use crate::{next_custom_index, Imported, IoError, Item};
@@ -38,7 +38,7 @@ pub(crate) fn import_dpi(data: &[u8], name: &str, dpi: Option<f64>) -> Result<Im
         source: add_data(&mut out, e.data)?,
         w: f64::from(e.width) * 25.4 / d[0],
         h: f64::from(e.height) * 25.4 / d[1],
-        settings: ImageSettings::default(),
+        settings: Box::default(),
     };
     out.items.push(Item {
         kind,

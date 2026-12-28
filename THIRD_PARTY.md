@@ -33,6 +33,21 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | quick-xml 0.42, atoi_simd 0.18, codepage 0.1, debug_unsafe 0.1, fast-float2 0.2 | — | MIT albo MIT OR Apache-2.0 | zależności calamine |
 | rxing | 0.9.4 | Apache-2.0 | tylko testy: niezależny dekoder kodów (bc-codes, ADR 0020); zgoda zleceniodawcy 2026-12-28 |
 | codepage-437 0.1, unicode-segmentation 1 | — | MIT; MIT OR Apache-2.0 | zależności rxing, tylko testy |
+| lopdf | 0.48 | MIT | odczyt struktury PDF (bc-io, ADR 0021); zgoda zleceniodawcy 2026-12-28 |
+| aes 0.9, cbc 0.2, ecb 0.2, md-5 0.11, sha2 0.11, stringprep 0.1, nom 8, rangemap 1.10, time 0.3, weezl 0.2 i ich zależności | — | MIT albo MIT OR Apache-2.0 | zależności lopdf: szyfrowanie, składnia, daty, kompresja |
+| unicode-normalization | 0.1 | (MIT OR Apache-2.0) AND Unicode-3.0 | zależność lopdf |
+| pdf-writer | 0.16 | MIT OR Apache-2.0 | zapis PDF (bc-io, ADR 0021); zgoda zleceniodawcy 2026-12-28 |
+| tract-onnx, tract-core, tract-hir, tract-nnef, tract-linalg, tract-data | 0.22 | MIT OR Apache-2.0 | uruchamianie modelu usuwania tła (bc-segment, ADR 0021); zgoda zleceniodawcy 2026-12-28 |
+| ndarray 0.16, rustfft 6, liquid 0.26, pest 2.9, rand 0.8, tar 0.4, string-interner 0.15, scan_fmt 0.2, derive-new 0.5 i ich zależności | — | MIT albo MIT OR Apache-2.0 | zależności tract |
+| prost 0.11, safetensors 0.6 | — | Apache-2.0 | zależności tract: odczyt plików modeli |
+| anymap3 1.1 | — | BlueOak-1.0.0 OR MIT OR Apache-2.0 | zależność tract |
+| walkdir 2.5, same-file 1, winapi-util 0.1 | — | Unlicense OR MIT | zależności tract |
+| ar_archive_writer 0.5 | — | Apache-2.0 WITH LLVM-exception | tylko budowanie (zależność tract) |
+| ureq 3.6, ureq-proto 0.7 | — | MIT OR Apache-2.0 | wspólna biblioteka materiałów przez HTTPS (bc-materials, ADR 0021 §5); zgoda zleceniodawcy 2026-12-28 |
+| native-tls 0.2, schannel 0.1, security-framework 3, openssl-sys 0.9 | — | MIT albo MIT OR Apache-2.0 | TLS systemu operacyjnego (zależności ureq) |
+| openssl | 0.10 | Apache-2.0 | TLS w Linuksie; używa OpenSSL z systemu |
+| webpki-root-certs | 1.0 | CDLA-Permissive-2.0 | zależność ureq; program ufa certyfikatom systemu |
+| brotli-decompressor 5, alloc-stdlib 0.2, alloc-no-stdlib 2 | — | BSD-3-Clause (dekoder także MIT) | rozpakowanie danych (zależność przechodnia) |
 | clap | 4 | MIT OR Apache-2.0 | CLI |
 | tracing, tracing-subscriber | 0.1 / 0.3 | MIT | logi |
 | thiserror | 2 | MIT OR Apache-2.0 | typy błędów |
@@ -97,6 +112,18 @@ Kodery w `bc-codes` są własne. Z zewnątrz pochodzą tylko tablice liczb, wyci
 | znaczniki AprilTag (16h5, 25h9, 36h10, 36h11) i ArUco (4x4…7x7, original) | OpenCV, moduł objdetect | Apache-2.0 | `crates/bc-codes/data/markers.txt` |
 
 Słownik ArUco MIP 36h12 jest pominięty: pochodzi z biblioteki na licencji GPL.
+
+## Model usuwania tła (ADR 0021)
+
+| Dane | Pochodzenie | Licencja | Miejsce |
+|---|---|---|---|
+| sieć U²-Net „p” (`u2netp.onnx`, 4,4 MB) | wagi: Xuebin Qin i in., projekt U-2-Net; zapis ONNX: projekt rembg | Apache-2.0; MIT | `crates/bc-segment/data/` razem z tekstami obu licencji |
+
+## PDF (ADR 0021)
+
+| Źródło | Licencja | Wiedza | Miejsce w kodzie |
+|---|---|---|---|
+| ISO 32000 / Adobe PDF Reference 1.7 | dokument publiczny | składnia strony, kolory, fonty, obrazy (własna interpretacja) | `bc-io/src/pdf/` |
 
 ## Formaty fontów i słowników (ADR 0019)
 

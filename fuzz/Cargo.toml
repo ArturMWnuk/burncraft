@@ -73,3 +73,10 @@ path = "fuzz_targets/table_import.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "pdf_import"
+path = "fuzz_targets/pdf_import.rs"
+test = false
+doc = false
+bench = false

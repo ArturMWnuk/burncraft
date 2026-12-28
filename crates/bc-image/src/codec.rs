@@ -213,6 +213,89 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded, ImageError> {
     Ok(Decoded::new(w, h, px))
 }
 
+/// Próbki 8-bit: 1 (szary) albo 3 (RGB) kanały, wiersze od góry.
+#[derive(Debug, Clone)]
+pub struct Samples8 {
+    pub w: u32,
+    pub h: u32,
+    pub channels: u8,
+    pub px: Vec<u8>,
+}
+
+/// Dekoduje obraz do 8 bitów; przezroczystość jest pomijana.
+pub fn samples(bytes: &[u8]) -> Result<Samples8, ImageError> {
+    let (img, _) = read(bytes, MAX_PIXELS)?;
+    let (w, h) = (img.width(), img.height());
+    let (channels, px) = if img.color().has_color() {
+        (3, img.into_rgb8().into_raw())
+    } else {
+        (1, img.into_luma8().into_raw())
+    };
+    Ok(Samples8 { w, h, channels, px })
+}
+
+fn write_png(
+    px: &[u8],
+    w: u32,
+    h: u32,
+    color: image::ExtendedColorType,
+) -> Result<Vec<u8>, ImageError> {
+    use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+    use image::ImageEncoder;
+    let mut out = Vec::new();
+    PngEncoder::new_with_quality(&mut out, CompressionType::Fast, FilterType::Adaptive)
+        .write_image(px, w, h, color)
+        .map_err(broken)?;
+    Ok(out)
+}
+
+/// PNG 8-bit z próbek: 1 = szary, 3 = RGB, 4 = RGB z alfą.
+pub fn png_raw(px: &[u8], w: u32, h: u32, channels: u8) -> Result<Vec<u8>, ImageError> {
+    let color = match channels {
+        1 => image::ExtendedColorType::L8,
+        3 => image::ExtendedColorType::Rgb8,
+        4 => image::ExtendedColorType::Rgba8,
+        _ => return Err(ImageError::Invalid("kanały: 1, 3 albo 4".into())),
+    };
+    if w == 0 || h == 0 || px.len() as u64 != u64::from(w) * u64::from(h) * u64::from(channels) {
+        return Err(ImageError::Invalid("zły rozmiar bitmapy".into()));
+    }
+    write_png(px, w, h, color)
+}
+
+/// PNG 16-bit w skali szarości.
+pub fn png_gray16(px: &[u16], w: u32, h: u32) -> Result<Vec<u8>, ImageError> {
+    if w == 0 || h == 0 || px.len() as u64 != u64::from(w) * u64::from(h) {
+        return Err(ImageError::Invalid("zły rozmiar bitmapy".into()));
+    }
+    let b: Vec<u8> = px.iter().flat_map(|v| v.to_ne_bytes()).collect();
+    write_png(&b, w, h, image::ExtendedColorType::L16)
+}
+
+/// PNG z obrazu, którego krycie jest mnożone przez `mask` (0 = przezroczysty).
+pub fn cut_out(bytes: &[u8], mask: &[u8]) -> Result<Vec<u8>, ImageError> {
+    let (img, _) = read(bytes, MAX_PIXELS)?;
+    if mask.len() as u64 != u64::from(img.width()) * u64::from(img.height()) {
+        return Err(ImageError::Invalid("zły rozmiar maski".into()));
+    }
+    let mut out = Cursor::new(Vec::new());
+    let img = if is_16bit(&img) {
+        let mut i = img.into_rgba16();
+        for (p, m) in i.pixels_mut().zip(mask) {
+            p.0[3] = ((u32::from(p.0[3]) * u32::from(*m) + 127) / 255) as u16;
+        }
+        DynamicImage::ImageRgba16(i)
+    } else {
+        let mut i = img.into_rgba8();
+        for (p, m) in i.pixels_mut().zip(mask) {
+            p.0[3] = ((u32::from(p.0[3]) * u32::from(*m) + 127) / 255) as u8;
+        }
+        DynamicImage::ImageRgba8(i)
+    };
+    img.write_to(&mut out, ImageFormat::Png).map_err(broken)?;
+    Ok(out.into_inner())
+}
+
 // ---------- rozdzielczość ----------
 
 fn resolution(b: &[u8], f: ImageFormat) -> Option<[f64; 2]> {

@@ -18,7 +18,12 @@ calamine.workspace = true
 csv = "1.4"
 dxf = "0.6"
 encoding_rs = "0.8"
+lopdf.workspace = true
+pdf-writer.workspace = true
+flate2.workspace = true
+ttf-parser.workspace = true
 
 [dev-dependencies]
 zip.workspace = true
 dxf = "0.6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

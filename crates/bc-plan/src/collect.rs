@@ -143,7 +143,7 @@ fn walk(
                 } => Some(ImageItem {
                     source: source.clone(),
                     data: cx.doc.images.get(source).cloned(),
-                    settings: settings.clone(),
+                    settings: (**settings).clone(),
                     placement: bc_image::Placement {
                         w: *w,
                         h: *h,

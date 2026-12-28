@@ -7,6 +7,7 @@ members = [
     "crates/bc-text",
     "crates/bc-codes",
     "crates/bc-image",
+    "crates/bc-segment",
     "crates/bc-io",
     "crates/bc-plan",
     "crates/bc-sim",
@@ -34,6 +35,7 @@ bc-doc = { path = "crates/bc-doc" }
 bc-text = { path = "crates/bc-text" }
 bc-codes = { path = "crates/bc-codes" }
 bc-image = { path = "crates/bc-image" }
+bc-segment = { path = "crates/bc-segment" }
 bc-io = { path = "crates/bc-io" }
 bc-plan = { path = "crates/bc-plan" }
 bc-sim = { path = "crates/bc-sim" }
@@ -54,6 +56,9 @@ spellbook = "0.4"
 calamine = { version = "0.38", features = ["dates"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ttf-parser = "0.25"
+lopdf = { version = "0.48", default-features = false }
+pdf-writer = "0.16"
+flate2 = "1.1"
 thiserror = "2"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 jsonschema = { version = "0.60", default-features = false }
@@ -80,6 +85,11 @@ debug = "line-tables-only"
 "*" = { debug = false }
 bc-image = { opt-level = 3 }
 bc-sim = { opt-level = 3 }
+tract-core = { opt-level = 3 }
+tract-linalg = { opt-level = 3 }
+tract-data = { opt-level = 3 }
+ndarray = { opt-level = 3 }
+matrixmultiply = { opt-level = 3 }
 image = { opt-level = 3 }
 png = { opt-level = 3 }
 fdeflate = { opt-level = 3 }

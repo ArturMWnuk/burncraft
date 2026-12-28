@@ -77,7 +77,7 @@ jobs:
       - run: pip install pyyaml
       # serialport (transport serial, ADR 0010) wymaga libudev na Linuksie
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev libssl-dev
       # REQ-13-021: składnia reguł udev dla laserów USB (systemd >= 254: udevadm verify)
       - if: runner.os == 'Linux'
         run: udevadm verify --no-style packaging/linux/99-burncraft.rules
@@ -180,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import]
+        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import, pdf_import]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
