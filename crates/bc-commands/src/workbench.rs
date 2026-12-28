@@ -133,7 +133,19 @@ impl Workbench {
     pub fn execute(&mut self, reg: &Registry, id: &str, params: Value) -> Result<Value, CmdError> {
         let idx = self.active;
         self.docs[idx].progress = self.progress.clone();
+        if let Some(p) = &self.prefs {
+            crate::fonts::lock(&self.docs[idx].fonts).open(&p.dir);
+        }
         let r = self.execute_inner(reg, id, params);
+        let fonts = self.active().fonts.clone();
+        let saved = crate::fonts::lock(&fonts).store();
+        // lista ostatnio użytych to tylko wygoda; jawna zmiana ustawień musi się zapisać
+        let r = match saved {
+            Err(e) if id.starts_with("font.") || id == "text.dictionaries" => r.and(Err(
+                CmdError::new("failed", format!("ustawienia fontów: {e}")),
+            )),
+            _ => r,
+        };
         for d in &mut self.docs {
             d.progress = None;
         }
@@ -172,6 +184,7 @@ impl Workbench {
                 if let Some(b) = before {
                     if self.active == idx && idx < self.docs.len() && b != self.docs[idx].doc {
                         let s = &mut self.docs[idx];
+                        crate::text::follow_paths(s, &b);
                         s.history.record(id, b);
                         s.touch();
                     }

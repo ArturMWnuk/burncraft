@@ -44,6 +44,12 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
         "Zamienia obraz (id z projektu albo path z x, y, width) na ścieżkę do cięcia lub grawerowania. options: threshold, cutoff, smoothness, optimize, ignore, centerline (linia środkowa kresek), sketch (skan z nierównym światłem).",
     ),
     (
+        "add_text",
+        "text.add",
+        "Dodaj tekst",
+        "Dodaje edytowalny tekst (text, x, y, font, size = wysokość wielkiej litery w mm, align). frame [szerokość, wysokość] zawija wiersze, path_id układa tekst na ścieżce. Nazwy fontów podaje polecenie font.list; bez fontu jednokreskowy Hershey Sans, najszybszy do grawerowania.",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",
@@ -116,7 +122,7 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
             "Obiekty spełniające wszystkie podane warunki: warstwa, typ, przecięcie z bbox [x0,y0,x1,y1] (mm), tekst w nazwie/notatce/tagach (bez rozróżniania wielkości liter).",
             json!({"type": "object", "properties": {
                 "layer": {"type": "integer", "minimum": 0, "maximum": 255},
-                "type": {"type": "string", "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "group", "array", "clone", "image"]},
+                "type": {"type": "string", "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "group", "array", "clone", "image", "text"]},
                 "bbox": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "text": {"type": "string"}}, "additionalProperties": false}),
             schema_of::<QueryResult>(), true),

@@ -200,6 +200,22 @@ test("req_03_050_font_manager", async ({ page }) => {
   await expect(page.getByTestId("fnt-dialog")).toBeHidden();
 });
 
+test("req_07_098_selection_as_test_sample", async ({ page }) => {
+  await run(page, "text.add", { text: "AB", x: 300, y: 300, font: "BurnTest", size: 7 });
+  await expect.poll(() => objects(page)).toBe(1);
+  await page.getByTestId("tb-mattest").click();
+  await page.getByTestId("mt-sample").check();
+  await page.getByTestId("mt-create").click();
+  await expect(page.getByTestId("mt-result")).toBeVisible();
+  // dwa kontury liter w każdym polu zamiast jednego kwadratu
+  const n = await bc<number>(page, async (b) => {
+    const t = (await b.rpc.execute("test.list", {})).tests[0];
+    return b.scene.objects.find((o: any) => o.id === t.id).polylines.length / t.cells.length;
+  });
+  expect(n).toBeGreaterThanOrEqual(2);
+  await page.getByTestId("mt-close").click();
+});
+
 test("req_05_025_spelling_in_the_dialog", async ({ page }) => {
   const d = join(DIR, "slowniki");
   mkdirSync(d, { recursive: true });

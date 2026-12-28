@@ -151,6 +151,14 @@ pub(crate) fn insert_paths(
     ids
 }
 
+/// Wstawia obiekty (transformacje względem kontenera) w miejscu `at`.
+pub(crate) fn insert_objects(doc: &mut Document, at: Place, objs: Vec<Object>) {
+    let parent = at.parent.filter(|p| doc.container(Some(*p)).is_some());
+    let list = doc.container_mut(parent).expect("kontener istnieje");
+    let i = at.index.min(list.len());
+    list.splice(i..i, objs);
+}
+
 pub(crate) fn remove_all(s: &mut Session, ids: &[ObjectId]) -> Result<(), CmdError> {
     for id in ids {
         s.doc.remove(*id)?;

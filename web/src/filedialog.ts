@@ -21,6 +21,8 @@ export interface FileDialogOptions {
   /** Tekst przycisku zatwierdzenia. */
   action: string;
   save: boolean;
+  /** Wybór folderu: wynikiem jest otwarty folder, a pliki są tylko pokazane. */
+  folder?: boolean;
   types: FileType[];
   /** Proponowana nazwa przy zapisie. */
   name?: string;
@@ -114,7 +116,7 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
       h("div", { class: "row fd-path" }, up, dirInput),
       h("div", { class: "fd-body" }, side, rows),
       error,
-      h("div", { class: "row fd-name" }, h("span", {}, t("file-name")), nameInput, types),
+      h("div", { class: "row fd-name", hidden: !!o.folder }, h("span", {}, t("file-name")), nameInput, types),
       h("div", { class: "row end" },
         h("button", { "data-testid": "file-cancel", title: t("dialog-cancel"), onclick: () => finish(null) }, t("dialog-cancel")), ok));
     const root = h("div", { class: "dialog-backdrop" }, box);
@@ -150,6 +152,8 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
 
     const accept = async () => {
       if (busy) return;
+      // wpisany folder liczy się też bez Entera
+      if (o.folder) return void ((edited && dirInput.value.trim()) || list ? finish((edited && dirInput.value.trim()) || list!.dir) : dirInput.focus());
       const typed = nameInput.value.trim().replace(/^"(.*)"$/, "$1");
       const entry = list?.entries.find((e) => e.name === typed);
       if (entry?.dir) return void go(entry.path);
@@ -183,7 +187,7 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
       const l = list;
       if (!edited) dirInput.value = l.dir;
       up.disabled = !l.parent;
-      const recent = o.save ? [] : recentFiles().filter((p) => type.ext.some((x) => p.toLowerCase().endsWith(`.${x}`)));
+      const recent = o.save || o.folder ? [] : recentFiles().filter((p) => type.ext.some((x) => p.toLowerCase().endsWith(`.${x}`)));
       side.replaceChildren(
         ...(recent.length ? [h("h3", {}, t("file-recent")), ...recent.map((p, i) => place(p, splitPath(p).name, "recent", `file-recent-${i}`, () => finish(p)))] : []),
         h("h3", {}, t("file-places")),
@@ -196,7 +200,7 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
             nameInput.value = e.name;
             for (const r of rows.children) r.setAttribute("aria-selected", String(r === row));
           };
-          const enter = () => (e.dir ? void go(e.path) : (pick(), void accept()));
+          const enter = () => (e.dir ? void go(e.path) : (pick(), o.folder || void accept()));
           const row = h("button", { class: "fd-row", role: "option", title: e.path, "aria-selected": String(selected === e.path), "data-testid": `file-row-${i}`, "data-dir": String(e.dir),
             onclick: pick, ondblclick: enter,
             onkeydown: (k: KeyboardEvent) => {
@@ -226,8 +230,11 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
       if (e.key === "Escape") finish(null);
     });
     document.body.append(root);
-    nameInput.focus();
-    nameInput.select();
+    if (o.folder) ok.focus();
+    else {
+      nameInput.focus();
+      nameInput.select();
+    }
     // folder ostatnio używany w tym oknie; gdy zniknął — folder dokumentu albo użytkownika
     void (async () => {
       const last = load<unknown>(DIR_KEY, null);

@@ -86,7 +86,7 @@ Bez nowych bibliotek: dithery, filtry obrazu, trasowanie, generatory kodów i pa
 Do podjęcia przed danym przyrostem, żadna nie blokuje M4.1 poza zgodą na `csv`:
 
 1. **M4.1** — pobranie `csv`. Zgoda: 2026-12-28, „Zacznij M4.1”.
-2. **M4.4** — słowniki pisowni. Rekomendacja: program używa słowników wskazanych przez użytkownika i nie dołącza własnych, dopóki nie sprawdzimy ich licencji.
+2. **M4.4** — słowniki pisowni. Decyzja 2026-12-28: „Od użytkownika” — program nie dołącza słowników. Zgoda na pobranie bibliotek z tabeli wyżej: 2026-12-28.
 3. **M4.6** — model usuwania tła. Rekomendacja: osobny plik pobierany za zgodą użytkownika, z licencją sprawdzoną przed wyborem, żeby nie powiększać programu.
 4. **M4.6** — pliki przykładowe `.clb`, `.lbart` i `.lbzip`. Bez nich REQ-02-093, 094, 095 i REQ-07-092 nie da się wykonać (zasada clean-room, REQ-00-017) i będą wymagały odstępstwa.
 
@@ -108,4 +108,5 @@ Przegląd według §21.3 w `docs/reviews/M4-review.md`, pełna macierz CI z fuzz
 - **M4.1** — gotowy 2026-12-28: 25 wymagań zweryfikowanych (24 testami, w tym REQ-07-099 na emulatorze GRBL; okno Biblioteka materiałów procedurą `docs/procedures/M4-gui-checks.md`). Zgoda na `csv` z „Zacznij M4.1”. Schemat dokumentu 6: własne ustawienia cięcia obiektu. Jakości wypalenia płytek na materiale nikt jeszcze nie sprawdził.
 - **M4.2** — gotowy 2026-12-28: 36 wymagań zweryfikowanych testami. Zdjęcie przechodzi drogę od pliku do G-code i EGV na emulatorach GRBL i K40, a DEV-003 (płynność przy 50 MPix) jest domknięte. Podgląd ditheru 20 000 × 20 000 px na Ryzen 5 7530U: od 0,8 do 1,4 s zależnie od trybu. Zgoda na dekodery GIF, TIFF i WebP: 2026-12-28. Schemat dokumentu 7. Jakości wypalenia zdjęć na materiale nikt jeszcze nie sprawdził.
 - **M4.3** — gotowy 2026-12-28: 22 wymagania zweryfikowane testami. Tryby Halftone, Sketch i Pulse, krzywe, ostrzenie, trasowanie, bitmapa z zaznaczenia, symulacja wypalenia i HEIC (kodekiem systemu, bez nowej zależności). Schemat dokumentu 8. Na Ryzen 5 7530U trasowanie obrazu 12 MPix trwa od 0,6 do 1,2 s, a symulacja zdjęcia 200 × 150 mm około 2 s. Podgląd z ostrzeniem albo szkicem liczy się około 0,2 s na 2 MPix siatki lasera. Symulacja jest przybliżeniem: jej domyślnych wartości nikt nie zmierzył na materiale.
-- **M4.4–M4.6** — nierozpoczęte.
+- **M4.4** — gotowy 2026-12-28: 35 wymagań zweryfikowanych (34 testami, Menedżer fontów procedurą `docs/procedures/M4-gui-checks.md`). Edytowalny tekst na kanwie i w oknie, fonty systemowe, z folderów, SHX, SVG i jednokreskowe, tekst na ścieżce i wypaczany, pisownia, osadzanie, tekst z DXF (DEV-004 domknięte) i własna próbka w teście materiału. Schemat dokumentu 9. Ograniczenia: pliki SHX typu bigfont (pisma wschodnioazjatyckie) dają błąd, a formatowanie wewnątrz MTEXT jest upraszczane.
+- **M4.5–M4.6** — nierozpoczęte.

@@ -21,6 +21,11 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | gif 0.14, image-webp 0.2, zune-jpeg i zune-core 0.5, half 2.7, weezl 0.1 | — | MIT OR Apache-2.0 (zune także Zlib) | dekodery używane przez `image` |
 | tiff 0.11, fax 0.2, color_quant 1.1, quick-error 2.0 | — | MIT (quick-error także Apache-2.0) | dekodery używane przez `image` |
 | base64 | 0.22 | MIT OR Apache-2.0 | obrazy w odpowiedziach MCP, zdjęcia w bibliotece materiałów (bc-materials) |
+| rustybuzz | 0.20 | MIT | kształtowanie tekstu: kerning, ligatury, cechy OpenType (bc-text, ADR 0019); zgoda zleceniodawcy 2026-12-28 |
+| ttf-parser | 0.25 | MIT OR Apache-2.0 | kontury i dane fontów TTF/OTF (bc-text) |
+| fontdb | 0.24 | MIT | wykrywanie fontów systemowych (bc-text) |
+| spellbook | 0.4 | MPL-2.0 | sprawdzanie pisowni ze słownikami Hunspell użytkownika (bc-text); biblioteka bez zmian, licencja plikowa |
+| core_maths 0.1, libm 0.2, fontconfig-parser 0.5, memmap2 0.9, slotmap 1.1, tinyvec 1.13, unicode-bidi-mirroring 0.4, unicode-ccc 0.4, unicode-script 0.5, unicode-properties 0.1 | — | MIT albo MIT OR Apache-2.0 (slotmap: Zlib; tinyvec także Zlib; unicode-properties dodatkowo Unicode-3.0) | zależności powyższych |
 | csv | 1.4 | Unlicense OR MIT | eksport i import biblioteki materiałów (bc-materials, ADR 0016) |
 | clap | 4 | MIT OR Apache-2.0 | CLI |
 | tracing, tracing-subscriber | 0.1 / 0.3 | MIT | logi |
@@ -75,6 +80,14 @@ Otwarte projekty służą wyłącznie jako źródło wiedzy o zachowaniu protoko
 | Dane | Pochodzenie i warunki | Miejsce |
 |---|---|---|
 | fonty jednokreskowe Hershey (Sans, Serif, Script, Gothic) | A. V. Hershey, U.S. National Bureau of Standards; format danych: James Hurt, Cognition, Inc. Wolno używać w dowolnym celu, także komercyjnym, pod warunkiem dołączenia tych podziękowań i niekonwertowania do formatu NTIS. Pełna nota jest w nagłówku każdego pliku. Polskie litery złożono w programie z liter bazowych i własnych znaków diakrytycznych | `crates/bc-text/data/hershey-*.txt` |
+
+## Formaty fontów i słowników (ADR 0019)
+
+| Źródło | Licencja | Wiedza | Miejsce w kodzie |
+|---|---|---|---|
+| publiczny opis plików kształtów SHX (kody 0–14, odmiany shapes i unifont) | dokument publiczny | odczyt fontów SHX (własna implementacja) | `bc-text/src/shx.rs` |
+| W3C, SVG 1.1, rozdział Fonts | dokument publiczny | odczyt SVG-fonts (własna implementacja) | `bc-text/src/svg_font.rs` |
+| `crates/bc-text/tests/fonts/*` | własne | fonty testowe ze skryptu w `tools/fixtures` | testy M4.4 |
 
 ## Pliki użytkownika (interoperacyjność, clean-room)
 

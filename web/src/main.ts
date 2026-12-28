@@ -23,9 +23,11 @@ import { MaterialsDialog } from "./materials";
 import { MaterialTestDialog } from "./mattest";
 import { IMAGE_EXT, ImagesDialog } from "./images";
 import { TraceDialog } from "./trace";
+import { FontManager, FontManagerHost } from "./fontmanager";
+import { TextDialog } from "./textdialog";
+import { saveStyle, TextTool, TextToolHost } from "./texttool";
 import { ImageTiles } from "./tiles";
 import { DRILL_EXT, GERBER_EXT, PcbDialog, PcbHost } from "./pcb";
-import { ToolDialogHost } from "./tooldialog";
 import { Rpc, RpcError } from "./rpc";
 import { drawRulers } from "./rulers";
 import { Scene, selectionBox } from "./scene";
@@ -50,7 +52,7 @@ type Drag =
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Pasek tworzenia: id narzędzia (ikona o tej samej nazwie; opis z tłumaczeń `tool-<id>`). */
-const TOOLS = ["select", "line", "node", "lasso", "trim", "eraser", "rotate2", "scale2", "warp", "rect", "ellipse", "polygon", "star"];
+const TOOLS = ["select", "line", "node", "lasso", "trim", "eraser", "rotate2", "scale2", "warp", "rect", "ellipse", "polygon", "star", "text"];
 
 /** Zakładki panelu bocznego i ich ikony. */
 const PANEL_TABS = { project: "project", machine: "machine", document: "history" } as const;
@@ -66,7 +68,7 @@ const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers",
 /** Narzędzia ukryte w trybie początkującego (REQ-03-051). */
 const ADVANCED_TOOLS = new Set(["node", "trim", "eraser", "warp", "rotate2", "scale2"]);
 
-class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost, PcbHost, ToolDialogHost {
+class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, MachineHost, PreviewHost, FilesHost, PcbHost, FontManagerHost, TextToolHost {
   rpc = Rpc.fromPage();
   view = new View();
   scene: Scene | null = null;
@@ -97,6 +99,9 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   /** Okno Obraz: dither, korekty, maska, podgląd 1:1 (M4.2). */
   images = new ImagesDialog(this);
   trace = new TraceDialog(this);
+  /** Okno Tekst i Menedżer fontów (M4.4). */
+  text = new TextDialog(this);
+  fontManager = new FontManager(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -114,6 +119,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   snapSettings: SnapSettings = loadSnap();
   toolOpts: ToolOptions = loadOptions();
   private snapMark: SnapResult | null = null;
+  private textTool = new TextTool(this);
   private tools: Record<string, Tool> = {
     select: new SelectTool(),
     line: new LineTool(this),
@@ -128,6 +134,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     ellipse: new ShapeTool("ellipse", this, () => this.toolOpts),
     polygon: new ShapeTool("polygon", this, () => this.toolOpts),
     star: new ShapeTool("star", this, () => this.toolOpts),
+    text: this.textTool,
   };
   tool: Tool = this.tools.select;
   /** Preferencje interfejsu (PrefStore hosta: ui.lang, ui.theme, ui.units, ui.mode, ui.screen_scale). */
@@ -238,7 +245,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   private noticeTimer = 0;
 
   /** Błąd: pasek stanu i powiadomienie nad obszarem roboczym (znika samo po 10 s). */
-  private fail(message: string) {
+  fail(message: string) {
     this.message = message;
     this.status();
     const el = $("notice");
@@ -423,6 +430,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.materialTest.retranslate();
     this.images.retranslate();
     this.trace.retranslate();
+    this.text.retranslate();
+    this.fontManager.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -438,7 +447,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     setCanvasTheme(!dark);
     // kolory warstw na kanwie zależą od tła motywu
-    if (this.scene) this.renderer?.upload(this.scene);
+    this.uploadScene();
     this.redraw();
   }
 
@@ -581,6 +590,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "images.close": () => this.images.close(),
     "trace.open": () => this.trace.open(),
     "trace.close": () => this.trace.close(),
+    "text.open": () => (this.textTool.leave(), this.text.open()),
+    "text.close": () => this.text.close(),
+    "font.open": () => (this.textTool.leave(), this.fontManager.open()),
+    "font.close": () => (void this.loadFonts(), this.fontManager.close()),
     "test.open": (p) => this.materialTest.open(p),
     "test.close": () => this.materialTest.close(),
     "preview.set": (p) => this.preview.set(p),
@@ -642,7 +655,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
           this.sceneCache = new Map(s.objects.map((o) => [o.id, o]));
           this.sceneOrder = order;
           this.sceneLayers = layersKey;
-          this.renderer?.upload(s);
+          this.uploadScene(s);
           this.tiles?.sceneChanged();
         }
         this.scene = s;
@@ -655,6 +668,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.layerSettings.refresh();
         this.images.refresh();
         this.trace.refresh();
+        this.text.refresh();
         this.panels.update(s);
         this.renderTabs(s);
         this.tool.onScene?.();
@@ -763,13 +777,67 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   setTool(id: string) {
     const tool = this.tools[id];
     if (!tool) return;
+    if (this.tool !== tool) this.tool.leave?.();
     this.tool = tool;
+    if (id === "text") void this.loadFonts();
     this.canvas.style.cursor = toolCursor(tool.id, tool.cursor);
     this.snapMark = null;
     // narzędzie startuje od bieżącego zaznaczenia (wypaczanie, edycja węzłów)
     if (this.scene) tool.onScene?.();
     this.renderToolRow();
     this.redraw();
+  }
+
+  // ---------- narzędzie tekstu ----------
+
+  /** Edytowany tekst rysuje podgląd narzędzia, więc jego obiekt znika z kanwy. */
+  private uploadScene(s = this.scene) {
+    const id = this.textTool.editing;
+    if (s) this.renderer?.upload(id === undefined ? s : { ...s, objects: s.objects.filter((o) => o.id !== id) });
+  }
+
+  editingChanged() {
+    this.uploadScene();
+    this.redraw();
+  }
+
+  pointer(e: MouseEvent): [number, number] {
+    const p = this.local(e);
+    return this.view.toWorld(p[0], p[1]);
+  }
+
+  textAt([x, y]: [number, number]) {
+    const hit = this.scene && pick(this.scene, x, y, 4 / this.view.scale);
+    if (hit) return hit.type === "text" ? hit : undefined;
+    // między kreskami liter też jest tekst
+    return [...(this.scene?.objects ?? [])].reverse().find((o) => o.type === "text" && o.visible && o.bbox && x >= o.bbox[0] && x <= o.bbox[2] && y >= o.bbox[1] && y <= o.bbox[3]);
+  }
+
+  hasObject(id: number) {
+    return !!this.scene?.objects.some((o) => o.id === id);
+  }
+
+  /** Koniec edycji zaczętej dwuklikiem. */
+  back() {
+    if (this.tool === this.textTool) this.exec("tool.select", { tool: "select" });
+  }
+
+  /** Lista fontów do paska opcji narzędzia. */
+  private async loadFonts() {
+    try {
+      this.textTool.fonts = (await this.rpc.execute<{ fonts: { family: string; style: string }[] }>("font.list")).fonts;
+      if (this.tool === this.textTool) this.renderToolRow();
+    } catch {
+      // zostaje bieżący font
+    }
+  }
+
+  async useFont(family: string, style: string): Promise<boolean> {
+    this.textTool.style = { ...this.textTool.style, font: family, style };
+    saveStyle(this.textTool.style);
+    const sel = new Set(this.scene?.selection ?? []);
+    const steps = (this.scene?.objects ?? []).filter((o) => sel.has(o.id) && o.type === "text").map((o) => ({ id: "text.set", params: { id: o.id, font: family, style } }));
+    return !steps.length || (await this.batch(steps)) !== undefined;
   }
 
   pickLayer(index: number) {
@@ -982,8 +1050,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         if (touchCapture(e as PointerEvent)) e.stopImmediatePropagation();
       });
     }
+    // pole tekstowe narzędzia zachowuje fokus przy klikaniu w litery
+    c.addEventListener("mousedown", (e) => this.textTool.typing && e.preventDefault());
     c.addEventListener("pointerdown", (e) => {
-      c.focus({ preventScroll: true });
+      if (!this.textTool.typing) c.focus({ preventScroll: true });
       try {
         c.setPointerCapture(e.pointerId);
       } catch {
@@ -1086,7 +1156,17 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     };
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
-    c.addEventListener("dblclick", (e) => this.tool.dblclick?.(e));
+    c.addEventListener("dblclick", async (e) => {
+      const at = this.pointer(e);
+      // dwuklik zaraz po poprzedniej edycji: najpierw kończy się jej zapis
+      const saved = this.textTool.saved;
+      if (saved) await saved;
+      const hit = this.tool.id === "select" || (saved && this.tool === this.textTool) ? this.textAt(at) : undefined;
+      if (!hit) return this.tool.dblclick?.(e);
+      const back = this.tool.id === "select";
+      if (back) this.exec("tool.select", { tool: "text" });
+      void this.textTool.begin(hit.id, at, back);
+    });
     // klik poza menu zamyka je
     window.addEventListener("pointerdown", (e) => {
       if (this.menu && !this.menu.contains(e.target as Node)) this.hideMenu();
@@ -1189,6 +1269,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("preview.open", "tb-preview", "preview", {}, "tb-preview", true),
       win("images.open", "tb-images", "images", {}, "tb-images"),
       win("trace.open", "tb-trace", "trace", {}, "tb-trace"),
+      win("text.open", "tb-text", "text", {}, "text-btn"),
+      win("font.open", "tb-fonts", "fonts", {}, "fonts-btn"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

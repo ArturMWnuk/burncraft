@@ -10,9 +10,9 @@ use std::sync::OnceLock;
 pub type Stroke = Vec<[f64; 2]>;
 
 /// Wysokość wielkiej litery w jednostkach danych.
-const CAP: f64 = 662.0;
+pub(crate) const CAP: f64 = 662.0;
 /// Odstęp wierszy jako krotność wysokości wielkiej litery.
-const LINE: f64 = 1.7;
+pub(crate) const LINE: f64 = 1.7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Font {
@@ -223,6 +223,19 @@ fn glyph(f: Font, c: char) -> Option<Glyph> {
 }
 
 /// Układa tekst o wysokości wielkiej litery `height`. `\n` zaczyna nowy wiersz.
+/// Litery i symbole składane z kresek danych Hershey.
+const COMPOSED: &str = "ąęĄĘćńóśźĆŃÓŚŹżŻłŁ–—−„”“’°×±µμ";
+
+/// Wszystkie znaki fontu: znak, odstęp, kreski.
+pub(crate) fn chars(font: Font) -> Vec<(char, f64, Vec<Stroke>)> {
+    data(font)
+        .keys()
+        .copied()
+        .chain(COMPOSED.chars())
+        .filter_map(|c| glyph(font, c).map(|g| (c, g.advance, g.strokes)))
+        .collect()
+}
+
 pub fn layout(font: Font, text: &str, height: f64) -> Text {
     let k = height / CAP;
     let mut out = Text::default();

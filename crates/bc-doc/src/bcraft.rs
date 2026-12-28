@@ -126,6 +126,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 7 -> 8: nowe tryby i korekty obrazu (ADR 0018) mają wartości domyślne
         v["schema"] = Value::from(8);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(8) as u32;
+    if version == 8 {
+        // 8 -> 9: nowy typ obiektu text (ADR 0019) — stare dokumenty go nie używają
+        v["schema"] = Value::from(9);
+    }
     Ok(v)
 }
 
@@ -188,6 +193,12 @@ pub fn to_bytes(doc: &Document, extras: &Extras) -> Result<Vec<u8>, DocError> {
         zw.write_all(data)
             .map_err(|e| DocError::Io(e.to_string()))?;
     }
+    for (name, data) in &doc.fonts {
+        zw.start_file(format!("fonts/{name}"), deflated)
+            .map_err(io)?;
+        zw.write_all(data)
+            .map_err(|e| DocError::Io(e.to_string()))?;
+    }
     if let Some(png) = &extras.thumbnail_png {
         zw.start_file("thumbnail.png", stored).map_err(io)?;
         zw.write_all(png).map_err(|e| DocError::Io(e.to_string()))?;
@@ -239,6 +250,18 @@ pub fn from_bytes(bytes: &[u8]) -> Result<(Document, Extras), DocError> {
             // nazwa to skrót treści: zmienione albo uszkodzone dane są pomijane
             if crate::image_name(&buf).as_deref() == Some(name) {
                 doc.images.insert(name.to_string(), buf.into());
+            }
+            continue;
+        }
+        if let Some(name) = full.strip_prefix("fonts/") {
+            if name.is_empty() || f.size() > crate::text::MAX_FONT_BYTES {
+                continue;
+            }
+            let mut buf = Vec::new();
+            f.read_to_end(&mut buf)
+                .map_err(|e| DocError::Io(e.to_string()))?;
+            if crate::text::font_name(&buf) == name {
+                doc.fonts.insert(name.to_string(), buf.into());
             }
             continue;
         }

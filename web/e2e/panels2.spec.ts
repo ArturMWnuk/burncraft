@@ -111,7 +111,7 @@ test("req_03_055_each_tool_has_its_own_cursor", async ({ page }) => {
   // każde narzędzie inne; własne kursory (SVG) z systemowym zapasowym
   expect(new Set(cursors.values()).size).toBe(ids.length);
   for (const [id, c] of cursors) {
-    if (id !== "select") expect(c, id).toMatch(/^url\("data:image\/svg\+xml.*"\) \d+ \d+, (crosshair|default)$/);
+    if (id !== "select") expect(c, id).toMatch(/^url\("data:image\/svg\+xml.*"\) \d+ \d+, (crosshair|default|text)$/);
   }
 });
 

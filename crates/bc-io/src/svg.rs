@@ -323,7 +323,10 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
     walk(tree.root(), view, None, &m, &mut out);
     crate::retain_in_range(&mut out);
     if m.texts > 0 {
-        out.warnings.push(format!("pominięto tekst SVG ({} elementów) — import tekstu wymaga fontów (M4); zamień tekst na krzywe w programie źródłowym", m.texts));
+        out.warnings.push(format!(
+            "pominięto tekst SVG ({} elementów) — zamień tekst na krzywe w programie źródłowym",
+            m.texts
+        ));
     }
     let external = external.load(Ordering::Relaxed);
     if external > 0 {

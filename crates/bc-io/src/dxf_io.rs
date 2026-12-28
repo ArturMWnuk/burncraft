@@ -2,6 +2,7 @@
 
 use std::f64::consts::{PI, TAU};
 
+use bc_doc::text::{Align, Flow, FontRef, Run, TextSpec};
 use bc_doc::{Document, Kind};
 use bc_geom::{Affine, BezPath, PathEl, Point, Vec2};
 use dxf::entities::{Entity, EntityType};
@@ -214,7 +215,8 @@ fn spline_points(sp: &dxf::entities::Spline) -> Option<Vec<Point>> {
 struct Ctx<'a> {
     drawing: &'a Drawing,
     opt: &'a ImportOptions,
-    text_warned: bool,
+    /// Teksty bieżącej encji (także z bloków) z transformacją do mm.
+    texts: Vec<(TextSpec, Affine)>,
     /// Ile prymitywów jeszcze wolno rozwinąć.
     budget: usize,
     budget_warned: bool,
@@ -290,8 +292,258 @@ fn entity_in_range(e: &EntityType) -> bool {
                 && i.x_scale_factor.abs() <= 1e6
                 && i.y_scale_factor.abs() <= 1e6
         }
+        EntityType::Text(x) => {
+            sane_pt(&x.location) && sane_pt(&x.second_alignment_point) && sane(x.rotation)
+        }
+        EntityType::MText(x) => sane_pt(&x.insertion_point) && sane(x.rotation_angle),
         _ => true,
     }
+}
+
+// ---------- tekst ----------
+
+impl Ctx<'_> {
+    /// Skala jednostek trafia do wysokości liter, reszta zostaje w transformacji.
+    fn push_text(&mut self, v: Option<(TextSpec, Affine)>, t: Affine) {
+        let Some((mut spec, a)) = v else { return };
+        let a = t * a;
+        let k = a.determinant().abs().sqrt();
+        if !(k.is_finite() && k > 1e-9) {
+            return;
+        }
+        for r in &mut spec.runs {
+            r.size *= k;
+        }
+        if let Flow::Frame { w, h } = &mut spec.flow {
+            *w *= k;
+            *h *= k;
+        }
+        let a = a * Affine::scale(1.0 / k);
+        let far = a.as_coeffs()[4..]
+            .iter()
+            .any(|v| v.abs() > bc_geom::MAX_COORD);
+        if spec.validate().is_ok() && !far {
+            self.texts.push((spec, a));
+        }
+    }
+}
+
+/// Font stylu tekstu: nazwa z pliku fontu (np. `arial.ttf`); dobiera go wywołujący.
+fn style_font(name: &str, d: &Drawing) -> FontRef {
+    d.styles()
+        .find(|s| s.name.eq_ignore_ascii_case(name))
+        .map(|s| {
+            let f = s.primary_font_file_name.trim();
+            f.rsplit(['/', '\\'])
+                .next()
+                .and_then(|f| f.split('.').next())
+                .unwrap_or("")
+                .to_string()
+        })
+        .filter(|f| !f.is_empty())
+        .map_or_else(FontRef::default, |f| FontRef::new(&f, "Regular"))
+}
+
+fn text_spec(text: String, size: f64, font: FontRef, align: Align) -> Option<TextSpec> {
+    (!text.trim().is_empty() && size.is_finite() && size > 0.0).then(|| TextSpec {
+        runs: vec![Run {
+            text,
+            font,
+            size,
+            ..Run::default()
+        }],
+        align,
+        ..TextSpec::default()
+    })
+}
+
+/// Kody `%%`: średnica, stopień, plus-minus, znak o numerze; podkreślenia są pomijane.
+fn percent_codes(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        if c[i] != '%' || c.get(i + 1) != Some(&'%') {
+            out.push(c[i]);
+            i += 1;
+            continue;
+        }
+        i += 3;
+        match c.get(i - 1).map(|x| x.to_ascii_lowercase()) {
+            Some('c') => out.push('⌀'),
+            Some('d') => out.push('°'),
+            Some('p') => out.push('±'),
+            Some('%') => out.push('%'),
+            Some('u' | 'o' | 'k') | None => {}
+            Some(x) if x.is_ascii_digit() => {
+                let n: String = c[i - 1..]
+                    .iter()
+                    .take(3)
+                    .take_while(|x| x.is_ascii_digit())
+                    .collect();
+                out.extend(n.parse().ok().and_then(char::from_u32));
+                i += n.len() - 1;
+            }
+            Some(_) => {
+                out.push_str("%%");
+                out.push(c[i - 1]);
+            }
+        }
+    }
+    out
+}
+
+/// Treść MTEXT bez kodów formatowania; `\\P` to nowy wiersz.
+fn mtext_plain(s: &str) -> String {
+    let mut out = String::new();
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        match c {
+            '{' | '}' => {}
+            '\\' => match it.next() {
+                Some('P' | 'N' | 'X') => out.push('\n'),
+                Some('~') => out.push('\u{a0}'),
+                Some(x @ ('\\' | '{' | '}')) => out.push(x),
+                Some('L' | 'l' | 'O' | 'o' | 'K' | 'k') | None => {}
+                Some('U') => {
+                    // \\U+XXXX
+                    let hex: String = it.by_ref().take(5).skip(1).collect();
+                    out.extend(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32));
+                }
+                Some('S') => {
+                    // ułamek: licznik^mianownik, licznik/mianownik albo licznik#mianownik
+                    let f: String = it.by_ref().take_while(|x| *x != ';').collect();
+                    out.push_str(&f.replace(['^', '#'], "/"));
+                }
+                Some(_) => while it.next().is_some_and(|x| x != ';') {},
+            },
+            '^' => match it.peek() {
+                Some('I') => {
+                    it.next();
+                    out.push(' ');
+                }
+                Some('J') => {
+                    it.next();
+                    out.push('\n');
+                }
+                _ => out.push('^'),
+            },
+            c => out.push(c),
+        }
+    }
+    percent_codes(&out)
+}
+
+fn text_entity(x: &dxf::entities::Text, d: &Drawing) -> Option<(TextSpec, Affine)> {
+    use dxf::enums::{HorizontalTextJustification as H, VerticalTextJustification as V};
+    let h = x.text_height;
+    let (align, line) = match x.horizontal_text_justification {
+        H::Left => (Align::Left, false),
+        H::Center | H::Middle => (Align::Center, false),
+        H::Right => (Align::Right, false),
+        // tekst rozpięty między punktami: kierunek z punktów, wysokość z pliku
+        H::Aligned | H::Fit => (Align::Left, true),
+    };
+    let up = match (
+        x.horizontal_text_justification,
+        x.vertical_text_justification,
+    ) {
+        (H::Middle, _) | (_, V::Middle) => -h / 2.0,
+        (_, V::Top) => -h,
+        (_, V::Bottom) => h * 0.3,
+        _ => 0.0,
+    };
+    let (p, q) = (p2(&x.location), p2(&x.second_alignment_point));
+    let second = !line
+        && (x.horizontal_text_justification != H::Left
+            || x.vertical_text_justification != V::Baseline);
+    let angle = if line && p.distance(q) > 1e-9 {
+        (q - p).atan2()
+    } else {
+        x.rotation.to_radians()
+    };
+    let wide = match x.relative_x_scale_factor {
+        k if k.is_finite() && k.abs() > 1e-6 && k.abs() < 1e6 => k,
+        _ => 1.0,
+    };
+    let slant = x.oblique_angle.to_radians().tan();
+    let slant = if slant.abs() < 10.0 { slant } else { 0.0 };
+    // 2 = odbicie w poziomie, 4 = do góry nogami
+    let f = |bit: i32| {
+        if x.text_generation_flags & bit != 0 {
+            -1.0
+        } else {
+            1.0
+        }
+    };
+    let a = Affine::translate(if second { q } else { p }.to_vec2())
+        * Affine::rotate(angle)
+        * Affine::new([wide * f(2), 0.0, slant, f(4), 0.0, up]);
+    let spec = text_spec(
+        percent_codes(&x.value),
+        h,
+        style_font(&x.text_style_name, d),
+        align,
+    )?;
+    Some((spec, a))
+}
+
+fn mtext_entity(x: &dxf::entities::MText, d: &Drawing) -> Option<(TextSpec, Affine)> {
+    use dxf::enums::AttachmentPoint as P;
+    let h = x.initial_text_height;
+    let text = mtext_plain(&(x.extended_text.concat() + &x.text));
+    let align = match x.attachment_point {
+        P::TopLeft | P::MiddleLeft | P::BottomLeft => Align::Left,
+        P::TopCenter | P::MiddleCenter | P::BottomCenter => Align::Center,
+        _ => Align::Right,
+    };
+    let mut spec = text_spec(text, h, style_font(&x.text_style_name, d), align)?;
+    let factor = x.line_spacing_factor;
+    if (0.1..=10.0).contains(&factor) {
+        spec.line_spacing = factor;
+    }
+    // przybliżona szerokość wierszy: czy MTEXT był zawijany
+    let w = x.reference_rectangle_width;
+    let rows: f64 = spec.runs[0]
+        .text
+        .split('\n')
+        .map(|l| {
+            let len = l.chars().count() as f64 * h * 0.9;
+            if w > 0.0 && w.is_finite() {
+                (len / w).ceil().max(1.0)
+            } else {
+                1.0
+            }
+        })
+        .sum();
+    let height = h + (rows - 1.0) * h * 1.7 * spec.line_spacing;
+    let wraps = rows > spec.runs[0].text.split('\n').count() as f64;
+    let above = match x.attachment_point {
+        P::TopLeft | P::TopCenter | P::TopRight => 0.0,
+        P::MiddleLeft | P::MiddleCenter | P::MiddleRight => height / 2.0,
+        _ => height,
+    };
+    let shift = if wraps {
+        spec.flow = Flow::Frame { w, h: height };
+        let side = match align {
+            Align::Center => w / 2.0,
+            Align::Right => w,
+            _ => 0.0,
+        };
+        Vec2::new(-side, above)
+    } else {
+        Vec2::new(0.0, above - h)
+    };
+    let dir = Vec2::new(x.x_axis_direction.x, x.x_axis_direction.y);
+    let angle = if dir.hypot() > 1e-9 && dir.y.abs() > 1e-12 {
+        dir.atan2()
+    } else {
+        x.rotation_angle.to_radians()
+    };
+    let a = Affine::translate(p2(&x.insertion_point).to_vec2())
+        * Affine::rotate(angle)
+        * Affine::translate(shift);
+    Some((spec, a))
 }
 
 fn collect(e: &Entity, t: Affine, depth: u8, ctx: &mut Ctx, out: &mut BezPath) {
@@ -448,11 +700,14 @@ fn collect(e: &Entity, t: Affine, depth: u8, ctx: &mut Ctx, out: &mut BezPath) {
                 }
             }
         }
-        EntityType::Text(_) | EntityType::MText(_) => {
-            if !ctx.opt.ignore_text && !ctx.text_warned {
-                ctx.warnings.push("pominięto tekst DXF — import tekstu wymaga fontów (M4); zamień tekst na krzywe w programie źródłowym".into());
-                ctx.text_warned = true;
-            }
+        EntityType::Text(_) | EntityType::MText(_) if ctx.opt.ignore_text => {}
+        EntityType::Text(x) => {
+            let v = text_entity(x, ctx.drawing);
+            ctx.push_text(v, t);
+        }
+        EntityType::MText(x) => {
+            let v = mtext_entity(x, ctx.drawing);
+            ctx.push_text(v, t);
         }
         other => {
             let n = entity_type_name(other);
@@ -491,7 +746,7 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
     let mut ctx = Ctx {
         drawing: &drawing,
         opt,
-        text_warned: false,
+        texts: Vec::new(),
         budget: MAX_PRIMITIVES,
         budget_warned: false,
         range_warned: false,
@@ -505,12 +760,27 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
         }
         let mut path = BezPath::new();
         collect(e, Affine::scale(scale), 0, &mut ctx, &mut path);
+        let texts = std::mem::take(&mut ctx.texts);
+        let texts: Vec<Item> = texts
+            .into_iter()
+            .map(|(spec, transform)| Item {
+                kind: Kind::Text {
+                    spec: Box::new(spec),
+                    d: String::new(),
+                },
+                transform,
+                color_key: entity_color(e, &drawing).map(LayerKey::Color),
+                name_key: Some(LayerKey::Name(e.common.layer.clone())),
+                name: None,
+            })
+            .collect();
         if path.elements().len() < 2
             || path.elements().iter().any(|el| {
                 el.end_point()
                     .is_some_and(|p| !p.x.is_finite() || !p.y.is_finite())
             })
         {
+            out.items.extend(texts);
             continue;
         }
         out.items.push(Item {
@@ -520,6 +790,7 @@ pub fn import(data: &[u8], opt: &ImportOptions) -> Result<Imported, IoError> {
             name_key: Some(LayerKey::Name(e.common.layer.clone())),
             name: None,
         });
+        out.items.extend(texts);
     }
     crate::retain_in_range(&mut out);
     out.warnings.append(&mut ctx.warnings);

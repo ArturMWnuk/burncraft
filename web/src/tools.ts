@@ -37,6 +37,8 @@ export interface Tool {
   options?(): HTMLElement[];
   /** Znaczniki o stałym rozmiarze na ekranie (węzły, uchwyty). */
   markers?(): { x: number; y: number; kind: "node" | "node-sel" | "handle" }[];
+  /** Wybrano inne narzędzie. */
+  leave?(): void;
   /** Nowa scena z hosta. */
   onScene?(): void;
 }

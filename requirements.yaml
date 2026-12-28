@@ -79,9 +79,9 @@ requirements:
   - {id: "REQ-02-009", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Gwiazda"}
   - {id: "REQ-02-010", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Podwojna gwiazda"}
   - {id: "REQ-02-011", sec: "2.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Trojkat, pieciokat, osmiokat (presety)"}
-  - {id: "REQ-02-012", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst edytowalny"}
-  - {id: "REQ-02-013", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst na sciezce"}
-  - {id: "REQ-02-014", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst w ramce"}
+  - {id: "REQ-02-012", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tekst edytowalny", note: "M4.4"}
+  - {id: "REQ-02-013", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tekst na sciezce", note: "M4.4"}
+  - {id: "REQ-02-014", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tekst w ramce", note: "M4.4"}
   - {id: "REQ-02-015", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst zmienny"}
   - {id: "REQ-02-016", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kod kreskowy / kod 2D"}
   - {id: "REQ-02-017", sec: "2.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Obraz rastrowy z maska, przycieciem i ustawieniami obrazu", note: "M4.2: obiekt image: przyciecie, maska i ustawienia nieniszczace"}
@@ -116,7 +116,7 @@ requirements:
   - {id: "REQ-02-046", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: ".bcraft = ZIP z document.json"}
   - {id: "REQ-02-047", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "document.json ma wersjonowany schemat JSON i jest walidowany przy odczycie"}
   - {id: "REQ-02-048", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Osadzone obrazy w .bcraft (PNG / 16-bit TIFF)", note: "M4.2: images/<sha256> w .bcraft, wspolne dla kopii"}
-  - {id: "REQ-02-049", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Osadzone fonty w .bcraft (opcjonalnie)"}
+  - {id: "REQ-02-049", sec: "2.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Osadzone fonty w .bcraft (opcjonalnie)", note: "M4.4"}
   - {id: "REQ-02-050", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Miniatura w .bcraft"}
   - {id: "REQ-02-051", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Notatki w .bcraft"}
   - {id: "REQ-02-052", sec: "2.3", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "Zgodnosc wstecz i migracje schematu"}
@@ -139,7 +139,7 @@ requirements:
   - {id: "REQ-02-069", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: splajny"}
   - {id: "REQ-02-070", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: bloki"}
   - {id: "REQ-02-071", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: luki"}
-  - {id: "REQ-02-072", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "DXF: tekst z opcja „ignoruj tekst”", note: "przesuniete z M1 do M4 razem z silnikiem tekstu bc-text (DEV-004); do tego czasu tekst DXF jest pomijany z ostrzezeniem, ignore_text pomija go bez ostrzezenia", deviation: "DEV-004"}
+  - {id: "REQ-02-072", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "DXF: tekst z opcja „ignoruj tekst”", note: "M4.4: tekst DXF jako edytowalny obiekt, ignore_text go pomija (DEV-004)", deviation: "DEV-004"}
   - {id: "REQ-02-073", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "DXF: jednostki z naglowka"}
   - {id: "REQ-02-074", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport DXF AC1009"}
   - {id: "REQ-02-075", sec: "2.4", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Eksport DXF AC1021"}
@@ -228,7 +228,7 @@ requirements:
   - {id: "REQ-03-047", sec: "3", pri: "MUST", ms: "M1", verify: "manual", status: "verified", text: "Okno Wlasciwosci ksztaltu", note: "panel Wlasciwosci (pozycja, rozmiar, obrot, nazwa, notatka) i parametry ksztaltow parametrycznych (shape.set_params) + testy; procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
   - {id: "REQ-03-048", sec: "3", pri: "MUST", ms: "M1", verify: "manual", status: "verified", text: "Okno Historia cofania z podgladem stanow i skokiem", note: "panel Historia ze skokiem i podgladem stanu po najechaniu (edit.history_preview) + testy; procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
   - {id: "REQ-03-049", sec: "3", pri: "MUST", ms: "M1", verify: "manual", status: "verified", text: "Okno Notatki z obrazami", postulat: 21, note: "panel Notatki z obrazami PNG/JPEG (przycisk, wklejanie, upuszczanie; notes/ w .bcraft) + testy; procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
-  - {id: "REQ-03-050", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "todo", text: "Okno Menedzer fontow"}
+  - {id: "REQ-03-050", sec: "3", pri: "MUST", ms: "M4", verify: "manual", status: "verified", text: "Okno Menedzer fontow", note: "M4.4: Menedzer fontow (font.open/close) + test E2E; procedura reczna ze zrzutami zgodna", procedure: "docs/procedures/M4-gui-checks.md"}
   - {id: "REQ-03-051", sec: "3", pri: "MUST", ms: "M1", verify: "manual", status: "verified", text: "Tryb poczatkujacego (ukryte zaawansowane opcje) i tryb pelny", note: "tryb poczatkujacego (ui.mode): bez zaawansowanych narzedzi, pasow i kolumn + test E2E; procedura reczna ze zrzutami (M1.4c3) zgodna", procedure: "docs/procedures/M1-gui-checks.md"}
   - {id: "REQ-03-052", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Przyciski Start zielony / Stop czerwony z konfigurowalnymi kolorami", postulat: 60, note: "Start zielony / Stop czerwony, kolory ui.start_color/ui.stop_color w Ustawieniach + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-053", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Widoczny czas zadania po jego zakonczeniu", postulat: 22, note: "czas zadania po zakonczeniu (job.status elapsed) + testy; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
@@ -270,7 +270,7 @@ requirements:
   - {id: "REQ-04-006", sec: "4.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie elipsy"}
   - {id: "REQ-04-007", sec: "4.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie wielokatow"}
   - {id: "REQ-04-008", sec: "4.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie gwiazd"}
-  - {id: "REQ-04-009", sec: "4.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie tekstu"}
+  - {id: "REQ-04-009", sec: "4.1", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie tekstu", note: "M4.4"}
   - {id: "REQ-04-010", sec: "4.1", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie kodow"}
   - {id: "REQ-04-011", sec: "4.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Pomiar odleglosci"}
   - {id: "REQ-04-012", sec: "4.1", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Pomiar kata"}
@@ -310,7 +310,7 @@ requirements:
   - {id: "REQ-04-046", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Deformacja siatka (mesh)"}
   - {id: "REQ-04-047", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Deformacja obwiednia (envelope)"}
   - {id: "REQ-04-048", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Tymczasowe undo w trybie wypaczania"}
-  - {id: "REQ-04-049", sec: "4.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Wypaczanie tekstu do dowolnego ksztaltu („word art”)", postulat: 92}
+  - {id: "REQ-04-049", sec: "4.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Wypaczanie tekstu do dowolnego ksztaltu („word art”)", postulat: 92, note: "M4.4"}
   - {id: "REQ-04-050", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obrot dwupunktowy"}
   - {id: "REQ-04-051", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Skala dwupunktowa"}
   - {id: "REQ-04-052", sec: "4.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Obrys „gumka” (convex hull)"}
@@ -340,7 +340,7 @@ requirements:
   - {id: "REQ-04-076", sec: "4.3", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Tablica z losowymi przesunieciami"}
   - {id: "REQ-04-077", sec: "4.3", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Tablica kolowa"}
   - {id: "REQ-04-078", sec: "4.3", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Kopiowanie wzdluz sciezki", note: "polecenie array.along_path (liczba albo odstep, obrot wg stycznej); testy req_04_078_*"}
-  - {id: "REQ-04-079", sec: "4.3", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Polecenie: tekst po sciezce"}
+  - {id: "REQ-04-079", sec: "4.3", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Polecenie: tekst po sciezce", note: "M4.4"}
   - {id: "REQ-04-080", sec: "4.3", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Zrownanie szerokosci"}
   - {id: "REQ-04-081", sec: "4.3", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Zrownanie wysokosci"}
   - {id: "REQ-04-082", sec: "4.3", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Zmiana rozmiaru wpustow i czopow (slot/tab resizer) z tolerancja materialu", note: "polecenie path.resize_slots (wpusty: to + tolerancja, czopy: to); testy req_04_082_*"}
@@ -379,31 +379,31 @@ requirements:
   - {id: "REQ-04-115", sec: "4.5", pri: "SHOULD", ms: "M6", verify: "auto", status: "todo", text: "Wzory kreskowania: fale, kropki, tekstury, kafle", postulat: 34}
   - {id: "REQ-04-116", sec: "4.5", pri: "SHOULD", ms: "M6", verify: "auto", status: "todo", text: "Generator gradientow / ramp mocy", postulat: 19}
   - {id: "REQ-04-117", sec: "4.5", pri: "SHOULD", ms: "M6", verify: "auto", status: "todo", text: "Kazdy generator jest poleceniem z parametrami dostepnym przez MCP"}
-  - {id: "REQ-05-001", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty systemowe"}
-  - {id: "REQ-05-002", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty z folderu uzytkownika"}
+  - {id: "REQ-05-001", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Fonty systemowe", note: "M4.4"}
+  - {id: "REQ-05-002", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Fonty z folderu uzytkownika", note: "M4.4"}
   - {id: "REQ-05-003", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Fonty jednokreskowe Hershey", note: "M4.1: bc_text::hershey (4 kroje, polskie znaki), text.hershey"}
-  - {id: "REQ-05-004", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Fonty SHX"}
-  - {id: "REQ-05-005", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "SVG-fonts"}
-  - {id: "REQ-05-006", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Stick fonts"}
-  - {id: "REQ-05-007", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Menedzer fontow: wyszukiwanie"}
-  - {id: "REQ-05-008", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Menedzer fontow: ulubione"}
-  - {id: "REQ-05-009", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Menedzer fontow: ukrywanie"}
-  - {id: "REQ-05-010", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Menedzer fontow: kategorie", postulat: 25, conflict: true}
-  - {id: "REQ-05-011", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Menedzer fontow: ostatnio uzywane", postulat: 24, conflict: true}
-  - {id: "REQ-05-012", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Edycja tekstu bezposrednio w obszarze roboczym"}
-  - {id: "REQ-05-013", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Edycja tekstu w oknie"}
-  - {id: "REQ-05-014", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst wielowierszowy"}
-  - {id: "REQ-05-015", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Rich text: rozne fonty/rozmiary/style w jednym tekscie", postulat: 97}
-  - {id: "REQ-05-016", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Wyrownanie tekstu"}
-  - {id: "REQ-05-017", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Odstepy (litery, wiersze)"}
-  - {id: "REQ-05-018", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kerning"}
-  - {id: "REQ-05-019", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst pionowy", postulat: 149}
-  - {id: "REQ-05-020", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zawijanie tekstu w ramce"}
-  - {id: "REQ-05-021", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Rozbijanie bloku tekstu na wiersze", postulat: 19}
-  - {id: "REQ-05-022", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Alternatywne glify OpenType", postulat: 33, conflict: true}
-  - {id: "REQ-05-023", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Ligatury OpenType"}
-  - {id: "REQ-05-024", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Spawanie liter (weld)"}
-  - {id: "REQ-05-025", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Sprawdzanie pisowni (Hunspell, slowniki wielojezyczne)", postulat: 87}
+  - {id: "REQ-05-004", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Fonty SHX", note: "M4.4"}
+  - {id: "REQ-05-005", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "SVG-fonts", note: "M4.4"}
+  - {id: "REQ-05-006", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Stick fonts", note: "M4.4"}
+  - {id: "REQ-05-007", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Menedzer fontow: wyszukiwanie", note: "M4.4"}
+  - {id: "REQ-05-008", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Menedzer fontow: ulubione", note: "M4.4"}
+  - {id: "REQ-05-009", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Menedzer fontow: ukrywanie", note: "M4.4"}
+  - {id: "REQ-05-010", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Menedzer fontow: kategorie", postulat: 25, conflict: true, note: "M4.4"}
+  - {id: "REQ-05-011", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Menedzer fontow: ostatnio uzywane", postulat: 24, conflict: true, note: "M4.4"}
+  - {id: "REQ-05-012", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Edycja tekstu bezposrednio w obszarze roboczym", note: "M4.4"}
+  - {id: "REQ-05-013", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Edycja tekstu w oknie", note: "M4.4"}
+  - {id: "REQ-05-014", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tekst wielowierszowy", note: "M4.4"}
+  - {id: "REQ-05-015", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Rich text: rozne fonty/rozmiary/style w jednym tekscie", postulat: 97, note: "M4.4"}
+  - {id: "REQ-05-016", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Wyrownanie tekstu", note: "M4.4"}
+  - {id: "REQ-05-017", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Odstepy (litery, wiersze)", note: "M4.4"}
+  - {id: "REQ-05-018", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Kerning", note: "M4.4"}
+  - {id: "REQ-05-019", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tekst pionowy", postulat: 149, note: "M4.4"}
+  - {id: "REQ-05-020", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zawijanie tekstu w ramce", note: "M4.4"}
+  - {id: "REQ-05-021", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Rozbijanie bloku tekstu na wiersze", postulat: 19, note: "M4.4"}
+  - {id: "REQ-05-022", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Alternatywne glify OpenType", postulat: 33, conflict: true, note: "M4.4"}
+  - {id: "REQ-05-023", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Ligatury OpenType", note: "M4.4"}
+  - {id: "REQ-05-024", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Spawanie liter (weld)", note: "M4.4"}
+  - {id: "REQ-05-025", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Sprawdzanie pisowni (Hunspell, slowniki wielojezyczne)", postulat: 87, note: "M4.4"}
   - {id: "REQ-05-026", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst zmienny: numeracja seryjna (start/krok/zakres/format)"}
   - {id: "REQ-05-027", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst zmienny: data/czas"}
   - {id: "REQ-05-028", sec: "5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tekst zmienny: pola z CSV"}
@@ -576,7 +576,7 @@ requirements:
   - {id: "REQ-07-095", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse)", note: "M4.1: dowolne 2 z 8 parametrow; Q-pulse w modelu i planie, wysylka do galvo w M5; ostrzezenie, gdy sterownik nie obsluguje parametru"}
   - {id: "REQ-07-096", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: etykiety", note: "M4.1: etykiety fontem Hershey, na wlasnej warstwie, nie zachodza na pola"}
   - {id: "REQ-07-097", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: rozmiar do 400 mm", note: "M4.1: 10-400 mm"}
-  - {id: "REQ-07-098", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Generator testu: wlasne ksztalty/tekst/obraz jako probka", postulat: 35}
+  - {id: "REQ-07-098", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Generator testu: wlasne ksztalty/tekst/obraz jako probka", postulat: 35, note: "M4.4"}
   - {id: "REQ-07-099", sec: "7.5", pri: "MUST", ms: "M4", verify: "emu", status: "verified", text: "Generator testu: wysylka bezposrednio do lasera", note: "M4.1: job.start selection_only na emulatorze GRBL; w oknie dopiero drugie klikniecie uruchamia laser"}
   - {id: "REQ-07-100", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test ogniskowej (rampa Z lub pochylona linia)", note: "M4.1: kroki Z albo jedna linia na pochylonym materiale"}
   - {id: "REQ-07-101", sec: "7.5", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Test interwalu", note: "M4.1: pola z roznym odstepem linii"}
@@ -974,7 +974,7 @@ requirements:
   - {id: "REQ-15-030", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie export_file {path, format}"}
   - {id: "REQ-15-031", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie draw_shape {type, params, layer}"}
   - {id: "REQ-15-032", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie draw_path {d|points, closed, layer}"}
-  - {id: "REQ-15-033", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_text"}
+  - {id: "REQ-15-033", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie add_text", note: "M4.4"}
   - {id: "REQ-15-034", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_barcode"}
   - {id: "REQ-15-035", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie place_image", note: "M4.2"}
   - {id: "REQ-15-036", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie trace_image", note: "M4.3"}

@@ -62,6 +62,7 @@ enum ToolId {
     Ellipse,
     Polygon,
     Star,
+    Text,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -588,6 +589,34 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij okno Trasowanie",
         "Zamyka okno Trasowanie.",
         &["REQ-01-029", "REQ-06-033"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "text.open",
+        "Tekst",
+        "Otwiera okno Tekst: treść, font, układ, ścieżka, wypaczenie i pisownia zaznaczonego tekstu.",
+        &["REQ-01-029", "REQ-05-013"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "text.close",
+        "Zamknij okno Tekst",
+        "Zamyka okno Tekst.",
+        &["REQ-01-029", "REQ-05-013"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "font.open",
+        "Menedżer fontów",
+        "Otwiera Menedżer fontów: próbki, wyszukiwanie, ulubione, kategorie i foldery.",
+        &["REQ-01-029", "REQ-03-050"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "font.close",
+        "Zamknij Menedżer fontów",
+        "Zamyka Menedżer fontów.",
+        &["REQ-01-029", "REQ-03-050"],
     );
     add_req::<TestOpenParams, Empty>(
         r,

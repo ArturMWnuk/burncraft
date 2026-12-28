@@ -451,6 +451,14 @@ fn req_04_079_text_follows_a_path() {
     let r = layout(&l, &s, Some(&short)).unwrap();
     assert!(r.overflow);
     assert_eq!(boxes(&r).len(), 1);
+    // na ścieżce zamkniętej koniec tekstu zachodzi na początek: też zgłoszone
+    for (loop_, over) in [
+        ("M0 0 L2 0 L2 2 L0 2 Z", true),
+        ("M0 0 L9 0 L9 9 L0 9 Z", false),
+    ] {
+        let p = bc_geom::parse_svg_path(loop_).unwrap();
+        assert_eq!(layout(&l, &s, Some(&p)).unwrap().overflow, over, "{loop_}");
+    }
     assert!(layout(&l, &s, None).is_err(), "brak ścieżki to błąd");
 }
 

@@ -26,7 +26,7 @@ Domyślnie import tworzy jedną grupę (jak w typowym CAD), a opcja `group: fals
 
 ### DXF (`dxf` 0.6, R12–2018)
 
-- Encje: LINE, LWPOLYLINE (z wybrzuszeniami `bulge` → łuki), POLYLINE, CIRCLE, ARC, ELLIPSE, SPLINE i INSERT (bloki rekurencyjnie, z punktem bazowym, skalą i obrotem; głębokość ≤ 16). TEXT/MTEXT: przy `ignore_text` są pomijane po cichu, bez tej opcji — pomijane z ostrzeżeniem, dopóki nie ma fontów (M4).
+- Encje: LINE, LWPOLYLINE (z wybrzuszeniami `bulge` → łuki), POLYLINE, CIRCLE, ARC, ELLIPSE, SPLINE i INSERT (bloki rekurencyjnie, z punktem bazowym, skalą i obrotem; głębokość ≤ 16). TEXT i MTEXT (także w blokach) stają się edytowalnym tekstem z pozycją, wysokością, obrotem i wyrównaniem; `ignore_text` je pomija. Brakujący font zastępuje wbudowany Hershey Sans, z ostrzeżeniem. Formatowanie wewnątrz MTEXT jest upraszczane do jednego stylu.
 - **Splajny** (NURBS) są próbkowane algorytmem de Boora i upraszczane do tolerancji 0,005 mm.
 - **Jednostki**: `$INSUNITS` (1 in, 2 ft, 4 mm, 5 cm, 6 m, …). Bez jednostek → mm (opcja `units` nadpisuje).
 - **Warstwy**: domyślnie wg nazwy warstwy DXF.

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://burncraft.invalid/schemas/document/6.json",
-  "title": "BurnCraft document.json (schemat 8)",
+  "title": "BurnCraft document.json (schemat 9)",
   "description": "Zawartość pliku document.json w archiwum .bcraft. Jednostki: mm, oś Y w górę (ADR 0003).",
   "type": "object",
   "required": ["schema", "name", "units", "workspace", "layers", "objects", "next_id"],
   "properties": {
-    "schema": { "const": 8 },
+    "schema": { "const": 9 },
     "name": { "type": "string" },
     "units": { "const": "mm" },
     "workspace": {
@@ -106,7 +106,7 @@
         },
         "cut": { "type": "object", "description": "Własne ustawienia cięcia obiektu (ADR 0016); typy pól sprawdza bc-doc (CutOverride)" },
         "transform": { "$ref": "#/$defs/transform" },
-        "type": { "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "image", "group", "array", "clone"] }
+        "type": { "enum": ["path", "rect", "ellipse", "polygon", "star", "arc", "image", "text", "group", "array", "clone"] }
       },
       "allOf": [
         {
@@ -183,6 +183,16 @@
               "w": { "type": "number", "exclusiveMinimum": 0 },
               "h": { "type": "number", "exclusiveMinimum": 0 },
               "settings": { "type": "object", "description": "Ustawienia obrazu (ADR 0017); pola sprawdza bc-doc (ImageSettings)" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "text" } } },
+          "then": {
+            "required": ["spec", "d"],
+            "properties": {
+              "spec": { "type": "object", "required": ["runs"], "description": "Opis tekstu (ADR 0019); pola sprawdza bc-doc (TextSpec)" },
+              "d": { "type": "string", "description": "Kontury policzone z fontów" }
             }
           }
         },

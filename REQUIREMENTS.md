@@ -66,12 +66,12 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 81 | 0 | 0 | 28 | 2 |
-| 3 | 83 | 83 | 0 | 0 | 54 | 0 | 0 | 29 | 0 |
-| 4 | 117 | 108 | 9 | 0 | 82 | 0 | 0 | 35 | 0 |
-| 5 | 58 | 58 | 0 | 0 | 1 | 0 | 0 | 57 | 0 |
+| 2 | 111 | 101 | 10 | 0 | 86 | 0 | 0 | 23 | 2 |
+| 3 | 83 | 83 | 0 | 0 | 55 | 0 | 0 | 28 | 0 |
+| 4 | 117 | 108 | 9 | 0 | 85 | 0 | 0 | 32 | 0 |
+| 5 | 58 | 58 | 0 | 0 | 25 | 0 | 0 | 33 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 38 | 0 | 0 | 4 | 0 |
-| 7 | 104 | 104 | 0 | 0 | 70 | 0 | 0 | 34 | 0 |
+| 7 | 104 | 104 | 0 | 0 | 71 | 0 | 0 | 33 | 0 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
@@ -79,14 +79,14 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 83 | 0 | 0 | 25 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 84 | 0 | 0 | 24 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 12 | 1 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 657 | 0 | 4 | 449 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 692 | 0 | 4 | 414 | 38 |
 
 ### Etapy
 
@@ -96,7 +96,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
-| M4 | 170 | 83 | in_progress |
+| M4 | 170 | 118 | in_progress |
 | M5 | 108 | 0 | planned |
 | M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
@@ -194,9 +194,9 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-009 | 2.1 | MUST | M1 | auto | verified | Gwiazda |
 | REQ-02-010 | 2.1 | MUST | M1 | auto | verified | Podwojna gwiazda |
 | REQ-02-011 | 2.1 | MUST | M1 | auto | verified | Trojkat, pieciokat, osmiokat (presety) |
-| REQ-02-012 | 2.1 | MUST | M4 | auto | todo | Tekst edytowalny |
-| REQ-02-013 | 2.1 | MUST | M4 | auto | todo | Tekst na sciezce |
-| REQ-02-014 | 2.1 | MUST | M4 | auto | todo | Tekst w ramce |
+| REQ-02-012 | 2.1 | MUST | M4 | auto | verified | Tekst edytowalny |
+| REQ-02-013 | 2.1 | MUST | M4 | auto | verified | Tekst na sciezce |
+| REQ-02-014 | 2.1 | MUST | M4 | auto | verified | Tekst w ramce |
 | REQ-02-015 | 2.1 | MUST | M4 | auto | todo | Tekst zmienny |
 | REQ-02-016 | 2.1 | MUST | M4 | auto | todo | Kod kreskowy / kod 2D |
 | REQ-02-017 | 2.1 | MUST | M4 | auto | verified | Obraz rastrowy z maska, przycieciem i ustawieniami obrazu |
@@ -231,7 +231,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-046 | 2.3 | MUST | M0 | auto | verified | .bcraft = ZIP z document.json |
 | REQ-02-047 | 2.3 | MUST | M0 | auto | verified | document.json ma wersjonowany schemat JSON i jest walidowany przy odczycie |
 | REQ-02-048 | 2.3 | MUST | M4 | auto | verified | Osadzone obrazy w .bcraft (PNG / 16-bit TIFF) |
-| REQ-02-049 | 2.3 | MUST | M4 | auto | todo | Osadzone fonty w .bcraft (opcjonalnie) |
+| REQ-02-049 | 2.3 | MUST | M4 | auto | verified | Osadzone fonty w .bcraft (opcjonalnie) |
 | REQ-02-050 | 2.3 | MUST | M0 | auto | verified | Miniatura w .bcraft |
 | REQ-02-051 | 2.3 | MUST | M0 | auto | verified | Notatki w .bcraft |
 | REQ-02-052 | 2.3 | MUST | M0 | auto | verified | Zgodnosc wstecz i migracje schematu |
@@ -254,7 +254,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-069 | 2.4 | MUST | M1 | auto | verified | DXF: splajny |
 | REQ-02-070 | 2.4 | MUST | M1 | auto | verified | DXF: bloki |
 | REQ-02-071 | 2.4 | MUST | M1 | auto | verified | DXF: luki |
-| REQ-02-072 | 2.4 | MUST | M4 | auto | todo | DXF: tekst z opcja „ignoruj tekst” |
+| REQ-02-072 | 2.4 | MUST | M4 | auto | verified | DXF: tekst z opcja „ignoruj tekst” |
 | REQ-02-073 | 2.4 | MUST | M1 | auto | verified | DXF: jednostki z naglowka |
 | REQ-02-074 | 2.4 | MUST | M1 | auto | verified | Eksport DXF AC1009 |
 | REQ-02-075 | 2.4 | MUST | M1 | auto | verified | Eksport DXF AC1021 |
@@ -348,7 +348,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-047 | 3 | MUST | M1 | manual | verified | Okno Wlasciwosci ksztaltu |
 | REQ-03-048 | 3 | MUST | M1 | manual | verified | Okno Historia cofania z podgladem stanow i skokiem |
 | REQ-03-049 | 3 | MUST | M1 | manual | verified | Okno Notatki z obrazami [POSTULAT 21] |
-| REQ-03-050 | 3 | MUST | M4 | manual | todo | Okno Menedzer fontow |
+| REQ-03-050 | 3 | MUST | M4 | manual | verified | Okno Menedzer fontow |
 | REQ-03-051 | 3 | MUST | M1 | manual | verified | Tryb poczatkujacego (ukryte zaawansowane opcje) i tryb pelny |
 | REQ-03-052 | 3 | MUST | M2 | manual | verified | Przyciski Start zielony / Stop czerwony z konfigurowalnymi kolorami [POSTULAT 60] |
 | REQ-03-053 | 3 | MUST | M2 | manual | verified | Widoczny czas zadania po jego zakonczeniu [POSTULAT 22] |
@@ -395,7 +395,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-04-006 | 4.1 | MUST | M1 | auto | verified | Narzedzie elipsy |
 | REQ-04-007 | 4.1 | MUST | M1 | auto | verified | Narzedzie wielokatow |
 | REQ-04-008 | 4.1 | MUST | M1 | auto | verified | Narzedzie gwiazd |
-| REQ-04-009 | 4.1 | MUST | M4 | auto | todo | Narzedzie tekstu |
+| REQ-04-009 | 4.1 | MUST | M4 | auto | verified | Narzedzie tekstu |
 | REQ-04-010 | 4.1 | MUST | M4 | auto | todo | Narzedzie kodow |
 | REQ-04-011 | 4.1 | MUST | M1 | auto | verified | Pomiar odleglosci |
 | REQ-04-012 | 4.1 | MUST | M1 | auto | verified | Pomiar kata |
@@ -435,7 +435,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-04-046 | 4.2 | MUST | M1 | auto | verified | Deformacja siatka (mesh) |
 | REQ-04-047 | 4.2 | MUST | M1 | auto | verified | Deformacja obwiednia (envelope) |
 | REQ-04-048 | 4.2 | MUST | M1 | auto | verified | Tymczasowe undo w trybie wypaczania |
-| REQ-04-049 | 4.2 | MUST | M4 | auto | todo | Wypaczanie tekstu do dowolnego ksztaltu („word art”) [POSTULAT 92] |
+| REQ-04-049 | 4.2 | MUST | M4 | auto | verified | Wypaczanie tekstu do dowolnego ksztaltu („word art”) [POSTULAT 92] |
 | REQ-04-050 | 4.2 | MUST | M1 | auto | verified | Obrot dwupunktowy |
 | REQ-04-051 | 4.2 | MUST | M1 | auto | verified | Skala dwupunktowa |
 | REQ-04-052 | 4.2 | MUST | M1 | auto | verified | Obrys „gumka” (convex hull) |
@@ -465,7 +465,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-04-076 | 4.3 | MUST | M6 | auto | todo | Tablica z losowymi przesunieciami |
 | REQ-04-077 | 4.3 | MUST | M1 | auto | verified | Tablica kolowa |
 | REQ-04-078 | 4.3 | MUST | M1 | auto | verified | Kopiowanie wzdluz sciezki |
-| REQ-04-079 | 4.3 | MUST | M4 | auto | todo | Polecenie: tekst po sciezce |
+| REQ-04-079 | 4.3 | MUST | M4 | auto | verified | Polecenie: tekst po sciezce |
 | REQ-04-080 | 4.3 | MUST | M1 | auto | verified | Zrownanie szerokosci |
 | REQ-04-081 | 4.3 | MUST | M1 | auto | verified | Zrownanie wysokosci |
 | REQ-04-082 | 4.3 | MUST | M1 | auto | verified | Zmiana rozmiaru wpustow i czopow (slot/tab resizer) z tolerancja materialu |
@@ -509,31 +509,31 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 
 | ID | § | Pri | Etap | Weryf. | Status | Wymaganie |
 |---|---|---|---|---|---|---|
-| REQ-05-001 | 5 | MUST | M4 | auto | todo | Fonty systemowe |
-| REQ-05-002 | 5 | MUST | M4 | auto | todo | Fonty z folderu uzytkownika |
+| REQ-05-001 | 5 | MUST | M4 | auto | verified | Fonty systemowe |
+| REQ-05-002 | 5 | MUST | M4 | auto | verified | Fonty z folderu uzytkownika |
 | REQ-05-003 | 5 | MUST | M4 | auto | verified | Fonty jednokreskowe Hershey |
-| REQ-05-004 | 5 | MUST | M4 | auto | todo | Fonty SHX |
-| REQ-05-005 | 5 | MUST | M4 | auto | todo | SVG-fonts |
-| REQ-05-006 | 5 | MUST | M4 | auto | todo | Stick fonts |
-| REQ-05-007 | 5 | MUST | M4 | auto | todo | Menedzer fontow: wyszukiwanie |
-| REQ-05-008 | 5 | MUST | M4 | auto | todo | Menedzer fontow: ulubione |
-| REQ-05-009 | 5 | MUST | M4 | auto | todo | Menedzer fontow: ukrywanie |
-| REQ-05-010 | 5 | MUST | M4 | auto | todo | Menedzer fontow: kategorie [POSTULAT 25] ⚠ konflikt priorytetu |
-| REQ-05-011 | 5 | MUST | M4 | auto | todo | Menedzer fontow: ostatnio uzywane [POSTULAT 24] ⚠ konflikt priorytetu |
-| REQ-05-012 | 5 | MUST | M4 | auto | todo | Edycja tekstu bezposrednio w obszarze roboczym |
-| REQ-05-013 | 5 | MUST | M4 | auto | todo | Edycja tekstu w oknie |
-| REQ-05-014 | 5 | MUST | M4 | auto | todo | Tekst wielowierszowy |
-| REQ-05-015 | 5 | MUST | M4 | auto | todo | Rich text: rozne fonty/rozmiary/style w jednym tekscie [POSTULAT 97] |
-| REQ-05-016 | 5 | MUST | M4 | auto | todo | Wyrownanie tekstu |
-| REQ-05-017 | 5 | MUST | M4 | auto | todo | Odstepy (litery, wiersze) |
-| REQ-05-018 | 5 | MUST | M4 | auto | todo | Kerning |
-| REQ-05-019 | 5 | MUST | M4 | auto | todo | Tekst pionowy [POSTULAT 149] |
-| REQ-05-020 | 5 | MUST | M4 | auto | todo | Zawijanie tekstu w ramce |
-| REQ-05-021 | 5 | MUST | M4 | auto | todo | Rozbijanie bloku tekstu na wiersze [POSTULAT 19] |
-| REQ-05-022 | 5 | MUST | M4 | auto | todo | Alternatywne glify OpenType [POSTULAT 33] ⚠ konflikt priorytetu |
-| REQ-05-023 | 5 | MUST | M4 | auto | todo | Ligatury OpenType |
-| REQ-05-024 | 5 | MUST | M4 | auto | todo | Spawanie liter (weld) |
-| REQ-05-025 | 5 | MUST | M4 | auto | todo | Sprawdzanie pisowni (Hunspell, slowniki wielojezyczne) [POSTULAT 87] |
+| REQ-05-004 | 5 | MUST | M4 | auto | verified | Fonty SHX |
+| REQ-05-005 | 5 | MUST | M4 | auto | verified | SVG-fonts |
+| REQ-05-006 | 5 | MUST | M4 | auto | verified | Stick fonts |
+| REQ-05-007 | 5 | MUST | M4 | auto | verified | Menedzer fontow: wyszukiwanie |
+| REQ-05-008 | 5 | MUST | M4 | auto | verified | Menedzer fontow: ulubione |
+| REQ-05-009 | 5 | MUST | M4 | auto | verified | Menedzer fontow: ukrywanie |
+| REQ-05-010 | 5 | MUST | M4 | auto | verified | Menedzer fontow: kategorie [POSTULAT 25] ⚠ konflikt priorytetu |
+| REQ-05-011 | 5 | MUST | M4 | auto | verified | Menedzer fontow: ostatnio uzywane [POSTULAT 24] ⚠ konflikt priorytetu |
+| REQ-05-012 | 5 | MUST | M4 | auto | verified | Edycja tekstu bezposrednio w obszarze roboczym |
+| REQ-05-013 | 5 | MUST | M4 | auto | verified | Edycja tekstu w oknie |
+| REQ-05-014 | 5 | MUST | M4 | auto | verified | Tekst wielowierszowy |
+| REQ-05-015 | 5 | MUST | M4 | auto | verified | Rich text: rozne fonty/rozmiary/style w jednym tekscie [POSTULAT 97] |
+| REQ-05-016 | 5 | MUST | M4 | auto | verified | Wyrownanie tekstu |
+| REQ-05-017 | 5 | MUST | M4 | auto | verified | Odstepy (litery, wiersze) |
+| REQ-05-018 | 5 | MUST | M4 | auto | verified | Kerning |
+| REQ-05-019 | 5 | MUST | M4 | auto | verified | Tekst pionowy [POSTULAT 149] |
+| REQ-05-020 | 5 | MUST | M4 | auto | verified | Zawijanie tekstu w ramce |
+| REQ-05-021 | 5 | MUST | M4 | auto | verified | Rozbijanie bloku tekstu na wiersze [POSTULAT 19] |
+| REQ-05-022 | 5 | MUST | M4 | auto | verified | Alternatywne glify OpenType [POSTULAT 33] ⚠ konflikt priorytetu |
+| REQ-05-023 | 5 | MUST | M4 | auto | verified | Ligatury OpenType |
+| REQ-05-024 | 5 | MUST | M4 | auto | verified | Spawanie liter (weld) |
+| REQ-05-025 | 5 | MUST | M4 | auto | verified | Sprawdzanie pisowni (Hunspell, slowniki wielojezyczne) [POSTULAT 87] |
 | REQ-05-026 | 5 | MUST | M4 | auto | todo | Tekst zmienny: numeracja seryjna (start/krok/zakres/format) |
 | REQ-05-027 | 5 | MUST | M4 | auto | todo | Tekst zmienny: data/czas |
 | REQ-05-028 | 5 | MUST | M4 | auto | todo | Tekst zmienny: pola z CSV |
@@ -716,7 +716,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-07-095 | 7.5 | MUST | M4 | auto | verified | Generator testu: dowolne 2 parametry (interwal, czestotliwosc, przejscia, Q-pulse) |
 | REQ-07-096 | 7.5 | MUST | M4 | auto | verified | Generator testu: etykiety |
 | REQ-07-097 | 7.5 | MUST | M4 | auto | verified | Generator testu: rozmiar do 400 mm |
-| REQ-07-098 | 7.5 | MUST | M4 | auto | todo | Generator testu: wlasne ksztalty/tekst/obraz jako probka [POSTULAT 35] |
+| REQ-07-098 | 7.5 | MUST | M4 | auto | verified | Generator testu: wlasne ksztalty/tekst/obraz jako probka [POSTULAT 35] |
 | REQ-07-099 | 7.5 | MUST | M4 | emu | verified | Generator testu: wysylka bezposrednio do lasera |
 | REQ-07-100 | 7.5 | MUST | M4 | auto | verified | Test ogniskowej (rampa Z lub pochylona linia) |
 | REQ-07-101 | 7.5 | MUST | M4 | auto | verified | Test interwalu |
@@ -1154,7 +1154,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-030 | 15.2 | MUST | M1 | auto | verified | Narzedzie export_file {path, format} |
 | REQ-15-031 | 15.2 | MUST | M1 | auto | verified | Narzedzie draw_shape {type, params, layer} |
 | REQ-15-032 | 15.2 | MUST | M1 | auto | verified | Narzedzie draw_path {d\|points, closed, layer} |
-| REQ-15-033 | 15.2 | MUST | M4 | auto | todo | Narzedzie add_text |
+| REQ-15-033 | 15.2 | MUST | M4 | auto | verified | Narzedzie add_text |
 | REQ-15-034 | 15.2 | MUST | M4 | auto | todo | Narzedzie add_barcode |
 | REQ-15-035 | 15.2 | MUST | M4 | auto | verified | Narzedzie place_image |
 | REQ-15-036 | 15.2 | MUST | M4 | auto | verified | Narzedzie trace_image |

@@ -9,6 +9,7 @@ mod builtin;
 mod deform;
 mod edit;
 mod files;
+pub mod fonts;
 pub mod gcode;
 mod images;
 mod machine;
@@ -21,6 +22,7 @@ mod plan;
 pub mod prefs;
 mod shaping;
 mod structure;
+mod text;
 mod trace;
 mod ui;
 mod window;
@@ -207,6 +209,7 @@ impl Registry {
         files::register_all(&mut r);
         images::register_all(&mut r);
         trace::register_all(&mut r);
+        text::register_all(&mut r);
         pcb::register_all(&mut r);
         materials::register_all(&mut r);
         mattest::register_all(&mut r);
@@ -291,6 +294,8 @@ pub struct Session {
     pub gcode: Option<gcode::LoadedGcode>,
     /// Urządzenia (profile, połączenia) — współdzielone przez zakładki (ADR 0010).
     pub machines: bc_drivers::MachinesHandle,
+    /// Fonty i słowniki — współdzielone przez zakładki (ADR 0019).
+    pub fonts: fonts::FontsHandle,
     /// Przebiegi bieżącego zadania na urządzeniu (licznik przejść, REQ-03-054).
     pub job_map: Option<machine::JobMap>,
 }
@@ -327,13 +332,15 @@ impl Session {
             planner: bc_plan::Planner::new(),
             gcode: None,
             machines: bc_drivers::Machines::default().handle(),
+            fonts: Default::default(),
             job_map: None,
         }
     }
 
-    /// Nowa sesja dziedziczy urządzenia (połączenia i wybór) po `old`.
+    /// Nowa sesja dziedziczy urządzenia (połączenia i wybór) i fonty po `old`.
     pub fn with_machines_of(mut self, old: &Session) -> Self {
         self.machines = old.machines.clone();
+        self.fonts = old.fonts.clone();
         self.device = old.device.clone();
         self
     }
@@ -390,6 +397,7 @@ impl Session {
         let before = before.map(|(d, _)| d);
         if let Some(b) = before {
             if b != self.doc {
+                text::follow_paths(self, &b);
                 self.history.record(id, b);
                 self.touch();
             }
@@ -440,6 +448,7 @@ impl Session {
             }
         }
         if before_doc != self.doc {
+            text::follow_paths(self, &before_doc);
             self.history.record("batch", before_doc);
             self.touch();
         }

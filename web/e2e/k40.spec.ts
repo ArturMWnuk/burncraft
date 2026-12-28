@@ -143,6 +143,27 @@ test("req_13_046_047_k40_board_variant_id_and_scale", async ({ page }) => {
   await expect(page.getByTestId("k40-fixed")).toBeVisible();
 });
 
+// Zapis innego pola odświeża okno w trakcie pisania: wpis nie może zniknąć.
+test("req_13_047_typing_survives_a_refresh", async ({ page }) => {
+  await bc(page, async (b) => {
+    await b.rpc.execute("machine.profile_save", {
+      profile: { name: "K40 test", driver: "lihuiyu", transport: { kind: "emulator", variant: "lihuiyu" }, workspace: [310, 210], k40: { board: "m2" } },
+    });
+    await b.machine.reload();
+  });
+  await page.getByTestId("laser-device").selectOption("K40 test");
+  const x = page.getByTestId("k40-scale-x");
+  await x.click();
+  await x.fill("1,03");
+  await bc(page, (b) => b.machine.reload());
+  await expect(x).toHaveValue("1,03");
+  await expect(x).toBeFocused();
+  // dwa pola zapisane jedno po drugim: drugie nie cofa pierwszego
+  await page.getByTestId("k40-scale-y").fill("0,98");
+  await page.getByTestId("k40-scale-y").blur();
+  await expect.poll(() => bc<any>(page, async (b) => (await b.rpc.execute("machine.list", {})).profiles.find((p: any) => p.name === "K40 test").k40.scale)).toEqual([1.03, 0.98]);
+});
+
 test("req_13_039_add_k40_from_usb_finder", async ({ page }) => {
   await page.getByTestId("laser-find").click();
   await expect(page.getByTestId("laser-usb-0")).toBeVisible({ timeout: 30_000 });

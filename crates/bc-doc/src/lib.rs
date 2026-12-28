@@ -8,6 +8,7 @@ pub mod bcraft;
 pub mod history;
 mod image;
 pub mod params;
+pub mod text;
 
 pub use image::{
     image_name, Halftone, HalftoneShape, ImageMask, ImageMode, ImageSettings, Pulse, Sketch,
@@ -28,7 +29,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -209,6 +210,12 @@ pub enum Kind {
         #[serde(default)]
         settings: ImageSettings,
     },
+    /// Tekst: opis i gotowe kontury `d` policzone z fontów (ADR 0019 §1).
+    Text {
+        spec: Box<text::TextSpec>,
+        #[serde(default)]
+        d: String,
+    },
     Group {
         children: Vec<Object>,
     },
@@ -339,6 +346,7 @@ impl Kind {
             Kind::Star { .. } => "star",
             Kind::Arc { .. } => "arc",
             Kind::Image { .. } => "image",
+            Kind::Text { .. } => "text",
             Kind::Group { .. } => "group",
             Kind::Array { .. } => "array",
             Kind::Clone { .. } => "clone",
@@ -388,6 +396,12 @@ pub struct Object {
 
 /// Nadaje nowe identyfikatory obiektom zagnieżdżonym w `kind` (kopie dzieci grup i tablic).
 pub fn renumber_kind(kind: &mut Kind, next_id: &mut ObjectId) {
+    // kopia tekstu na ścieżce jest samodzielna: inaczej wróciłaby na miejsce oryginału
+    if let Kind::Text { spec, .. } = kind {
+        if let text::Flow::Path { .. } = spec.flow {
+            spec.flow = text::Flow::Point;
+        }
+    }
     if let Kind::Group { children } | Kind::Array { children, .. } = kind {
         for c in children {
             c.id = *next_id;
@@ -436,7 +450,9 @@ impl Object {
     /// Ścieżka lokalna (bez transformacji). Grupy nie mają własnej geometrii.
     pub fn local_path(&self) -> Result<BezPath, DocError> {
         Ok(match &self.kind {
-            Kind::Path { d } => bc_geom::parse_svg_path(d).map_err(DocError::Invalid)?,
+            Kind::Path { d } | Kind::Text { d, .. } => {
+                bc_geom::parse_svg_path(d).map_err(DocError::Invalid)?
+            }
             Kind::Rect { x, y, w, h, radius } => bc_geom::rect_path(*x, *y, *w, *h, *radius),
             Kind::Ellipse { cx, cy, rx, ry } => bc_geom::ellipse_path(*cx, *cy, *rx, *ry),
             Kind::Polygon {
@@ -514,7 +530,8 @@ impl Object {
         }
     }
 
-    fn visit<'a>(&'a self, f: &mut dyn FnMut(&'a Object)) {
+    /// Odwiedza obiekt i jego potomków.
+    pub fn visit<'a>(&'a self, f: &mut dyn FnMut(&'a Object)) {
         f(self);
         for c in self.children() {
             c.visit(f);
@@ -551,6 +568,9 @@ pub struct Document {
     /// `images/<nazwa>`. `Arc`: historia cofania i schowek nie kopiują pikseli.
     #[serde(skip)]
     pub images: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
+    /// Osadzone pliki fontów (REQ-02-049); w `.bcraft` jako `fonts/<nazwa>`.
+    #[serde(skip)]
+    pub fonts: std::collections::BTreeMap<String, std::sync::Arc<[u8]>>,
 }
 
 /// Typ MIME obrazu notatki po sygnaturze pliku (PNG, JPEG).
@@ -602,6 +622,7 @@ impl Document {
             notes: String::new(),
             note_images: Default::default(),
             images: Default::default(),
+            fonts: Default::default(),
         }
     }
 
@@ -1017,6 +1038,10 @@ impl Document {
                 settings
                     .validate()
                     .map_err(|e| DocError::Invalid(format!("obraz {}: {e}", o.id)))?;
+            }
+            if let Kind::Text { spec, .. } = &o.kind {
+                spec.validate()
+                    .map_err(|e| DocError::Invalid(format!("tekst {}: {e}", o.id)))?;
             }
             if let Kind::Clone { source } = o.kind {
                 self.find(source).ok_or_else(|| {

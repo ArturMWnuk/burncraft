@@ -2,6 +2,7 @@
 //! ustawienia cięcia obiektów i tekst jednokreskowy (REQ-05-003).
 
 use bc_doc::{CutOverride, Document, Kind, Layer, LayerMode, LayerRole, Object, ObjectId};
+use bc_geom::{Affine, BezPath, Rect};
 use bc_materials::plate::{self, Axis, KerfMethod, Lang, Param, Spec, TestKind};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -133,6 +134,69 @@ struct CreateParams {
     /// Test kerfu: liczba pasków.
     #[serde(default = "d_strips")]
     strips: u32,
+    /// Test grid: własna próbka zamiast kwadratów: kształty, tekst albo jeden obraz (warstwa pól dostaje wtedy tryb Image). Próbka jest zmniejszana do pola z zachowaniem proporcji i zostaje w projekcie.
+    #[serde(default)]
+    sample_ids: Option<Vec<ObjectId>>,
+}
+
+/// Własna próbka: kształt (współrzędne świata) i jego prostokąt.
+struct Sample {
+    kind: Kind,
+    world: Affine,
+    bounds: Rect,
+}
+
+fn sample_of(s: &Session, p: &CreateParams) -> Result<Option<Sample>, CmdError> {
+    let Some(ids) = &p.sample_ids else {
+        return Ok(None);
+    };
+    if p.kind != TestKind::Grid {
+        return Err(invalid(
+            "sample_ids: własna próbka działa tylko w teście grid",
+        ));
+    }
+    let ids = s.targets(&Some(ids.clone()))?;
+    let image = ids.iter().find_map(|id| {
+        s.doc
+            .find(*id)
+            .filter(|o| matches!(o.kind, Kind::Image { .. }))
+    });
+    let empty = || invalid("sample_ids: próbka nie ma kształtu");
+    if let Some(o) = image {
+        if ids.len() > 1 {
+            return Err(invalid("sample_ids: obraz musi być jedyną próbką"));
+        }
+        return Ok(Some(Sample {
+            kind: o.kind.clone(),
+            world: s.doc.parent_affine(o.id).unwrap_or(Affine::IDENTITY) * o.affine(),
+            bounds: s.doc.bbox_of(o.id)?.ok_or_else(empty)?,
+        }));
+    }
+    let mut d = BezPath::new();
+    for id in ids {
+        d.extend(crate::edit::world_path(&s.doc, id)?);
+    }
+    let bounds = bc_geom::bbox(&d)
+        .filter(|b| b.width().max(b.height()) > 1e-6)
+        .ok_or_else(empty)?;
+    Ok(Some(Sample {
+        kind: Kind::Path { d: d.to_svg() },
+        world: Affine::IDENTITY,
+        bounds,
+    }))
+}
+
+/// Przesuwa i skaluje próbkę na środek pola, z zachowaniem proporcji.
+fn fit_sample(b: Rect, cell: &str) -> Result<Affine, CmdError> {
+    let c = bc_geom::parse_svg_path(cell)
+        .ok()
+        .and_then(|p| bc_geom::bbox(&p))
+        .ok_or_else(|| invalid("pole testu nie ma rozmiaru"))?;
+    let k = |have: f64, room: f64| if have > 1e-9 { room / have } else { f64::MAX };
+    let k = k(b.width(), c.width()).min(k(b.height(), c.height()));
+    Ok(Affine::translate(c.center().to_vec2())
+        * Affine::scale(k)
+        * Affine::translate(-b.center().to_vec2()))
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -275,6 +339,7 @@ fn create(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         tilt: p.tilt,
         strips: p.strips,
     };
+    let sample = sample_of(s, &p)?;
     let plate = plate::build(&spec).map_err(invalid)?;
     let (ax, ay) = spec.axes().map_err(invalid)?;
     let params: Vec<Param> = [ax, ay].iter().flatten().map(|a| a.param).collect();
@@ -317,6 +382,9 @@ fn create(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     p.settings
         .apply(l)
         .map_err(|e| invalid(format!("settings: {e}")))?;
+    if matches!(&sample, Some(x) if matches!(x.kind, Kind::Image { .. })) {
+        l.mode = LayerMode::Image;
+    }
     if p.kind != TestKind::Grid && filled(l.mode) != filled(mode) {
         return Err(invalid(
             "settings.mode: ten test wymaga wypełnienia (interval, scan_offset) albo linii (focus, kerf)",
@@ -352,8 +420,16 @@ fn create(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let (mut cells, mut labels) = (Vec::new(), Vec::new());
     for c in plate.cells {
         let id = s.doc.alloc_id();
-        let mut o = Object::new(id, layer, Kind::Path { d: c.d });
-        o.transform = shift;
+        let mut a = Affine::new(shift);
+        let kind = match &sample {
+            Some(x) => {
+                a = a * fit_sample(x.bounds, &c.d)? * x.world;
+                x.kind.clone()
+            }
+            None => Kind::Path { d: c.d },
+        };
+        let mut o = Object::new(id, layer, kind);
+        o.transform = a.as_coeffs();
         o.tags = vec![TAG_CELL.into()];
         o.cut = (!c.cut.is_empty()).then_some(c.cut);
         o.name = (!c.cut.is_empty() && p.kind != TestKind::Kerf).then(|| c.cut.describe());
@@ -694,7 +770,7 @@ fn hershey(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 
 pub(crate) fn register_all(r: &mut Registry) {
     use SafetyTier::*;
-    add::<CreateParams, CreateResult>(r, "test.create", "Test materiałowy", "Rysuje w projekcie płytkę testową: siatkę dwóch parametrów (np. moc × prędkość), test odstępu linii, scan offsetu, ostrości albo kerfu, z opisami. Każde pole ma własne ustawienia cięcia. Niczego nie wypala: do lasera wysyła osobne job.start. Zakresy mocy i prędkości podaje użytkownik.", Design, true, &["REQ-07-094", "REQ-07-095", "REQ-07-096", "REQ-07-097", "REQ-07-099", "REQ-07-100", "REQ-07-101", "REQ-07-102", "REQ-07-103", "REQ-15-050"], create);
+    add::<CreateParams, CreateResult>(r, "test.create", "Test materiałowy", "Rysuje w projekcie płytkę testową: siatkę dwóch parametrów (np. moc × prędkość), test odstępu linii, scan offsetu, ostrości albo kerfu, z opisami. Każde pole ma własne ustawienia cięcia. Niczego nie wypala: do lasera wysyła osobne job.start. Zakresy mocy i prędkości podaje użytkownik.", Design, true, &["REQ-07-094", "REQ-07-095", "REQ-07-096", "REQ-07-097", "REQ-07-098", "REQ-07-099", "REQ-07-100", "REQ-07-101", "REQ-07-102", "REQ-07-103", "REQ-15-050"], create);
     add::<NoParams, TestList>(
         r,
         "test.list",

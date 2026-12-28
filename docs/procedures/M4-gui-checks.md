@@ -1,6 +1,6 @@
 # Procedury ręczne GUI — etap M4
 
-Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/materials.spec.ts`. Zrzuty (2026-12-28) robi `web/e2e/procedures-m4.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
+Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/materials.spec.ts` i `web/e2e/text.spec.ts`. Zrzuty (2026-12-28) robi `web/e2e/procedures-m4.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
 
 ```bash
 BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m4
@@ -74,3 +74,37 @@ Te wymagania mają testy automatyczne (`web/e2e/advanced.spec.ts`).
 Przegląd zrzutów wykrył cztery usterki, poprawione przed zatwierdzeniem: tryb Szkic zaczerniał całe czarne pola zamiast samych krawędzi, trasowane koło miało załamanie w miejscu łączenia, pola liczb pokazywały kropkę zamiast przecinka, a w symulacji działały przyciski toru, które niczego w niej nie zmieniały.
 
 **Niesprawdzone:** zgodność symulacji z wypaleniem na prawdziwym laserze i materiale.
+
+## REQ-03-050 — okno Menedżer fontów
+
+Procedura:
+
+1. Na pasku głównym wybierz „Menedżer fontów”. Lista pokazuje rodziny z próbką pisma.
+2. „Szukaj” zawęża listę, „Pokaż” wybiera ulubione, ostatnio użyte, jednokreskowe, ukryte albo jedną kategorię. „Próbka” zmienia tekst próbki.
+3. Gwiazdka dodaje font do ulubionych, „Ukryj” usuwa go z listy, a „Kategorie” przyjmuje nazwy po przecinku.
+4. „Użyj” ustawia font w zaznaczonym tekście i w nowych tekstach.
+5. „Dodaj folder…” dołącza folder z plikami TTF, OTF, SHX i SVG. Pliki, których nie da się odczytać, są wymienione z powodem.
+6. „Osadź” zapisuje w projekcie fonty użyte w tekstach i wymienia te, których licencja na to nie pozwala.
+
+| Stan | Zrzut |
+|---|---|
+| wyszukane fonty i wybrany font | ![menedżer](img/m4/fonts.png) |
+| wersja angielska | ![fonts](img/m4/fonts-en.png) |
+
+Ścieżkę folderu na zrzutach podmieniono na przykładową.
+
+Wynik (2026-12-28): **zgodne**. Zrzuty obejrzano. Kroki 3, 5 i 6 potwierdza też test `req_03_050_font_manager` i testy poleceń `font.*`. Przegląd wykrył usterkę, poprawioną przed zatwierdzeniem: po wyszukaniu fontu próbki pojawiały się z opóźnieniem, bo program najpierw kończył rysować poprzednią listę.
+
+## Okno Tekst i pisanie na obszarze roboczym (ilustracja do REQ-05-012, REQ-05-013 i REQ-04-079)
+
+Te wymagania mają testy automatyczne (`web/e2e/text.spec.ts`).
+
+| Widok | Zrzut |
+|---|---|
+| tekst na okręgu w oknie „Tekst” | ![tekst](img/m4/text.png) |
+| wersja angielska | ![text](img/m4/text-en.png) |
+| tekst na okręgu, wypaczony w łuk i w trakcie pisania | ![kanwa](img/m4/text-canvas.png) |
+
+Przegląd zrzutów wykrył usterkę, poprawioną przed zatwierdzeniem: tekst dłuższy niż zamknięta ścieżka zachodził na własny początek bez ostrzeżenia.
+
+**Niesprawdzone:** wypalenie tekstu na prawdziwym laserze i materiale.

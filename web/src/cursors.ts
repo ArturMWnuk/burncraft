@@ -14,6 +14,7 @@ const GLYPHS: Record<string, string> = {
   ellipse: "M17.5 13 A4.5 4 0 1 0 17.6 13 Z",
   polygon: "M17.5 12.5 L22 15 L22 20 L17.5 22.5 L13 20 L13 15 Z",
   star: "M17.5 12 L19 16.2 L23 16.3 L19.8 18.8 L21 23 L17.5 20.5 L14 23 L15.2 18.8 L12 16.3 L16 16.2 Z",
+  text: "M13 15 V13 H22 V15 M17.5 13 V22 M15.5 22 H19.5",
   node: "M15 15 H20 V20 H15 Z",
 };
 

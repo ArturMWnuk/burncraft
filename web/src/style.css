@@ -282,6 +282,36 @@ ol.history li.redo { color: var(--muted); font-style: italic; }
 /* M1.4c3: podgląd stanów historii, obrazy notatek, parametry kształtu, kalibracja ekranu */
 .img-canvas.pick { cursor: crosshair; }
 .dialog.trace .img-side .td-field > span:first-child { width: 130px; }
+/* Tekst i Menedżer fontów (M4.4) */
+.text-edit { position: absolute; left: 24px; top: 24px; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; pointer-events: none; white-space: pre; }
+.opt select { max-width: 180px; }
+.dialog.textdlg, .dialog.fontmgr { width: min(1000px, 96vw); height: min(780px, 92vh); overflow: hidden; }
+.dialog.textdlg p, .dialog.fontmgr p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.dialog .row.wrap { flex-wrap: wrap; justify-content: flex-start; }
+.dialog.textdlg .error, .dialog.fontmgr .error { color: var(--error); }
+.dialog.textdlg .error:empty, .dialog.fontmgr .error:empty { display: none; }
+.dialog.textdlg textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.dialog.textdlg .img-side .td-field > span:first-child { width: 120px; }
+.dialog.textdlg .td-field select { min-width: 0; width: 190px; }
+.txt-picture { width: 100%; height: 420px; background: #fff; border: 1px solid var(--border); border-radius: 4px; }
+.txt-picture path { fill: none; stroke: #111; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.txt-errors { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.txt-errors:empty { display: none; }
+.txt-errors li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fnt-top { align-items: center; }
+.fnt-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; flex: 1; min-height: 0; }
+.fnt-list, .fnt-side { overflow-y: auto; min-height: 0; }
+.fnt-side { display: flex; flex-direction: column; gap: 10px; }
+.fnt-list ul { margin: 0; padding: 0; list-style: none; }
+.fnt-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.fnt-row:hover { background: var(--hover); }
+.fnt-row[aria-current="true"] { background: var(--selected); }
+.fnt-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.fnt-name .muted { font-size: 11px; }
+.fnt-sample { width: 100%; height: 34px; }
+.fnt-sample path { fill: var(--text); fill-rule: nonzero; }
+.fnt-sample.stroke path { fill: none; stroke: var(--text); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.fnt-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 /* Krzywe, trasowanie i symulacja (M4.3) */
 .curve { width: 220px; height: 220px; display: block; overflow: visible; touch-action: none; cursor: crosshair; outline-offset: 6px; }
 .curve[aria-disabled="true"] { opacity: 0.45; cursor: default; }
@@ -603,7 +633,8 @@ details.setup summary:hover { color: var(--text); }
 .img-canvas { width: 512px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: none; }
 .img-canvas:active { cursor: grabbing; }
 @media (max-width: 860px) {
-  .dialog.images, .dialog.trace { overflow-y: auto; }
+  .dialog.images, .dialog.trace, .dialog.textdlg, .dialog.fontmgr { overflow-y: auto; }
+  .fnt-body { grid-template-columns: minmax(0, 1fr); flex: none; }
   .img-body { flex-direction: column; flex: none; }
   .img-side { overflow: visible; min-width: 0; }
   .img-preview { width: 100%; }

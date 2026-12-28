@@ -6,3 +6,11 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+bc-doc.workspace = true
+bc-geom.workspace = true
+fontdb.workspace = true
+roxmltree = "0.21"
+rustybuzz.workspace = true
+spellbook.workspace = true
+thiserror.workspace = true
+ttf-parser.workspace = true

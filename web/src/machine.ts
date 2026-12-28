@@ -179,6 +179,9 @@ export class Machine {
   profiles: string[] = [];
   /** Pełne profile (płyta K40, transport) i warianty płyt Lihuiyu. */
   profileData: Profile[] = [];
+  /** Niezapisane wpisy w polach płyty K40: odświeżenie okna ich nie kasuje. */
+  private drafts = new Map<string, string>();
+  private rendering = false;
   boards: { id: string; name: string; pwm: boolean }[] = [];
   /** Profil wybrany na liście przed połączeniem. */
   private picked: string | null = null;
@@ -423,12 +426,22 @@ export class Machine {
     const keep = [this.consoleInput, this.posName, this.macroName, this.macroLines, this.portInput]
       .find((el) => el === document.activeElement);
     const caret = keep ? [keep.selectionStart, keep.selectionEnd] : null;
+    const active = document.activeElement as HTMLInputElement | null;
+    const draft = active?.dataset?.testid?.startsWith("k40-") && this.laser.body.contains(active) && active.type === "text" ? active : null;
+    this.rendering = true;
     this.gated.clear();
     this.renderBar();
     this.renderLaser();
     this.renderMove();
     this.renderConsole();
     this.renderMacros();
+    if (draft) {
+      const next = this.laser.body.querySelector<HTMLInputElement>(`[data-testid="${draft.dataset.testid}"]`);
+      const [a, b] = [draft.selectionStart, draft.selectionEnd];
+      next?.focus({ preventScroll: true });
+      if (next && a !== null && b !== null) next.setSelectionRange(a, b);
+    }
+    this.rendering = false;
     if (keep?.isConnected && document.activeElement !== keep) {
       keep.focus({ preventScroll: true });
       if (caret && caret[0] !== null && caret[1] !== null) keep.setSelectionRange(caret[0], caret[1]);
@@ -572,23 +585,46 @@ export class Machine {
     const k = { board: "m2", dpi: 1000, scale: [1, 1] as [number, number], ...(p.k40 ?? {}) };
     const fixed = SIMULATORS.has(p.name);
     const save = async (patch: Partial<NonNullable<Profile["k40"]>>) => {
-      const k40 = { ...k, ...patch };
+      // od najświeższego stanu: poprzedni zapis mógł się jeszcze nie odświeżyć w oknie
+      const now = this.profileData.find((x) => x.name === name) ?? p;
+      const k40 = { ...k, ...(now.k40 ?? {}), ...patch };
       if (k40.board_id === "") k40.board_id = null;
-      await this.host.run("machine.profile_save", { profile: { ...p, k40 } });
+      const profile = { ...now, k40 };
+      this.profileData = this.profileData.map((x) => (x.name === name ? profile : x));
+      await this.host.run("machine.profile_save", { profile });
       await this.afterList();
+    };
+    // wpis zostaje w `drafts` do zatwierdzenia (Enter albo wyjście z pola)
+    const edit = (testid: string, value: string, apply: (v: string) => void) => {
+      const key = `${name}|${testid}`;
+      const commit = () => {
+        const v = this.drafts.get(key);
+        if (v === undefined || this.rendering) return;
+        this.drafts.delete(key);
+        apply(v);
+      };
+      return {
+        "data-testid": testid,
+        value: this.drafts.get(key) ?? value,
+        oninput: (e: Event) => void this.drafts.set(key, (e.target as HTMLInputElement).value),
+        onchange: commit,
+        onblur: commit,
+      };
     };
     const stop = (e: Event) => e.stopPropagation();
     const board = h("select", { "data-testid": "k40-board", "data-command": "machine.profile_save", title: t("k40-board"), "aria-label": t("k40-board"), disabled: fixed || p.driver === "moshi",
       onchange: (e: Event) => void save({ board: (e.target as HTMLSelectElement).value }) },
       ...this.boards.map((b) => h("option", { value: b.id, selected: b.id === k.board }, `${b.name}${b.pwm ? "" : ` — ${t("k40-no-pwm")}`}`)));
-    const id = h("input", { type: "text", value: k.board_id ?? "", "data-testid": "k40-board-id", "data-command": "machine.profile_save", title: t("k40-board-id"), "aria-label": t("k40-board-id"),
-      disabled: fixed || p.driver === "moshi", placeholder: t("k40-board-id-hint"), onkeydown: stop, onchange: (e: Event) => void save({ board_id: (e.target as HTMLInputElement).value.trim() }) });
-    const scale = (i: 0 | 1) => h("input", { type: "text", inputmode: "decimal", class: "cell", value: num(k.scale[i]), "data-testid": `k40-scale-${i ? "y" : "x"}`, "data-command": "machine.profile_save",
+    const id = h("input", { type: "text", ...edit("k40-board-id", k.board_id ?? "", (v) => void save({ board_id: v.trim() })), "data-command": "machine.profile_save", title: t("k40-board-id"), "aria-label": t("k40-board-id"),
+      disabled: fixed || p.driver === "moshi", placeholder: t("k40-board-id-hint"), onkeydown: stop });
+    const scale = (i: 0 | 1) => h("input", { type: "text", inputmode: "decimal", class: "cell", "data-command": "machine.profile_save",
       title: t(i ? "k40-scale-y" : "k40-scale-x"), "aria-label": t(i ? "k40-scale-y" : "k40-scale-x"), disabled: fixed, onkeydown: stop,
-      onchange: (e: Event) => {
-        const v = parseNum((e.target as HTMLInputElement).value);
-        if (v !== null) void save({ scale: (i ? [k.scale[0], v] : [v, k.scale[1]]) as [number, number] });
-      } });
+      ...edit(`k40-scale-${i ? "y" : "x"}`, num(k.scale[i]), (raw) => {
+        const v = parseNum(raw);
+        if (v === null) return this.render();
+        const s = this.profileData.find((x) => x.name === name)?.k40?.scale ?? k.scale;
+        void save({ scale: i ? [s[0], v] : [v, s[1]] });
+      }) });
     return [
       h("h4", {}, t(p.driver === "moshi" ? "k40-title-moshi" : "k40-title")),
       h("label", { class: "field wide" }, h("span", {}, t("k40-board")), board),

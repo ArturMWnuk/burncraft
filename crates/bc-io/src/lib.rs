@@ -70,7 +70,7 @@ pub struct ImportOptions {
     pub layer_by: LayerBy,
     /// SVG: wymuszone DPI dla px / wartości bez jednostek (inaczej auto-DPI).
     pub dpi: Option<f64>,
-    /// DXF: pomiń tekst (TEXT/MTEXT) bez ostrzeżeń.
+    /// DXF: pomiń tekst (TEXT, MTEXT).
     pub ignore_text: bool,
     /// DXF bez $INSUNITS: przyjmowana jednostka (domyślnie mm).
     pub units: Option<Unit>,
@@ -83,7 +83,7 @@ impl Default for ImportOptions {
         ImportOptions {
             layer_by: LayerBy::Color,
             dpi: None,
-            ignore_text: true,
+            ignore_text: false,
             units: None,
             group: true,
         }

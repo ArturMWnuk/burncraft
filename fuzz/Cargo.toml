@@ -11,7 +11,9 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 bc-io = { path = "../crates/bc-io" }
+bc-doc = { path = "../crates/bc-doc" }
 bc-image = { path = "../crates/bc-image" }
+bc-text = { path = "../crates/bc-text" }
 
 # samodzielny projekt (poza workspace) — budowany przez `cargo fuzz` na nightly
 [workspace]
@@ -54,6 +56,13 @@ bench = false
 [[bin]]
 name = "image_import"
 path = "fuzz_targets/image_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "font_import"
+path = "fuzz_targets/font_import.rs"
 test = false
 doc = false
 bench = false

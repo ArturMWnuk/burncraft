@@ -56,8 +56,8 @@ struct ImportParams {
     /// SVG: DPI dla px/wartości bez jednostek (domyślnie wykrywane z generatora).
     #[serde(default)]
     dpi: Option<f64>,
-    /// DXF: pomiń tekst bez ostrzeżeń (domyślnie tak).
-    #[serde(default = "yes")]
+    /// DXF: pomiń tekst (domyślnie tekst jest wczytywany i można go edytować).
+    #[serde(default)]
     ignore_text: bool,
     /// DXF bez $INSUNITS: jednostka pliku (domyślnie mm).
     #[serde(default)]
@@ -114,6 +114,8 @@ fn file_import(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     };
     let mut imp = bc_io::import_file(std::path::Path::new(&p.path), &opt).map_err(io_err)?;
     let applied = bc_io::apply(&mut s.doc, &imp, &opt).map_err(io_err)?;
+    imp.warnings
+        .extend(crate::text::lay_imported(s, &applied.ids)?);
     s.selection = applied.ids.clone();
     ok(ImportResult {
         ids: applied.ids,

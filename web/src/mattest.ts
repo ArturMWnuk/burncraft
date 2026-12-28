@@ -59,6 +59,9 @@ export class MaterialTestDialog extends ToolDialog {
   private labels = true;
   private tilt = false;
   private layer = "";
+  /** Zaznaczenie z chwili otwarcia okna: nowa płytka przejmuje zaznaczenie. */
+  private sampleIds: number[] = [];
+  private sample = false;
   private labelLayer = "";
   private tests: TestInfo[] = [];
   private current: number | null = null;
@@ -85,6 +88,9 @@ export class MaterialTestDialog extends ToolDialog {
     if (p.kind !== undefined && !KINDS.includes(p.kind as Kind)) throw new Error(`kind: ${KINDS.join(" | ")}`);
     if (p.kind) this.setKind(p.kind as Kind);
     this.armed = this.started = false;
+    const sel = new Set(this.host.scene?.selection ?? []);
+    this.sampleIds = (this.host.scene?.objects ?? []).filter((o) => sel.has(o.id) && !this.tests.some((x) => x.id === o.id)).map((o) => o.id);
+    this.sample = false;
     this.warnings = [];
     this.saved = "";
     this.show();
@@ -155,6 +161,7 @@ export class MaterialTestDialog extends ToolDialog {
       settings: clean({ mode: this.kind === "grid" ? o.mode : null, speed: n("speed", o.speed), power_max: n("power", o.power), passes: n("passes", o.passes), interval: n("interval", o.interval) }),
       label_settings: clean({ speed: n("label_speed", o.label_speed), power_max: n("label_power", o.label_power) }),
       tilt: this.kind === "focus" && this.tilt, strips: this.kind === "kerf" ? need("strips", o.strips) : 10,
+      sample_ids: this.kind === "grid" && this.sample ? this.sampleIds : null,
     });
   }
 
@@ -276,7 +283,8 @@ export class MaterialTestDialog extends ToolDialog {
           this.labels = v;
           this.render();
         }),
-        this.kind === "kerf" ? this.num("strips", "strips") : "")),
+        this.kind === "kerf" ? this.num("strips", "strips") : "",
+        this.kind === "grid" && this.sampleIds.length ? this.check("sample", COMMAND, this.sample, (v) => (this.sample = v)) : "")),
       h("fieldset", { class: "td-group" }, h("legend", {}, t("mt-group-settings")), h("div", { class: "td-grid" },
         this.select("layer", COMMAND, this.layer, layers("mt-layer-auto"), (v) => (this.layer = v)),
         this.kind === "grid" ? this.select("mode", COMMAND, this.o.mode, ["fill", "line", "fill_line", "offset_fill"], (v) => {

@@ -9,6 +9,8 @@ import { bc, resetDocument } from "./helpers";
 import { png } from "./png";
 
 const OUT = "../docs/procedures/img/m4";
+/** Własny font testowy. */
+const FONTS = join((process as unknown as { cwd(): string }).cwd(), "..", "crates", "bc-text", "tests", "fonts");
 
 test.skip(!process.env.BC_SCREENSHOTS, "zrzuty do procedur: BC_SCREENSHOTS=1");
 test.setTimeout(120_000);
@@ -178,4 +180,58 @@ test("screens_m4_advanced", async ({ page }) => {
   await expect(page.getByTestId("preview-burn-info")).toContainText("J", { timeout: 20_000 });
   await page.waitForTimeout(500);
   await page.locator(".dialog.preview").screenshot({ path: `${OUT}/burn.png` });
+});
+
+test("screens_m4_text", async ({ page }) => {
+  // lista tylko z fontami wbudowanymi i testowym: zrzut nie zależy od fontów komputera
+  await run(page, "font.folders", { add: FONTS });
+  await run(page, "font.mark", { family: "Hershey Script", favorite: true, categories: ["Szyldy"] });
+  try {
+    await page.getByTestId("fonts-btn").click();
+    const dlg = page.locator(".dialog.fontmgr");
+    await page.getByTestId("fnt-query").fill("hershey");
+    await page.getByTestId("fnt-sample").fill("Zażółć gęślą jaźń 123");
+    await page.getByTestId("fnt-row-Hershey Script").click();
+    for (const f of ["Gothic", "Sans", "Script", "Serif"]) await expect(page.getByTestId(`fnt-row-Hershey ${f}`).locator("svg path")).toHaveAttribute("d", /^M/);
+    // ścieżka folderu zawiera nazwę konta
+    const hide = () => page.locator(".fnt-path").evaluateAll((l) => l.forEach((e) => (e.textContent = "D:\\Fonty")));
+    await hide();
+    await dlg.screenshot({ path: `${OUT}/fonts.png` });
+    await lang(page, "en");
+    await page.waitForTimeout(500);
+    await hide();
+    await dlg.screenshot({ path: `${OUT}/fonts-en.png` });
+    await lang(page, "pl");
+    await page.getByTestId("fnt-close").click();
+  } finally {
+    await run(page, "font.folders", { remove: FONTS });
+    await run(page, "font.mark", { family: "Hershey Script", favorite: false, categories: [] });
+  }
+  // napis na okręgu, fala i pisanie na kanwie
+  const c = await run<{ id: number }>(page, "shape.ellipse", { cx: 90, cy: 90, rx: 32, ry: 32 });
+  const a = await run<{ id: number }>(page, "text.add", { text: "Pracownia Żółw - drewno i sklejka - ", font: "Hershey Serif", size: 6, path_id: c.id, offset: 3, flip: true });
+  const b = await run<{ id: number }>(page, "text.add", { text: "Dzień dobry", x: 66, y: 86, font: "Hershey Script", size: 6 });
+  await run(page, "text.warp", { id: b.id, preset: "arc", amount: 40 });
+  await run(page, "selection.set", { ids: [a.id] });
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("text-btn").click();
+  await page.waitForTimeout(900);
+  await page.locator(".dialog.textdlg").screenshot({ path: `${OUT}/text.png` });
+  await lang(page, "en");
+  await page.waitForTimeout(900);
+  await page.locator(".dialog.textdlg").screenshot({ path: `${OUT}/text-en.png` });
+  await page.getByTestId("txt-close").click();
+  await lang(page, "pl");
+  await run(page, "selection.set", { ids: [a.id, b.id, c.id] });
+  await bc(page, (b) => b.refresh());
+  await bc(page, (b) => b.exec("view.zoom_selection"));
+  await run(page, "selection.clear");
+  await page.getByTestId("tool-text").click();
+  const box = (await page.locator("#canvas").boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.02, box.y + box.height * 0.95);
+  await page.keyboard.type("Pisanie na kanwie");
+  await page.keyboard.press("Shift+Control+ArrowLeft");
+  await page.waitForTimeout(700);
+  await page.locator("#canvas").screenshot({ path: `${OUT}/text-canvas.png` });
+  await page.keyboard.press("Escape");
 });

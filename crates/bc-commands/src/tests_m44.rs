@@ -547,3 +547,56 @@ fn req_07_098_material_test_uses_own_sample() {
     kerf["y"] = Value::Null;
     assert!(t.err("test.create", kerf).contains("grid"));
 }
+
+/// Obraz jako próbka: każde pole to ten sam obraz z własną mocą i prędkością.
+#[test]
+fn req_07_098_material_test_uses_an_image() {
+    let mut t = T::new();
+    // szary obraz BMP 40 × 20 px, 24 bity
+    let mut bmp = b"BM".to_vec();
+    for v in [
+        54 + 2400u32,
+        0,
+        54,
+        40,
+        40,
+        20,
+        1 | (24 << 16),
+        0,
+        2400,
+        0,
+        0,
+        0,
+        0,
+    ] {
+        bmp.extend(v.to_le_bytes());
+    }
+    bmp.extend([90u8; 2400]);
+    let file = t.path("probka.bmp");
+    std::fs::write(&file, &bmp).unwrap();
+    let img = t.run(
+        "image.place",
+        json!({"path": file, "x": 100, "y": 100, "width": 40}),
+    )["id"]
+        .as_u64()
+        .unwrap();
+    let grid = json!({"kind": "grid", "width": 60, "height": 60, "settings": {"mode": "fill"},
+        "x": {"param": "speed", "from": 10, "to": 30, "steps": 3},
+        "y": {"param": "power_max", "from": 20, "to": 60, "steps": 2}, "sample_ids": [img]});
+    let r = t.run("test.create", grid.clone());
+    let doc = &t.w.active().doc;
+    let layer = r["layer"].as_u64().unwrap() as u8;
+    assert_eq!(doc.layer(layer).unwrap().mode, bc_doc::LayerMode::Image);
+    for c in r["cells"].as_array().unwrap() {
+        let o = doc.find(c["id"].as_u64().unwrap()).unwrap();
+        assert_eq!(o.kind.type_name(), "image");
+        assert!(o.cut.is_some());
+        let b = doc.bbox_of(o.id).unwrap().unwrap();
+        assert!((b.width() / b.height() - 2.0).abs() < 1e-6, "{b:?}");
+        assert!(b.x1 < 75.0 && b.y1 < 75.0, "{b:?}");
+    }
+    let mut two = grid;
+    let text = t.add(json!({"text": "A"}));
+    two["sample_ids"] = json!([img, text]);
+    assert!(t.err("test.create", two).contains("obraz"));
+}
