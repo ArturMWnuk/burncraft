@@ -187,6 +187,8 @@ async function touch(page: Page, type: string, id: number, x: number, y: number)
 test("req_03_019_touch_pinch_zooms_and_two_finger_pans", async ({ page }) => {
   await bc(page, (b) => b.rpc.execute("shape.rect", { x: 150, y: 150, w: 100, h: 100 }));
   await bc(page, (b) => b.rpc.execute("selection.clear"));
+  // okno musi znać prostokąt i pusty wybór, zanim zacznie się gest
+  await expect.poll(() => bc(page, (b) => [b.scene.objects.length, b.scene.selection.length])).toEqual([1, 0]);
   const v0 = await bc<any>(page, (b) => ({ s: b.view.scale, w: b.view.toWorld(300, 250) }));
   // dwa palce 100 px od siebie, rozsunięte do 200 px — dwukrotne powiększenie wokół środka
   await touch(page, "pointerdown", 1, 250, 250);
