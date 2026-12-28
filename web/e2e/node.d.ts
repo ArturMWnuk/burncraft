@@ -3,6 +3,8 @@
 declare module "node:fs" {
   export function mkdirSync(path: string, o?: { recursive?: boolean }): void;
   export function writeFileSync(path: string, data: Uint8Array | string): void;
+  export function existsSync(path: string): boolean;
+  export function rmSync(path: string, o?: { recursive?: boolean; force?: boolean }): void;
 }
 
 declare module "node:os" {

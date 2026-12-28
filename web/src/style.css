@@ -280,6 +280,32 @@ ol.history li.redo { color: var(--muted); font-style: italic; }
 }
 
 /* M1.4c3: podgląd stanów historii, obrazy notatek, parametry kształtu, kalibracja ekranu */
+.img-canvas.pick { cursor: crosshair; }
+.dialog.trace .img-side .td-field > span:first-child { width: 130px; }
+/* Krzywe, trasowanie i symulacja (M4.3) */
+.curve { width: 220px; height: 220px; display: block; overflow: visible; touch-action: none; cursor: crosshair; outline-offset: 6px; }
+.curve[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.curve-bg { fill: var(--bg); stroke: var(--border); }
+.curve-grid { fill: none; stroke: var(--border); stroke-width: 1; }
+.curve-line { fill: none; stroke: var(--text); stroke-width: 2; }
+.curve-point { fill: var(--panel-2); stroke: var(--accent); stroke-width: 2.5; cursor: grab; }
+.curve-point.on { fill: var(--accent); }
+.img-curve { padding: 8px; }
+.img-curve-field { margin-top: 6px; }
+.dialog.trace { width: min(1000px, 96vw); height: min(760px, 92vh); overflow: hidden; display: flex; flex-direction: column; }
+.dialog.trace p { margin: 0; line-height: 1.45; }
+.dialog.trace .error { color: var(--error); }
+.dialog.trace .error:empty { display: none; }
+.trc-picture { width: 100%; height: 480px; background: #fff; border: 1px solid var(--border); border-radius: 4px; }
+.trc-picture path { fill: none; stroke: #d0103a; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.trc-list { margin: 0; padding-left: 18px; max-height: 120px; overflow-y: auto; }
+.trc-list:empty { display: none; }
+.preview-burn { display: flex; flex-direction: column; gap: 6px; }
+.preview-burn:empty { display: none; }
+.preview-burn p { margin: 0; }
+.preview-burn .error { color: var(--error); }
+.preview-burn .error:empty { display: none; }
+.dialog.preview .preview-burn input.short { width: 64px; }
 .history-preview { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px #0008; pointer-events: none; }
 .history-preview img { width: 192px; height: auto; background: var(--bg); border: 1px solid var(--border); }
 .notes-bar { display: flex; gap: 6px; margin: 4px 0; }
@@ -577,7 +603,7 @@ details.setup summary:hover { color: var(--text); }
 .img-canvas { width: 512px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: none; }
 .img-canvas:active { cursor: grabbing; }
 @media (max-width: 860px) {
-  .dialog.images { overflow-y: auto; }
+  .dialog.images, .dialog.trace { overflow-y: auto; }
   .img-body { flex-direction: column; flex: none; }
   .img-side { overflow: visible; min-width: 0; }
   .img-preview { width: 100%; }

@@ -9,7 +9,10 @@ pub mod history;
 mod image;
 pub mod params;
 
-pub use image::{image_name, ImageMask, ImageMode, ImageSettings, MAX_DPI};
+pub use image::{
+    image_name, Halftone, HalftoneShape, ImageMask, ImageMode, ImageSettings, Pulse, Sketch,
+    MAX_CURVE, MAX_DPI,
+};
 
 pub use params::{
     AirCode, CutDirection, CutOverride, DotMode, FillGrouping, GcodeSettings, GcodeUnits,
@@ -25,7 +28,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;

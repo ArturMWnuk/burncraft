@@ -2,11 +2,12 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use bc_doc::{ImageMode, ImageSettings};
+use bc_doc::{HalftoneShape, ImageMode, ImageSettings};
 use bc_geom::{Affine, Point};
 
+use crate::curve::Curve;
 use crate::decoded::{Decoded, Samples, Tile};
-use crate::diffuse::{dither, is_diffusion, Bits};
+use crate::diffuse::{dither, is_diffusion, pulses, Bits};
 use crate::ImageError;
 
 /// Najwięcej pikseli siatki lasera.
@@ -55,6 +56,15 @@ pub struct Raster {
     taps: u32,
     /// Krawędzie maski w pikselach siatki i odwrócenie.
     mask: Option<(Vec<(Point, Point)>, bool)>,
+    /// Ostrzenie i szkic: siła i rozmyte otoczenie.
+    sharpen: Option<(f64, Blur)>,
+    sketch: Option<(f64, Blur)>,
+    /// Halftone: progi komórki i przejście piksel siatki → komórka.
+    dots: Option<(&'static [u16], Affine)>,
+    /// Pulse: komórka i najkrótszy impuls w punktach.
+    pulse: (usize, usize),
+    /// Krzywa mocy Grayscale na wartościach wyjściowych.
+    power: Option<[u8; 256]>,
     bits: OnceLock<Arc<Bits>>,
     key: Option<String>,
 }
@@ -63,26 +73,165 @@ fn invalid(m: impl Into<String>) -> ImageError {
     ImageError::Invalid(m.into())
 }
 
-/// Korekta tonalna jednej wartości 0–1: jasność, kontrast, gamma, negatyw.
-fn tone(s: &ImageSettings, v: f64) -> f64 {
-    let k = ((s.contrast.min(99.9) + 100.0) / 200.0 * std::f64::consts::FRAC_PI_2).tan();
-    let v = ((v + s.brightness / 100.0 - 0.5) * k + 0.5).clamp(0.0, 1.0);
-    let v = v.powf(1.0 / s.gamma);
-    if s.negative {
-        1.0 - v
-    } else {
-        v
+/// Korekty tonalne (ADR 0018 §1): progi czerni i bieli, wyrównanie histogramu, jasność,
+/// kontrast, gamma, krzywa, negatyw.
+struct Tone<'a> {
+    s: &'a ImageSettings,
+    contrast: f64,
+    /// Dystrybuanta odcieni przyciętego obrazu.
+    equal: Option<Vec<f32>>,
+    curve: Option<Curve>,
+}
+
+impl<'a> Tone<'a> {
+    fn new(s: &'a ImageSettings, src: Option<&Decoded>) -> Tone<'a> {
+        let mut t = Tone {
+            s,
+            contrast: ((s.contrast.min(99.9) + 100.0) / 200.0 * std::f64::consts::FRAC_PI_2).tan(),
+            equal: None,
+            curve: Curve::new(&s.curve),
+        };
+        if let (true, Some(d)) = (s.equalize, src) {
+            t.equal = Some(t.histogram(d));
+        }
+        t
+    }
+
+    fn histogram(&self, d: &Decoded) -> Vec<f32> {
+        // do 4 MPix wystarcza do rozkładu odcieni
+        let n = |l: usize| {
+            let (w, h) = d.level_size(l);
+            u64::from(w) * u64::from(h)
+        };
+        let k = (0..d.level_count()).find(|&l| n(l) <= 4 << 20).unwrap_or(0);
+        let l = &d.levels[k];
+        let [x, y, w, h] = self.s.crop.unwrap_or([0, 0, d.width, d.height]);
+        let (x, y) = ((x >> k).min(l.w - 1), (y >> k).min(l.h - 1));
+        let (x1, y1) = (
+            (x + (w >> k).max(1)).min(l.w),
+            (y + (h >> k).max(1)).min(l.h),
+        );
+        let mut c = vec![0f32; 65536];
+        let mut count = vec![0u32; 65536];
+        for v in y..y1 {
+            for u in x..x1 {
+                count[(self.levels(f64::from(l.at(u, v)) / 65535.0) * 65535.0).round() as usize] +=
+                    1;
+            }
+        }
+        let first = count.iter().find(|&&c| c > 0).map_or(0, |&c| c);
+        let all: u64 = count.iter().map(|&c| u64::from(c)).sum();
+        let rest = all - u64::from(first);
+        if rest == 0 {
+            // jednolity obraz: bez zmian
+            return (0..65536).map(|i| i as f32 / 65535.0).collect();
+        }
+        let mut sum = 0u64;
+        for (o, n) in c.iter_mut().zip(&count) {
+            sum += u64::from(*n);
+            *o = (sum.saturating_sub(u64::from(first)) as f64 / rest as f64) as f32;
+        }
+        c
+    }
+
+    fn levels(&self, v: f64) -> f64 {
+        let (b, w) = (
+            f64::from(self.s.black_point) / 255.0,
+            f64::from(self.s.white_point) / 255.0,
+        );
+        ((v - b) / (w - b)).clamp(0.0, 1.0)
+    }
+
+    /// Jedna wartość 0–1.
+    fn at(&self, v: f64) -> f64 {
+        let mut v = self.levels(v);
+        if let Some(c) = &self.equal {
+            v = f64::from(c[(v * 65535.0).round() as usize]);
+        }
+        let v = ((v + self.s.brightness / 100.0 - 0.5) * self.contrast + 0.5).clamp(0.0, 1.0);
+        let mut v = v.powf(1.0 / self.s.gamma);
+        if let Some(c) = &self.curve {
+            v = (c.at(v * 255.0) / 255.0).clamp(0.0, 1.0);
+        }
+        if self.s.negative {
+            1.0 - v
+        } else {
+            v
+        }
     }
 }
 
-/// Tablica korekt dla 256 poziomów — wyświetlanie na obszarze roboczym.
-pub fn tone_lut(s: &ImageSettings) -> [u8; 256] {
-    std::array::from_fn(|i| {
-        if s.pass_through {
-            i as u8
-        } else {
-            (tone(s, i as f64 / 255.0) * 255.0).round() as u8
+/// Tablica korekt dla 256 poziomów — wyświetlanie na obszarze roboczym. Wyrównanie
+/// histogramu wymaga obrazu; bez niego jest pomijane.
+pub fn tone_lut(s: &ImageSettings, src: Option<&Decoded>) -> [u8; 256] {
+    if s.pass_through {
+        return std::array::from_fn(|i| i as u8);
+    }
+    let t = Tone::new(s, src);
+    std::array::from_fn(|i| (t.at(i as f64 / 255.0) * 255.0).round() as u8)
+}
+
+/// Rozmyte otoczenie punktu: 3 × 3 próbki z poziomu piramidy o zbliżonym rozmiarze.
+/// Nie wymaga liczenia całego obrazu, więc każdy kafelek daje ten sam wynik.
+#[derive(Debug)]
+struct Blur {
+    level: usize,
+    /// Odstępy próbek w pikselach oryginału: wzdłuż wiersza i kolumny siatki.
+    dx: (f64, f64),
+    dy: (f64, f64),
+}
+
+impl Blur {
+    /// `sigma` w punktach siatki; wagi 1-2-1 z odstępem d mają odchylenie d/√2.
+    fn new(sigma: f64, map: &Affine, src: &Decoded) -> Blur {
+        let d = sigma * std::f64::consts::SQRT_2;
+        let [a, b, c, e, _, _] = map.as_coeffs().map(|v| v * d);
+        let step = a.hypot(b).max(c.hypot(e));
+        let level = (step.log2() + 1e-6).floor().max(0.0) as usize;
+        Blur {
+            level: level.min(src.level_count() - 1),
+            dx: (a, b),
+            dy: (c, e),
         }
+    }
+}
+
+/// Komórka kropki Halftone: `CELL × CELL` progów 0–65535, najwyższe w środku kropki.
+const CELL: usize = 256;
+
+/// Progi wyrównane do rozkładu: przy szarości g wiązkę ma dokładnie 1 − g komórki.
+fn dot_cell(shape: HalftoneShape) -> &'static [u16] {
+    static CELLS: [OnceLock<Vec<u16>>; 4] = [const { OnceLock::new() }; 4];
+    CELLS[shape as usize].get_or_init(|| {
+        let f = |i: usize| {
+            let c = |k: usize| (k as f64 + 0.5) / CELL as f64 - 0.5;
+            let (u, v) = (c(i % CELL), c(i / CELL));
+            let w = |t: f64| (t * std::f64::consts::TAU).cos();
+            match shape {
+                HalftoneShape::Round => w(u) + w(v),
+                HalftoneShape::Ellipse => w(u) + 0.6 * w(v),
+                HalftoneShape::Diamond => -(u.abs() + v.abs()),
+                HalftoneShape::Line => w(v),
+            }
+        };
+        let mut order: Vec<(f64, usize)> = (0..CELL * CELL).map(|i| (f(i), i)).collect();
+        order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut out = vec![0u16; CELL * CELL];
+        let n = order.len();
+        let mut a = 0;
+        while a < n {
+            // punkty o tej samej wartości dostają wspólny próg
+            let mut b = a + 1;
+            while b < n && order[b].0 - order[a].0 < 1e-9 {
+                b += 1;
+            }
+            let t = ((a + b) as f64 / 2.0 / n as f64 * 65535.0) as u16;
+            for (_, i) in &order[a..b] {
+                out[*i] = t;
+            }
+            a = b;
+        }
+        out
     })
 }
 
@@ -228,9 +377,42 @@ impl Raster {
                 Some((edges, m.invert))
             }
         };
-        let lut = (0..=65535u32)
-            .map(|i| (tone(s, f64::from(i) / 65535.0) * 65535.0).round() as u16)
-            .collect();
+        let lut = if s.pass_through {
+            Vec::new()
+        } else {
+            let t = Tone::new(s, Some(&src));
+            (0..=65535u32)
+                .map(|i| (t.at(f64::from(i) / 65535.0) * 65535.0).round() as u16)
+                .collect()
+        };
+        let on = |b: bool| b && !s.pass_through;
+        let sharpen = on(s.sharpen > 0.0)
+            .then(|| (s.sharpen / 100.0, Blur::new(s.sharpen_radius, &map, &src)));
+        let sketch = on(s.mode == ImageMode::Sketch)
+            .then(|| (s.sketch.strength, Blur::new(s.sketch.radius, &map, &src)));
+        let dots = on(s.mode == ImageMode::Halftone).then(|| {
+            // środek piksela → mm w układzie linii → komórki obrócone o kąt rastra
+            let k = s.halftone.lpi / 25.4;
+            let cell = Affine::scale(k)
+                * Affine::rotate((angle - s.halftone.angle).to_radians())
+                * grid_to_frame;
+            (dot_cell(s.halftone.shape), cell)
+        });
+        let points = |mm: f64| (mm / px).round().max(1.0) as usize;
+        let cell = points(s.pulse.cell);
+        let pulse = (
+            cell,
+            ((s.pulse.min / px - 1e-6).ceil().max(1.0) as usize).min(cell),
+        );
+        let power = Curve::new(&s.power_curve).map(|c| {
+            std::array::from_fn(|v| match v {
+                255 => 255,
+                v => {
+                    let p = c.at((255 - v) as f64 / 2.55).clamp(0.0, 100.0);
+                    (255.0 - p * 2.55).round() as u8
+                }
+            })
+        });
         Ok(Raster {
             src,
             grid,
@@ -246,6 +428,11 @@ impl Raster {
             level,
             taps,
             mask,
+            sharpen,
+            sketch,
+            dots,
+            pulse,
+            power,
             bits: OnceLock::new(),
             key: None,
         })
@@ -306,7 +493,9 @@ impl Raster {
         );
         let near_center = |v: f64| (v - v.floor() - 0.5).abs() < 1e-3;
         let drift = (a - 1.0).abs() * out.len() as f64;
-        let plain = b == 0.0
+        let plain = self.sharpen.is_none()
+            && self.sketch.is_none()
+            && b == 0.0
             && self.level == 0
             && drift < 1e-3
             && near_center(first.0)
@@ -341,7 +530,7 @@ impl Raster {
                 } else if self.pass {
                     i32::from(self.src.at(u as u32, v as u32))
                 } else {
-                    self.adjust(self.sample(u, v))
+                    self.spatial(u, v)
                 };
             }
         }
@@ -374,22 +563,58 @@ impl Raster {
         })
     }
 
+    /// Jasność po ostrzeniu, korektach i szkicu.
+    fn spatial(&self, u: f64, v: f64) -> i32 {
+        let mut s = self.sample(u, v);
+        if let Some((k, b)) = &self.sharpen {
+            let v0 = f64::from(s);
+            s = (v0 + k * (v0 - f64::from(self.blurred(u, v, b)))).clamp(0.0, 65535.0) as u16;
+        }
+        let s = self.adjust(s);
+        let Some((k, b)) = &self.sketch else {
+            return s;
+        };
+        // ciemniejsze od otoczenia = kreska; płaskie pola dają zero, także czarne
+        // (dolna granica mianownika: w głębokim cieniu różnica jednego poziomu to szum)
+        const FLOOR: f64 = 65535.0 * 0.03;
+        let around = f64::from(self.adjust(self.blurred(u, v, b)));
+        let q = ((around - f64::from(s)) / around.max(FLOOR)).max(0.0);
+        ((1.0 - k * q).max(0.0) * 65535.0) as i32
+    }
+
+    fn blurred(&self, u: f64, v: f64, b: &Blur) -> u16 {
+        const W: [(f64, f64); 3] = [(-1.0, 0.25), (0.0, 0.5), (1.0, 0.25)];
+        let mut sum = 0.0;
+        for (j, wj) in W {
+            for (i, wi) in W {
+                sum += wi
+                    * wj
+                    * self.bilinear(
+                        u + i * b.dx.0 + j * b.dy.0,
+                        v + i * b.dx.1 + j * b.dy.1,
+                        b.level,
+                    );
+            }
+        }
+        sum as u16
+    }
+
     /// Jasność w punkcie oryginału: poziom piramidy, interpolacja, ewentualnie 2 × 2 próbki.
     fn sample(&self, u: f64, v: f64) -> u16 {
         if self.taps == 1 {
-            return self.bilinear(u, v) as u16;
+            return self.bilinear(u, v, self.level) as u16;
         }
         let [a, b, c, d, _, _] = self.map.as_coeffs().map(|v| v * 0.25);
         let s: f64 = [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)]
             .iter()
-            .map(|(i, j)| self.bilinear(u + a * i + c * j, v + b * i + d * j))
+            .map(|(i, j)| self.bilinear(u + a * i + c * j, v + b * i + d * j, self.level))
             .sum();
         (s / 4.0) as u16
     }
 
-    fn bilinear(&self, u: f64, v: f64) -> f64 {
-        let l = &self.src.levels[self.level];
-        let k = 1.0 / (1u64 << self.level) as f64;
+    fn bilinear(&self, u: f64, v: f64, level: usize) -> f64 {
+        let l = &self.src.levels[level];
+        let k = 1.0 / (1u64 << level) as f64;
         let [wx0, wy0, wx1, wy1] = self.window;
         // piksele spoza przycięcia nie wpływają na brzeg
         let at = |v: f64, lo: f64, hi: f64, n: u32| {
@@ -413,9 +638,12 @@ impl Raster {
         static CACHE: OnceLock<Mutex<Shared>> = OnceLock::new();
         self.bits.get_or_init(|| {
             let run = || {
-                Arc::new(dither(self.mode, self.cols, self.rows, &|y, row| {
-                    self.tones(y, 0, row)
-                }))
+                let tone = |y: u32, row: &mut [i32]| self.tones(y, 0, row);
+                Arc::new(if self.mode == ImageMode::Pulse {
+                    pulses(self.cols, self.rows, self.pulse.0, self.pulse.1, &tone)
+                } else {
+                    dither(self.mode, self.cols, self.rows, &tone)
+                })
             };
             let Some(key) = &self.key else {
                 return run();
@@ -437,7 +665,7 @@ impl Raster {
 
     /// Piksele wiersza `y` od kolumny `x0`; `buf` to bufor roboczy.
     fn row_into(&self, y: u32, x0: u32, buf: &mut Vec<i32>, out: &mut [u8]) {
-        if self.is_binary() && is_diffusion(self.mode) {
+        if self.is_binary() && (is_diffusion(self.mode) || self.mode == ImageMode::Pulse) {
             let bits = self.bits();
             for (i, o) in out.iter_mut().enumerate() {
                 *o = if bits.on(x0 + i as u32, y) { 0 } else { 255 };
@@ -458,8 +686,20 @@ impl Raster {
                 ImageMode::Newsprint if !self.pass => {
                     cell_threshold(newsprint_ranks()[((y & 7) * 8 + (x & 7)) as usize])
                 }
+                ImageMode::Halftone if !self.pass => {
+                    let Some((cell, m)) = &self.dots else {
+                        continue;
+                    };
+                    let p = *m * Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
+                    let i = |v: f64| ((v - v.floor()) * CELL as f64) as usize % CELL;
+                    i32::from(cell[i(p.y) * CELL + i(p.x)])
+                }
                 _ => {
-                    *o = ((v + 128) / 257) as u8;
+                    let v = ((v + 128) / 257) as u8;
+                    *o = match &self.power {
+                        Some(p) if !self.pass => p[usize::from(v)],
+                        _ => v,
+                    };
                     continue;
                 }
             };

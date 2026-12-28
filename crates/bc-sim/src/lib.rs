@@ -1,11 +1,15 @@
 //! bc-sim — podgląd i symulacja.
 //!
 //! M0: rasteryzacja projektu (`render_preview` w trybie `design`) do PNG.
-//! M2: ścieżki zadania z planera (`toolpath`). Tryb `burn_sim` dochodzi w M4.
+//! M2: ścieżki zadania z planera (`toolpath`). M4.3: symulacja wypalenia (`burn_sim`).
+
+mod burn;
 
 use bc_doc::Document;
 use bc_geom::{Affine, BezPath, PathEl, Rect};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
+
+pub use burn::{burn_map, render_burn, BurnMap, BurnOptions, BurnStats, BURN_NOTE};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
@@ -208,6 +212,78 @@ fn blend(p: &mut tiny_skia::PremultipliedColorU8, c: [u8; 3]) {
     if let Some(q) = tiny_skia::PremultipliedColorU8::from_rgba(r, g, b, p.alpha()) {
         *p = q;
     }
+}
+
+/// Bitmapa narysowana z obiektów (REQ-06-040).
+#[derive(Debug, Clone)]
+pub struct Bitmap {
+    pub w: u32,
+    pub h: u32,
+    /// Szarość, wiersze od góry; 0 = czarny.
+    pub px: Vec<u8>,
+    /// Czy w bitmapie są obrazy, a więc odcienie szarości.
+    pub shades: bool,
+}
+
+/// Rysuje obiekty na białym tle: zamknięte wypełnione, otwarte kreską `line` mm.
+/// Górna i lewa krawędź bitmapy to krawędzie `area`.
+pub fn rasterize(
+    doc: &Document,
+    ids: &[bc_doc::ObjectId],
+    area: Rect,
+    dpi: f64,
+    line: f64,
+) -> Result<Bitmap, RenderError> {
+    const MAX_SIDE: f64 = 30_000.0;
+    const MAX_PX: f64 = 64e6;
+    let s = dpi / 25.4;
+    let (w, h) = (
+        (area.width() * s - 1e-6).ceil().max(1.0),
+        (area.height() * s - 1e-6).ceil().max(1.0),
+    );
+    if w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PX {
+        return Err(RenderError::Params(format!(
+            "bitmapa {w} × {h} px jest za duża — zmniejsz DPI"
+        )));
+    }
+    let mut pm =
+        Pixmap::new(w as u32, h as u32).ok_or_else(|| RenderError::Params("pusty obraz".into()))?;
+    pm.fill(Color::WHITE);
+    let mut paint = Paint::default();
+    paint.set_color(Color::BLACK);
+    paint.anti_alias = true;
+    // przesunięcie w f64: przy dużych współrzędnych f32 gubiłoby setne części milimetra
+    let to_px = Affine::new([s, 0.0, 0.0, -s, -area.x0 * s, area.y1 * s]);
+    let stroke = Stroke {
+        width: (line * s) as f32,
+        line_cap: tiny_skia::LineCap::Round,
+        line_join: tiny_skia::LineJoin::Round,
+        ..Stroke::default()
+    };
+    let mut shades = false;
+    for id in ids {
+        for (o, a) in doc.leaves_of(*id)? {
+            if matches!(o.kind, bc_doc::Kind::Image { .. }) {
+                shades = true;
+                draw_image(&mut pm, doc, o, a, area, s);
+                continue;
+            }
+            let mut path = o.local_path()?;
+            path.apply_affine(to_px * a);
+            let Some(p) = to_skia(&path) else { continue };
+            if bc_geom::is_closed(&path) {
+                pm.fill_path(&p, &paint, FillRule::EvenOdd, Transform::identity(), None);
+            } else {
+                pm.stroke_path(&p, &paint, &stroke, Transform::identity(), None);
+            }
+        }
+    }
+    Ok(Bitmap {
+        w: pm.width(),
+        h: pm.height(),
+        px: pm.pixels().iter().map(|p| p.green()).collect(),
+        shades,
+    })
 }
 
 fn encode(pm: Pixmap, area: Rect, s: f64) -> Result<Preview, RenderError> {

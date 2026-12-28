@@ -29,7 +29,10 @@ pub(crate) fn image_err(e: ImageError) -> CmdError {
 }
 
 /// Obiekt obrazu albo zrozumiała odmowa.
-fn image(doc: &Document, id: ObjectId) -> Result<(&Object, &str, &ImageSettings), CmdError> {
+pub(crate) fn image(
+    doc: &Document,
+    id: ObjectId,
+) -> Result<(&Object, &str, &ImageSettings), CmdError> {
     let o = doc
         .find(id)
         .ok_or_else(|| CmdError::new("not_found", format!("nie znaleziono obiektu {id}")))?;
@@ -101,7 +104,7 @@ fn on_laser_grid(
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct PlaceParams {
-    /// Plik PNG, JPG, BMP, GIF, TIFF (8/16 bit) albo WebP.
+    /// Plik PNG, JPG, BMP, GIF, TIFF (8/16 bit), WebP albo HEIC (kodekiem systemu).
     #[serde(default)]
     path: Option<String>,
     /// Zawartość pliku zamiast ścieżki (base64).
@@ -140,7 +143,7 @@ struct PlaceResult {
     warnings: Vec<String>,
 }
 
-fn image_place(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+pub(crate) fn image_place(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: PlaceParams = parse(p)?;
     let (data, name) = match (&p.path, &p.data_base64) {
         (Some(path), None) => {
@@ -236,9 +239,12 @@ struct SetParams {
     #[serde(default)]
     ids: Option<Vec<ObjectId>>,
     /// Zmieniane pola: mode (threshold, ordered, atkinson, dither, stucki, jarvis, sierra,
-    /// burkes, newsprint, grayscale), threshold 0–255, brightness i contrast −100…100,
+    /// burkes, newsprint, grayscale, halftone, sketch, pulse), threshold 0–255, brightness i contrast −100…100,
     /// gamma 0,1–10, negative, mirror_x, mirror_y, pass_through, dpi (null = odstęp linii
-    /// warstwy). Przycięcie i maskę ustawiają image.crop i image.mask.
+    /// warstwy), sharpen 0–500 %, sharpen_radius (punkty lasera), equalize, black_point
+    /// i white_point 0–255, curve ([[wejście, wyjście]…] 0–255), power_curve ([[zaczernienie
+    /// %, moc %]…]), halftone {lpi, angle, shape: round|ellipse|diamond|line}, sketch
+    /// {radius, strength}, pulse {cell, min} w mm. Przycięcie i maskę ustawiają image.crop i image.mask.
     settings: Map<String, Value>,
 }
 
@@ -332,6 +338,17 @@ struct MaskParams {
     /// true = wypalaj na zewnątrz maski. Podane bez mask_ids zmienia tylko tę cechę.
     #[serde(default)]
     invert: Option<bool>,
+    /// Zostaw kształt w projekcie, np. żeby potem wyciąć obrys.
+    #[serde(default)]
+    keep: bool,
+}
+
+/// Warstwa na ścieżki: pierwsza warstwa cięcia bez trybu Image.
+pub(crate) fn shape_layer(doc: &Document) -> u8 {
+    doc.layers
+        .iter()
+        .find(|l| l.role == LayerRole::Cut && l.mode != LayerMode::Image)
+        .map_or(0, |l| l.index)
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -351,12 +368,7 @@ fn release(s: &mut Session, id: ObjectId, world: Affine) -> Result<Option<Object
     };
     let mut path = bc_geom::parse_svg_path(&m.d).map_err(|e| invalid(e.to_string()))?;
     path.apply_affine(world);
-    let layer = s
-        .doc
-        .layers
-        .iter()
-        .find(|l| l.role == LayerRole::Cut && l.mode != LayerMode::Image)
-        .map_or(0, |l| l.index);
+    let layer = shape_layer(&s.doc);
     let mut at = place_of(&s.doc, &[id]);
     at.index += 1;
     Ok(insert_paths(s, at, layer, vec![path]).first().copied())
@@ -413,8 +425,10 @@ fn image_mask(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     }
     path.apply_affine(world.inverse());
     let released = release(s, p.id, world)?;
-    for id in &shapes {
-        s.doc.remove(*id)?;
+    if !p.keep {
+        for id in &shapes {
+            s.doc.remove(*id)?;
+        }
     }
     let mask = ImageMask {
         d: path.to_svg(),
@@ -518,6 +532,9 @@ struct PreviewResult {
     dpi: f64,
     /// Punkt lasera w mm: wzdłuż linii i odstęp linii.
     pitch: [f64; 2],
+    /// Rogi całej siatki na obszarze roboczym, mm: lewy dolny, prawy dolny, prawy górny,
+    /// lewy górny (w układzie linii skanowania).
+    corners: [[f64; 2]; 4],
     /// Średnia moc wiązki w pokazanym fragmencie, 0–1 (dithery: udział punktów z wiązką).
     burned: f64,
     /// Obraz w układzie linii skanowania; czarne = wiązka (base64).
@@ -571,6 +588,7 @@ fn image_preview(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         size: [out.w, out.h],
         dpi,
         pitch: [r.grid().px, r.grid().py],
+        corners: r.corners().map(|q| [q.x, q.y]),
         burned: sum as f64 / (255.0 * raw.len().max(1) as f64),
         png: B64.encode(png),
     })
@@ -702,10 +720,10 @@ pub(crate) fn plan_images(s: &Session, selection_only: bool) -> Result<Vec<PlanI
 
 pub(crate) fn register_all(r: &mut Registry) {
     use SafetyTier::*;
-    add::<PlaceParams, PlaceResult>(r, "image.place", "Wstaw obraz", "Wstawia obraz (PNG, JPG, BMP, GIF, TIFF 8/16 bit, WebP) w podanym miejscu i rozmiarze na warstwę w trybie Image. Dane są zapisywane w projekcie, a ustawienia nie zmieniają oryginału.", Design, true, &["REQ-02-017", "REQ-15-035", "REQ-07-007"], image_place);
-    add::<SetParams, IdsResult>(r, "image.set", "Ustawienia obrazu", "Zmienia przetwarzanie obrazu: tryb (dithery, próg, Grayscale), jasność, kontrast, gamma, negatyw, lustro, DPI, pass-through.", Design, true, &["REQ-02-017", "REQ-06-001", "REQ-06-002", "REQ-06-003", "REQ-06-004", "REQ-06-005", "REQ-06-006", "REQ-06-007", "REQ-06-008", "REQ-06-009", "REQ-06-012", "REQ-06-017", "REQ-06-018", "REQ-06-019", "REQ-06-025", "REQ-06-026", "REQ-06-027", "REQ-06-028"], image_set);
+    add::<PlaceParams, PlaceResult>(r, "image.place", "Wstaw obraz", "Wstawia obraz (PNG, JPG, BMP, GIF, TIFF 8/16 bit, WebP, HEIC) w podanym miejscu i rozmiarze na warstwę w trybie Image. Dane są zapisywane w projekcie, a ustawienia nie zmieniają oryginału.", Design, true, &["REQ-02-017", "REQ-15-035", "REQ-07-007", "REQ-02-103"], image_place);
+    add::<SetParams, IdsResult>(r, "image.set", "Ustawienia obrazu", "Zmienia przetwarzanie obrazu: tryb (dithery, próg, Grayscale, Halftone, Sketch, Pulse), jasność, kontrast, gamma, krzywe, progi czerni i bieli, ostrzenie, wyrównanie histogramu, negatyw, lustro, DPI, pass-through.", Design, true, &["REQ-02-017", "REQ-06-001", "REQ-06-002", "REQ-06-003", "REQ-06-004", "REQ-06-005", "REQ-06-006", "REQ-06-007", "REQ-06-008", "REQ-06-009", "REQ-06-010", "REQ-06-011", "REQ-06-012", "REQ-06-016", "REQ-06-017", "REQ-06-018", "REQ-06-019", "REQ-06-020", "REQ-06-021", "REQ-06-022", "REQ-06-023", "REQ-06-024", "REQ-06-025", "REQ-06-026", "REQ-06-027", "REQ-06-028"], image_set);
     add::<CropParams, IdResult>(r, "image.crop", "Przytnij obraz", "Przycina obraz do prostokąta w pikselach oryginału; piksele zostają na miejscu. Bez rect przywraca cały obraz.", Design, true, &["REQ-06-029", "REQ-02-017"], image_crop);
-    add::<MaskParams, MaskResult>(r, "image.mask", "Maska obrazu", "Zamienia zamknięte kształty w maskę obrazu (wypalane jest wnętrze, z invert zewnętrze). Bez mask_ids zdejmuje maskę i oddaje kształt.", Design, true, &["REQ-02-017"], image_mask);
+    add::<MaskParams, MaskResult>(r, "image.mask", "Maska obrazu", "Zamienia zamknięte kształty w maskę obrazu (wypalane jest wnętrze, z invert zewnętrze). Z keep kształt zostaje też w projekcie. Bez mask_ids zdejmuje maskę i oddaje kształt.", Design, true, &["REQ-02-017", "REQ-06-030"], image_mask);
     add::<ExportParams, ExportResult>(r, "image.export", "Zapisz przetworzoną bitmapę", "Zapisuje obraz po przetworzeniu na siatkę lasera (PNG, JPG, BMP, TIFF) — piksel pliku to punkt lasera, w układzie linii skanowania.", Design, false, &["REQ-06-041", "REQ-02-104"], image_export);
     add::<PreviewParams, PreviewResult>(r, "image.preview", "Podgląd ditheru 1:1", "Fragment obrazu po przetworzeniu: dokładnie te punkty, które wypali zadanie, z DPI siatki i śladem plamki. settings pozwala wypróbować zmianę bez zapisywania jej.", Read, false, &["REQ-06-042", "REQ-16-002"], image_preview);
     add::<InfoParams, InfoResult>(

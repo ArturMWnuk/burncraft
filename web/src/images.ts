@@ -1,7 +1,9 @@
 // Okno „Obraz” (M4.2, ADR 0017): tryb i korekty zapisywane od razu poleceniem
 // `image.set`, przycięcie, maska, zapis bitmapy i podgląd siatki lasera 1:1
-// (REQ-06-042) — te same piksele, które wypali zadanie.
+// (REQ-06-042) — te same piksele, które wypali zadanie. M4.3 (ADR 0018): tryby Halftone,
+// Sketch i Pulse, krzywe, ostrzenie, kalibracja dwoma punktami, bitmapa z zaznaczenia.
 
+import { CurveEditor, Point } from "./curve";
 import { h, num } from "./dom";
 import { fileDialog, FileType } from "./filedialog";
 import { getLang, t } from "./i18n";
@@ -9,13 +11,16 @@ import type { SceneObject } from "./scene";
 import { ToolDialog, ToolDialogHost } from "./tooldialog";
 
 /** Obrazy rozpoznawane przez rdzeń (ADR 0017 §3). */
-export const IMAGE_EXT = ["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"];
+export const IMAGE_EXT = ["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"];
 
-const MODES = ["dither", "atkinson", "stucki", "jarvis", "sierra", "burkes", "ordered", "newsprint", "threshold", "grayscale"];
+const MODES = ["dither", "atkinson", "stucki", "jarvis", "sierra", "burkes", "ordered", "newsprint", "halftone", "sketch", "pulse", "threshold", "grayscale"];
+const SHAPES = ["round", "ellipse", "diamond", "line"];
+/** Tryby z wyjaśnieniem pod listą. */
+const NOTES = ["halftone", "sketch", "pulse"];
 const ZOOMS = [0, 1, 2, 4, 8, 16];
 const VIEW = { w: 512, h: 384 };
 /** Zakresy suwaków; pole obok przyjmuje dowolną wartość dozwoloną przez polecenie. */
-const RANGES: Record<string, [number, number, number]> = { threshold: [0, 255, 1], brightness: [-100, 100, 1], contrast: [-100, 100, 1], gamma: [0.2, 5, 0.05] };
+const RANGES: Record<string, [number, number, number]> = { threshold: [0, 255, 1], brightness: [-100, 100, 1], contrast: [-100, 100, 1], gamma: [0.2, 5, 0.05], sharpen: [0, 500, 5], black_point: [0, 254, 1], white_point: [1, 255, 1] };
 
 interface Settings {
   mode: string;
@@ -27,6 +32,16 @@ interface Settings {
   mirror_x: boolean;
   mirror_y: boolean;
   pass_through: boolean;
+  sharpen: number;
+  sharpen_radius: number;
+  equalize: boolean;
+  black_point: number;
+  white_point: number;
+  curve?: Point[];
+  power_curve?: Point[];
+  halftone: { lpi: number; angle: number; shape: string };
+  sketch: { radius: number; strength: number };
+  pulse: { cell: number; min: number };
   dpi?: number | null;
   crop?: [number, number, number, number] | null;
   mask?: { d: string; invert: boolean } | null;
@@ -49,7 +64,11 @@ interface Shown {
   dpi: number;
   burned: number;
   png: string;
+  /** Rogi siatki w mm: lewy dolny, prawy dolny, prawy górny, lewy górny. */
+  corners: Point[];
 }
+
+type Nested = "halftone" | "sketch" | "pulse";
 
 const local = (v: number) => (getLang() === "pl" ? num(v).replace(".", ",") : num(v));
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -59,6 +78,8 @@ export class ImagesDialog extends ToolDialog {
   private info: Info | null = null;
   /** Wpisany, jeszcze niezatwierdzony tekst pól — przeżywa przerysowanie okna. */
   private drafts = new Map<string, string>();
+  /** Teksty pól już wysłane: wyjście z pola po Enterze nie wysyła ich drugi raz. */
+  private sent = new Map<string, string>();
   /** Pole z odrzuconą wartością: jego tekst znika razem z komunikatem. */
   private bad: string | null = null;
   private message = "";
@@ -75,6 +96,17 @@ export class ImagesDialog extends ToolDialog {
   private previewAgain = false;
   private trial: Partial<Settings> | null = null;
   private drawing = false;
+  /** Grupy ustawień z edycjami czekającymi w kolejce. */
+  private nested = new Map<Nested, Record<string, unknown>>();
+  /** Wskazane punkty kalibracji (mm); `null` = nie wskazuje. */
+  private marks: Point[] | null = null;
+  private calDistance = "";
+  private maskKeep = false;
+  private bitmap = { dpi: "254", line: "", keep: false };
+  private curves = {
+    curve: new CurveEditor(255, "img-curve", "image.set", this.curveHost("curve")),
+    power_curve: new CurveEditor(100, "img-power_curve", "image.set", this.curveHost("power_curve")),
+  };
 
   constructor(host: ToolDialogHost) {
     super(host, "img", "images", "images.close");
@@ -88,6 +120,8 @@ export class ImagesDialog extends ToolDialog {
     this.id = this.chosen()?.id ?? null;
     this.info = null;
     this.shown = null;
+    this.marks = null;
+    this.bitmap.line ||= local(0.1);
     this.show();
     void this.load();
     return {};
@@ -125,6 +159,7 @@ export class ImagesDialog extends ToolDialog {
       this.drafts.clear();
       this.at = [0.5, 0.5];
       this.shown = null;
+      this.marks = null;
     }
     this.id = o?.id ?? null;
     if (this.id === null) {
@@ -186,6 +221,131 @@ export class ImagesDialog extends ToolDialog {
     return (await this.change("image.set", { ids: [this.id], settings })) !== undefined;
   }
 
+  /** Zmiana jednego pola grupy: szybkie kolejne edycje nie cofają się nawzajem. */
+  private async setIn(key: Nested, field: string, v: number | string | null): Promise<boolean> {
+    const next: Record<string, unknown> = { ...(this.nested.get(key) ?? this.info!.settings[key]), [field]: v };
+    if (v === null) delete next[field];
+    this.nested.set(key, next);
+    const ok = await this.set({ [key]: next });
+    if (this.nested.get(key) === next) {
+      this.nested.delete(key);
+      if (ok && this.info) Object.assign(this.info.settings, { [key]: { ...this.info.settings[key], ...next } });
+    }
+    return ok;
+  }
+
+  private curveHost(key: "curve" | "power_curve") {
+    return {
+      input: (p: Point[]) => {
+        this.trial = { [key]: p };
+        void this.preview();
+      },
+      change: (p: Point[]) => void this.set({ [key]: p }),
+    };
+  }
+
+  // ---------- kalibracja ----------
+
+  private pickPoint(u: number, v: number) {
+    const [bl, , tr, tl] = this.shown!.corners;
+    const marks = this.marks!.length >= 2 ? [] : this.marks!;
+    marks.push([tl[0] + u * (tr[0] - tl[0]) + v * (bl[0] - tl[0]), tl[1] + u * (tr[1] - tl[1]) + v * (bl[1] - tl[1])]);
+    this.marks = marks;
+    this.redraw();
+    void this.preview();
+  }
+
+  /** Punkty kalibracji na podglądzie całego obrazu. */
+  private drawMarks(c: CanvasRenderingContext2D) {
+    this.canvas.classList.toggle("pick", this.marks !== null);
+    if (!this.marks || this.zoom !== 0 || !this.shown) return;
+    const [bl, , tr, tl] = this.shown.corners;
+    const [w, ht] = this.shown.size;
+    const [ax, ay, bx, by] = [tr[0] - tl[0], tr[1] - tl[1], bl[0] - tl[0], bl[1] - tl[1]];
+    const det = ax * by - ay * bx;
+    const px = this.marks.map(([x, y]): Point => [(((x - tl[0]) * by - (y - tl[1]) * bx) / det) * w, ((ax * (y - tl[1]) - ay * (x - tl[0])) / det) * ht]);
+    c.save();
+    c.strokeStyle = "#e5284b";
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const [x, y] of px) {
+      c.moveTo(x - 7, y);
+      c.lineTo(x + 7, y);
+      c.moveTo(x, y - 7);
+      c.lineTo(x, y + 7);
+    }
+    if (px.length === 2) {
+      c.moveTo(...px[0]);
+      c.lineTo(...px[1]);
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  private calInfo(): string {
+    const m = this.marks;
+    if (!m) return t("img-cal-help");
+    if (m.length < 2) return t("img-cal-point", { n: String(m.length + 1) });
+    return t("img-cal-measured", { mm: local(Math.round(Math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1]) * 100) / 100) });
+  }
+
+  private calibration(): HTMLElement {
+    const ready = this.marks?.length === 2;
+    const apply = async () => {
+      let distance: number | null;
+      try {
+        distance = this.number("cal-distance", this.calDistance);
+        if (distance === null) throw new Error(t("td-bad-number", { field: t("img-cal-distance") }));
+      } catch (e) {
+        this.error = (e as Error).message;
+        return this.redraw();
+      }
+      if ((await this.change("image.calibrate", { id: this.id, from: this.marks, distance })) !== undefined) {
+        this.marks = null;
+        this.calDistance = "";
+        this.message = t("img-cal-done");
+        this.redraw();
+        void this.preview();
+      }
+    };
+    return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-cal")),
+      h("p", { class: "muted", "data-testid": "img-cal-info" }, this.calInfo()),
+      this.text("cal-distance", "image.calibrate", this.calDistance, (v) => (this.calDistance = v), { decimal: true, unit: "mm" }),
+      h("div", { class: "row" },
+        this.button("cal-pick", "image.calibrate", () => {
+          this.marks = this.marks ? null : [];
+          this.zoom = 0;
+          this.redraw();
+          void this.preview();
+        }, { pressed: this.marks !== null }),
+        this.button("cal-apply", "image.calibrate", () => void apply(), { disabled: !ready })));
+  }
+
+  // ---------- bitmapa z zaznaczenia ----------
+
+  private fromSelection(): HTMLElement {
+    const b = this.bitmap;
+    const make = async () => {
+      let p;
+      try {
+        p = { dpi: this.number("bitmap-dpi", b.dpi) ?? 254, line_width: this.number("bitmap-line", b.line) ?? 0.1, keep: b.keep };
+      } catch (e) {
+        this.error = (e as Error).message;
+        return this.redraw();
+      }
+      if (await this.change("image.from_selection", p)) {
+        this.message = t("img-bitmap-done");
+        this.redraw();
+      }
+    };
+    return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-bitmap")),
+      h("p", { class: "muted" }, t("img-bitmap-help")),
+      this.text("bitmap-dpi", "image.from_selection", b.dpi, (v) => (b.dpi = v), { decimal: true }),
+      this.text("bitmap-line", "image.from_selection", b.line, (v) => (b.line = v), { decimal: true, unit: "mm" }),
+      this.check("bitmap-keep", "image.from_selection", b.keep, (v) => (b.keep = v)),
+      h("div", { class: "row" }, this.button("bitmap-make", "image.from_selection", () => void make(), { disabled: !this.host.scene?.selection.length })));
+  }
+
   // ---------- podgląd ----------
 
   /** Pobiera podgląd; zmiany w trakcie łączą się w jedno kolejne pobranie. */
@@ -216,6 +376,7 @@ export class ImagesDialog extends ToolDialog {
         c.fillStyle = "#808080";
         c.fillRect(0, 0, VIEW.w, VIEW.h);
         c.drawImage(img, 0, 0);
+        this.drawMarks(c);
         this.labels();
       } while (this.previewAgain);
     } catch (e) {
@@ -255,7 +416,12 @@ export class ImagesDialog extends ToolDialog {
       if (this.zoom === 0) {
         // klik w cały obraz: powiększenie tego miejsca
         const r = this.canvas.getBoundingClientRect();
-        this.at = [clamp(((e.clientX - r.left) * k()) / this.shown.size[0], 0, 1), clamp(((e.clientY - r.top) * k()) / this.shown.size[1], 0, 1)];
+        const [u, v] = [((e.clientX - r.left) * k()) / this.shown.size[0], ((e.clientY - r.top) * k()) / this.shown.size[1]];
+        if (this.marks) {
+          if (u >= 0 && u <= 1 && v >= 0 && v <= 1) this.pickPoint(u, v);
+          return;
+        }
+        this.at = [clamp(u, 0, 1), clamp(v, 0, 1)];
         this.zoom = 4;
         this.redraw();
         void this.preview();
@@ -310,7 +476,7 @@ export class ImagesDialog extends ToolDialog {
     const el = h("input", { type: "text", inputmode: "decimal", class: "short", ...this.attr(id, command), value: this.drafts.get(id) ?? current, disabled: o.disabled, placeholder: o.placeholder, autocomplete: "off", spellcheck: "false" });
     const done = async () => {
       const text = this.drafts.get(id);
-      if (this.drawing || text === undefined) return;
+      if (this.drawing || text === undefined || this.sent.get(id) === text) return;
       let v: number | null;
       try {
         v = this.number(id, text);
@@ -319,7 +485,9 @@ export class ImagesDialog extends ToolDialog {
         return this.redraw();
       }
       // błędna wartość zostaje w polu razem z komunikatem
+      this.sent.set(id, text);
       const ok = await commit(v);
+      if (this.sent.get(id) === text) this.sent.delete(id);
       this.bad = ok ? null : id;
       if (ok && this.drafts.get(id) === text) {
         this.drafts.delete(id);
@@ -338,7 +506,7 @@ export class ImagesDialog extends ToolDialog {
     return h("div", { class: "td-field" }, h("span", {}, t(`img-${id}`)), ...el);
   }
 
-  private tone(id: "threshold" | "brightness" | "contrast" | "gamma", s: Settings, disabled: boolean) {
+  private tone(id: "threshold" | "brightness" | "contrast" | "gamma" | "sharpen" | "black_point" | "white_point", s: Settings, disabled: boolean) {
     const [min, max, step] = RANGES[id];
     const slider = h("input", { type: "range", min, max, step, value: s[id], ...this.attr(id, "image.set"), "data-testid": `img-${id}-range`, disabled });
     // przesuwanie: tylko podgląd; zapis po puszczeniu suwaka
@@ -354,7 +522,31 @@ export class ImagesDialog extends ToolDialog {
     return this.row(id, slider, this.value(id, "image.set", local(s[id]), (v) => (v === null ? this.set({ [id]: null } as unknown as Partial<Settings>) : this.set({ [id]: v })), { disabled }));
   }
 
-  private flag(id: "negative" | "mirror_x" | "mirror_y" | "pass_through", s: Settings, disabled = false) {
+  /** Parametry trybów o własnych ustawieniach. */
+  private modeFields(s: Settings, disabled: boolean): HTMLElement[] {
+    const num = <K extends Nested>(key: K, field: keyof Settings[K] & string, unit?: string) =>
+      this.row(`${key}-${field}`, this.value(`${key}-${field}`, "image.set", local(Number(s[key][field])), (v) => this.setIn(key, field, v), { unit, disabled }));
+    if (s.mode === "halftone") {
+      const shape = h("select", { ...this.attr("halftone-shape", "image.set"), disabled }, ...SHAPES.map((x) => h("option", { value: x, selected: x === s.halftone.shape }, t(`img-shape-${x}`))));
+      shape.addEventListener("change", () => void this.setIn("halftone", "shape", shape.value));
+      return [num("halftone", "lpi"), num("halftone", "angle", "°"), this.row("halftone-shape", shape)];
+    }
+    if (s.mode === "sketch") return [num("sketch", "radius"), num("sketch", "strength")];
+    if (s.mode === "pulse") return [num("pulse", "cell", "mm"), num("pulse", "min", "mm")];
+    return [];
+  }
+
+  private curveField(id: "curve" | "power_curve", s: Settings, disabled: boolean): HTMLElement {
+    this.curves[id].set(s[id], t(`img-${id}.title`), t(`img-${id}`), disabled);
+    const box = h("div", { class: "img-curve" });
+    box.append(this.curves[id].el);
+    return h("div", { class: "img-curve-field" },
+      h("div", { class: "row" }, h("span", {}, t(`img-${id}`)), h("span", { class: "grow" }), this.button(`${id}-reset`, "image.set", () => void this.set({ [id]: null } as unknown as Partial<Settings>), { key: "curve-reset", disabled: disabled || !s[id]?.length })),
+      box,
+      h("p", { class: "muted" }, t(`img-${id}-help`)));
+  }
+
+  private flag(id: "equalize" | "negative" | "mirror_x" | "mirror_y" | "pass_through", s: Settings, disabled = false) {
     const el = h("input", { type: "checkbox", ...this.attr(id, "image.set"), checked: s[id], disabled });
     el.addEventListener("change", () => void this.set({ [id]: el.checked }));
     return h("label", { class: "td-check" }, el, h("span", {}, t(`img-${id}`)));
@@ -411,15 +603,16 @@ export class ImagesDialog extends ToolDialog {
     return h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-mask")),
       h("p", { class: "muted" }, t(m ? "img-mask-on" : shapes.length ? "img-mask-ready" : "img-mask-help")),
       m ? h("label", { class: "td-check" }, inv, h("span", {}, t("img-mask-invert"))) : null,
+      m ? null : this.check("mask-keep", "image.mask", this.maskKeep, (v) => (this.maskKeep = v)),
       h("div", { class: "row" },
-        this.button("mask-set", "image.mask", () => void this.change("image.mask", { id: this.id, mask_ids: shapes }), { disabled: !shapes.length }),
+        this.button("mask-set", "image.mask", () => void this.change("image.mask", { id: this.id, mask_ids: shapes, keep: this.maskKeep }), { disabled: !shapes.length }),
         this.button("mask-clear", "image.mask", () => void this.change("image.mask", { id: this.id }), { disabled: !m })));
   }
 
   protected view(): (Node | string)[] {
     const i = this.info;
     const foot = (...extra: HTMLElement[]) => h("div", { class: "row" }, this.button("insert", "image.place", () => void this.insert()), h("span", { class: "grow" }), ...extra, this.button("close", "images.close", () => this.host.exec("images.close")));
-    if (!i) return [h("p", {}, t("img-none")), this.errorLine(), foot()];
+    if (!i) return [h("p", {}, t("img-none")), this.fromSelection(), this.errorLine(), foot()];
     const s = i.settings;
     const layer = this.host.scene?.layers.find((l) => l.index === i.layer);
     const all = this.objects();
@@ -453,16 +646,25 @@ export class ImagesDialog extends ToolDialog {
           h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-process")),
             this.flag("pass_through", s),
             h("label", { class: "td-field" }, h("span", {}, t("img-mode")), mode),
+            NOTES.includes(s.mode) ? h("p", { class: "muted" }, t(`img-note-${s.mode}`)) : "",
+            ...this.modeFields(s, pass),
             s.mode === "threshold" ? this.tone("threshold", s, pass) : "",
             this.tone("brightness", s, pass), this.tone("contrast", s, pass), this.tone("gamma", s, pass),
             this.row("dpi", this.value("dpi", "image.set", s.dpi ? local(s.dpi) : "", (v) => this.set({ dpi: v }), { disabled: pass, placeholder: t("img-dpi-layer") })),
             h("div", { class: "img-flags" }, this.flag("negative", s, pass), this.flag("mirror_x", s), this.flag("mirror_y", s))),
-          this.crop(), this.mask()),
+          h("fieldset", { class: "td-group" }, h("legend", {}, t("img-group-correct")),
+            this.tone("sharpen", s, pass),
+            this.row("sharpen_radius", this.value("sharpen_radius", "image.set", local(s.sharpen_radius), (v) => this.set({ sharpen_radius: v } as Partial<Settings>), { disabled: pass })),
+            this.flag("equalize", s, pass),
+            this.tone("black_point", s, pass), this.tone("white_point", s, pass),
+            this.curveField("curve", s, pass),
+            s.mode === "grayscale" ? this.curveField("power_curve", s, pass) : ""),
+          this.crop(), this.mask(), this.calibration(), this.fromSelection()),
         h("div", { class: "img-preview" },
           h("div", { class: "img-bar" }, h("label", {}, h("span", {}, t("img-zoom")), zoom), h("label", {}, h("span", {}, t("img-spot")), spot)),
           this.canvas,
           h("p", { class: "muted" }, h("span", { "data-testid": "img-grid" }, this.gridText()), " ", h("span", { "data-testid": "img-burned" }, this.burnedText())),
-          h("p", { class: "muted" }, t(this.zoom === 0 ? "img-hint-all" : this.spot > 0 ? "img-hint-spot" : "img-hint")))),
+          h("p", { class: "muted" }, t(this.marks ? "img-hint-cal" : this.zoom === 0 ? "img-hint-all" : this.spot > 0 ? "img-hint-spot" : "img-hint")))),
       this.errorLine(),
       h("p", { class: "img-message", role: "status", "data-testid": "img-message" }, this.message),
       foot(this.button("export", "image.export", () => void this.exportFile())),

@@ -21,6 +21,7 @@ mod plan;
 pub mod prefs;
 mod shaping;
 mod structure;
+mod trace;
 mod ui;
 mod window;
 pub mod workbench;
@@ -205,6 +206,7 @@ impl Registry {
         structure::register_all(&mut r);
         files::register_all(&mut r);
         images::register_all(&mut r);
+        trace::register_all(&mut r);
         pcb::register_all(&mut r);
         materials::register_all(&mut r);
         mattest::register_all(&mut r);

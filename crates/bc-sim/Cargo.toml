@@ -12,3 +12,5 @@ bc-image.workspace = true
 bc-plan.workspace = true
 tiny-skia.workspace = true
 thiserror.workspace = true
+serde.workspace = true
+schemars = "1"

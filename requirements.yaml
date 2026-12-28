@@ -170,7 +170,7 @@ requirements:
   - {id: "REQ-02-100", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import TIFF 8-bit", note: "M4.2"}
   - {id: "REQ-02-101", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import TIFF 16-bit", note: "M4.2: 16 bit zachowane do ditheru"}
   - {id: "REQ-02-102", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import WebP", note: "M4.2"}
-  - {id: "REQ-02-103", sec: "2.4", pri: "SHOULD", ms: "M4", verify: "auto", status: "todo", text: "Import HEIC (gdy dostepny kodek systemowy)"}
+  - {id: "REQ-02-103", sec: "2.4", pri: "SHOULD", ms: "M4", verify: "auto", status: "verified", text: "Import HEIC (gdy dostepny kodek systemowy)", note: "M4.3: kodek systemu w osobnym procesie; dekodowanie sprawdzone w Windows"}
   - {id: "REQ-02-104", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF)", note: "M4.2: image.export"}
   - {id: "REQ-02-105", sec: "2.4", pri: "SHOULD", ms: "M5", verify: "auto", status: "todo", text: "Import STL/OBJ jako mapa glebi"}
   - {id: "REQ-02-106", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Eksport projektu do PDF w skali 1:1 z legenda warstw", postulat: 17}
@@ -446,37 +446,37 @@ requirements:
   - {id: "REQ-06-007", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Sierra", note: "M4.2: obraz wzorcowy"}
   - {id: "REQ-06-008", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Burkes", note: "M4.2: obraz wzorcowy"}
   - {id: "REQ-06-009", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Newsprint", note: "M4.2: obraz wzorcowy"}
-  - {id: "REQ-06-010", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Halftone (kat, LPI, ksztalt kropki)"}
-  - {id: "REQ-06-011", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Sketch"}
+  - {id: "REQ-06-010", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Halftone (kat, LPI, ksztalt kropki)", note: "M4.3: obraz wzorcowy"}
+  - {id: "REQ-06-011", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Sketch", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-012", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb obrazu Grayscale (modulacja mocy)", note: "M4.2: 256 poziomow mocy, obraz wzorcowy"}
   - {id: "REQ-06-013", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu 3D Slice (ciecie warstwami glebi)"}
   - {id: "REQ-06-014", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 8-bit"}
   - {id: "REQ-06-015", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo)"}
-  - {id: "REQ-06-016", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu)"}
+  - {id: "REQ-06-016", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu)", note: "M4.3: obraz wzorcowy"}
   - {id: "REQ-06-017", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: jasnosc", note: "M4.2"}
   - {id: "REQ-06-018", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: kontrast", note: "M4.2"}
   - {id: "REQ-06-019", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: gamma", note: "M4.2"}
-  - {id: "REQ-06-020", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: ostrzenie (radius/strength)"}
-  - {id: "REQ-06-021", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Dostosowanie: wyrownanie histogramu"}
-  - {id: "REQ-06-022", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Krzywa mocy w skali szarosci"}
-  - {id: "REQ-06-023", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Zaawansowana krzywa tonalna", postulat: 17}
-  - {id: "REQ-06-024", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Progi bieli i czerni", postulat: 18}
+  - {id: "REQ-06-020", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: ostrzenie (radius/strength)", note: "M4.3"}
+  - {id: "REQ-06-021", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Dostosowanie: wyrownanie histogramu", note: "M4.3"}
+  - {id: "REQ-06-022", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Krzywa mocy w skali szarosci", note: "M4.3"}
+  - {id: "REQ-06-023", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zaawansowana krzywa tonalna", note: "M4.3", postulat: 17}
+  - {id: "REQ-06-024", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Progi bieli i czerni", note: "M4.3", postulat: 18}
   - {id: "REQ-06-025", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Negatyw", note: "M4.2"}
   - {id: "REQ-06-026", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Lustro obrazu", note: "M4.2"}
   - {id: "REQ-06-027", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przepuszczanie przez ustawiona rozdzielczosc DPI", note: "M4.2: wlasne DPI albo odstep linii warstwy"}
   - {id: "REQ-06-028", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Tryb pass-through (bez przetwarzania)", note: "M4.2: piksel pliku = piksel lasera"}
   - {id: "REQ-06-029", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Przycinanie obrazu", note: "M4.2: w pikselach oryginalu"}
-  - {id: "REQ-06-030", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Maska wektorowa obrazu"}
+  - {id: "REQ-06-030", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Maska wektorowa obrazu", note: "M4.3: keep zostawia ksztalt"}
   - {id: "REQ-06-031", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Usuwanie tla lokalnym modelem segmentacji offline", postulat: 30, conflict: true}
-  - {id: "REQ-06-032", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Kalibracja rozmiaru obrazu po dwoch punktach", postulat: 35}
-  - {id: "REQ-06-033", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie: prog"}
-  - {id: "REQ-06-034", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie: odciecie"}
-  - {id: "REQ-06-035", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie: wygladzanie"}
-  - {id: "REQ-06-036", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie: optymalizacja"}
-  - {id: "REQ-06-037", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie: ignorowanie malych obiektow"}
-  - {id: "REQ-06-038", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie szkicu / linii centralnej (centerline)"}
-  - {id: "REQ-06-039", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Trasowanie wielu plikow wsadowo"}
-  - {id: "REQ-06-040", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Konwersja zaznaczenia do bitmapy"}
+  - {id: "REQ-06-032", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Kalibracja rozmiaru obrazu po dwoch punktach", note: "M4.3", postulat: 35}
+  - {id: "REQ-06-033", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: prog", note: "M4.3"}
+  - {id: "REQ-06-034", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: odciecie", note: "M4.3"}
+  - {id: "REQ-06-035", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: wygladzanie", note: "M4.3"}
+  - {id: "REQ-06-036", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: optymalizacja", note: "M4.3"}
+  - {id: "REQ-06-037", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie: ignorowanie malych obiektow", note: "M4.3"}
+  - {id: "REQ-06-038", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie szkicu / linii centralnej (centerline)", note: "M4.3: linia srodkowa i prog wzgledem otoczenia"}
+  - {id: "REQ-06-039", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Trasowanie wielu plikow wsadowo", note: "M4.3: SVG i DXF"}
+  - {id: "REQ-06-040", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Konwersja zaznaczenia do bitmapy", note: "M4.3"}
   - {id: "REQ-06-041", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Zapis przetworzonej bitmapy", note: "M4.2: image.export"}
   - {id: "REQ-06-042", sec: "6", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Podglad dithera 1:1 z uwzglednieniem DPI i srednicy plamki", note: "M4.2: te same piksele co zadanie, slad plamki"}
   - {id: "REQ-07-001", sec: "7.1", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Tryb warstwy Line (kontur)", note: "M2.1: tryb/parametr warstwy w bc-plan (ADR 0009), polecenie layer.params; testy planera na zadaniu (ruchy, moc)"}
@@ -608,7 +608,7 @@ requirements:
   - {id: "REQ-09-004", sec: "9", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Podglad: kerf", note: "kerf w Podgladzie (szerokosc 2 x kerf, linia projektu); testy"}
   - {id: "REQ-09-005", sec: "9", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Podglad: kierunek", note: "kierunek (dir segmentow, strzalki wzdluz konturu); testy"}
   - {id: "REQ-09-006", sec: "9", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Podglad: punkty startowe", note: "punkty startowe czesci (parts.start); testy"}
-  - {id: "REQ-09-007", sec: "9", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Podglad rastrow z przyblizona symulacja wypalenia (model plamki i ciepla)"}
+  - {id: "REQ-09-007", sec: "9", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Podglad rastrow z przyblizona symulacja wypalenia (model plamki i ciepla)", note: "M4.3: energia mapy = energia zadania; przyblizenie bez kalibracji na materiale"}
   - {id: "REQ-09-008", sec: "9", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "Estymacja czasu z modelem przyspieszen/jerku z ustawien sterownika (GRBL $120/$121, Ruida accel)", note: "M2.1: profil trapezowy z look-ahead i junction deviation GRBL ($110/$111/$120/$121/$11, Kinematics::from_grbl); Ruida: przyspieszenie i jerk_factor; M2.5 (test sprzetowy): przy podlaczonej maszynie plan.estimate, Podglad i naglowek G-code uzywaja kinematyki z jej ustawien (kinematics_source: device); samokalibracja z historii zadan w M6"}
   - {id: "REQ-09-009", sec: "9", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Samokalibracja estymacji czasu na podstawie historii zadan"}
   - {id: "REQ-09-010", sec: "9", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Kalkulator kosztow: material (m2/arkusz), czas maszyny, energia, marza -> cena", postulat: 57, conflict: true}
@@ -965,7 +965,7 @@ requirements:
   - {id: "REQ-15-021", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie get_object {id}"}
   - {id: "REQ-15-022", sec: "15.2", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "render_preview tryb design -> PNG"}
   - {id: "REQ-15-023", sec: "15.2", pri: "MUST", ms: "M2", verify: "auto", status: "verified", text: "render_preview tryb toolpath", note: "M2.1: render_preview mode=toolpath (bc_sim::render_toolpath: ciecie w kolorach warstw, przejazdy, ruch bez wiazki)"}
-  - {id: "REQ-15-024", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "render_preview tryb burn_sim"}
+  - {id: "REQ-15-024", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "render_preview tryb burn_sim", note: "M4.3"}
   - {id: "REQ-15-025", sec: "15.2", pri: "MUST", ms: "M0", verify: "auto", status: "verified", text: "render_preview: bbox i max_size"}
   - {id: "REQ-15-026", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie screenshot (okno)"}
   - {id: "REQ-15-027", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie open_file"}
@@ -977,7 +977,7 @@ requirements:
   - {id: "REQ-15-033", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_text"}
   - {id: "REQ-15-034", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie add_barcode"}
   - {id: "REQ-15-035", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie place_image", note: "M4.2"}
-  - {id: "REQ-15-036", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "todo", text: "Narzedzie trace_image"}
+  - {id: "REQ-15-036", sec: "15.2", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Narzedzie trace_image", note: "M4.3"}
   - {id: "REQ-15-037", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie transform {ids, translate/rotate/scale/mirror, anchor}"}
   - {id: "REQ-15-038", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie boolean"}
   - {id: "REQ-15-039", sec: "15.2", pri: "MUST", ms: "M1", verify: "auto", status: "verified", text: "Narzedzie offset"}

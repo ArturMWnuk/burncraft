@@ -24,12 +24,12 @@ przycięcie → lustro → szarość → siatka lasera → **ostrzenie** → **p
 | Tryb | Metoda |
 |---|---|
 | Halftone | kropki o zmiennej wielkości: gęstość (LPI), kąt względem obszaru roboczego, kształt (okrągły, eliptyczny, romb, linia). Progi są wyrównane do rozkładu, więc każdy kształt oddaje tę samą średnią szarość |
-| Sketch | kreska: piksel dzielony przez swoje rozmyte otoczenie, potem Floyd–Steinberg. Płaskie pola znikają, zostają krawędzie |
+| Sketch | kreska: piksel dzielony przez swoje rozmyte otoczenie, potem Floyd–Steinberg. Płaskie pola znikają, także zupełnie czarne; zostają krawędzie |
 | Pulse (cieniowanie CO2) | wiersz dzielony na komórki; szarość to długość impulsu, a nie liczba pojedynczych punktów. Impuls nie jest krótszy niż zadany, bo rura CO2 nie zapala się na bardzo krótko. Reszta przechodzi na sąsiednie komórki |
 
 ### 3. Trasowanie
 
-- Kod własny z publicznych opisów: kontury metodą marching squares z interpolacją między pikselami, dopasowanie krzywych Béziera metodą najmniejszych kwadratów (Schneider 1990), ścienianie do linii centralnej (Zhang i Suen 1984). Programy na licencji GPL nie były źródłem.
+- Kod własny z publicznych opisów: obejście brzegów obszarów z położeniem krawędzi interpolowanym między pikselami, dopasowanie krzywych Béziera metodą najmniejszych kwadratów (Schneider 1990), ścienianie do linii centralnej (Zhang i Suen 1984). Programy na licencji GPL nie były źródłem.
 - Trasowany jest obraz po korektach, z przycięciem i maską. Jasność i kontrast działają więc także tutaj.
 - Parametry: `threshold` (ciemniejsze od progu), `cutoff` (dolna granica jasności — trasowanie pasma odcieni), `smoothness` (od jakiego załamania powstaje narożnik), `optimize` (tolerancja krzywych w pikselach), `ignore` (najmniejsza plama w pikselach), `centerline`, `sketch` (próg względem otoczenia, dla skanów i zdjęć szkiców z nierównym światłem).
 - Wynik to jedna ścieżka z otworami na warstwie kształtów. Linia centralna daje ścieżki otwarte i jest krótsza od kreski o około połowę jej grubości na każdym końcu.
@@ -50,5 +50,5 @@ Dawka energii (J/mm²) w punkcie to suma z odcinków zadania: `moc lasera · moc
 
 ### 6. HEIC
 
-- Program nie zawiera kodeka, bo HEVC jest objęty patentami. Używa kodeka z systemu: WIC w Windows (rozszerzenia HEIF i HEVC ze sklepu), `sips` w macOS, `heif-dec` lub `heif-convert` w Linuksie.
+- Program nie zawiera kodeka, bo HEVC jest objęty patentami. Używa kodeka z systemu: WIC w Windows (rozszerzenia HEIF i HEVC ze sklepu), `sips` w macOS, `heif-dec` lub `heif-convert` w Linuksie. Dekoduje osobny proces z limitem minuty, więc uszkodzony plik nie zagraża programowi i nie potrzeba nowej zależności.
 - Gdy kodeka nie ma, import mówi, czego brakuje. Obraz trafia do projektu jako PNG, więc projekt otworzy się wszędzie.

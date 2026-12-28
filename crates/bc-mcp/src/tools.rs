@@ -119,10 +119,12 @@ pub fn definitions() -> Vec<Value> {
             schema_of::<DocumentReport>(),
             true),
         tool("render_preview", "Podgląd PNG",
-            "Renderuje podgląd do PNG. mode=design: projekt w kolorach warstw; mode=toolpath: ścieżki zadania z planera (cięcie w kolorach warstw, przejazdy szare, ruch bez wiązki jasnoszary); burn_sim będzie dostępny w M4. source=gcode (z mode=toolpath) pokazuje program wczytany przez gcode.import. bbox = [x0, y0, x1, y1] w mm (domyślnie obszar roboczy).",
+            "Renderuje podgląd do PNG. mode=design: projekt w kolorach warstw; mode=toolpath: ścieżki zadania z planera (cięcie w kolorach warstw, przejazdy szare, ruch bez wiązki jasnoszary); mode=burn_sim: przybliżony wygląd po wypaleniu (laser: moc, plamka, ciepło, dawka materiału) z energią zadania — do porównywania ustawień, nie do przewidywania koloru. source=gcode (z mode=toolpath) pokazuje program wczytany przez gcode.import. bbox = [x0, y0, x1, y1] w mm (domyślnie obszar roboczy).",
             json!({"type": "object", "properties": {
                 "mode": {"type": "string", "enum": ["design", "toolpath", "burn_sim"], "default": "design"},
                 "source": {"type": "string", "enum": ["document", "gcode"], "default": "document", "description": "toolpath: zadanie z dokumentu albo wczytany program G-code"},
+                "laser": {"type": "object", "description": "burn_sim: watts (W przy 100 %), spot (średnica plamki, mm), heat (strefa ciepła, mm), spread (część energii w strefie ciepła, 0–1), dose (J/mm², przy której materiał ciemnieje w 63 %)",
+                    "properties": {"watts": {"type": "number"}, "spot": {"type": "number"}, "heat": {"type": "number"}, "spread": {"type": "number"}, "dose": {"type": "number"}}, "additionalProperties": false},
                 "bbox": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "max_size": {"type": "integer", "minimum": 16, "maximum": 8192, "default": 1024},
                 "show_workspace": {"type": "boolean", "default": true}}, "additionalProperties": false}),
@@ -345,12 +347,9 @@ fn screenshot(s: &Server) -> Outcome {
 
 fn render_preview(s: &Server, args: &Value) -> Outcome {
     let mode = arg_str(args, "mode").unwrap_or("design");
-    if mode != "design" && mode != "toolpath" {
+    if !["design", "toolpath", "burn_sim"].contains(&mode) {
         return Outcome::cmd_error(
-            CmdError::new(
-                "not_available",
-                format!("tryb {mode} wymaga symulacji wypalenia (etap M4)"),
-            ),
+            CmdError::new("invalid_params", "mode: design, toolpath albo burn_sim"),
             None,
         );
     }
@@ -376,6 +375,7 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
     };
     let doc = &s.bench.active().doc;
     let source = arg_str(args, "source").unwrap_or("document");
+    let mut burn = None;
     let rendered = if mode == "toolpath" && source == "gcode" {
         match &s.bench.active().gcode {
             Some(g) => bc_sim::render_toolpath(doc, &g.job, &opt),
@@ -397,6 +397,26 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
             ),
             None,
         );
+    } else if mode == "burn_sim" {
+        let laser = args.get("laser").cloned().unwrap_or_else(|| json!({}));
+        let laser: bc_sim::BurnOptions = match serde_json::from_value(laser) {
+            Ok(l) => l,
+            Err(e) => {
+                return Outcome::cmd_error(
+                    CmdError::new("invalid_params", format!("laser: {e}")),
+                    None,
+                )
+            }
+        };
+        match bc_plan::plan(doc, &bc_plan::PlanOptions::default()) {
+            Ok(job) => bc_sim::render_burn(doc, &job, &opt, &laser).map(|(p, s)| {
+                burn = Some(s);
+                p
+            }),
+            Err(e) => {
+                return Outcome::cmd_error(CmdError::new("failed", e.to_string()), None);
+            }
+        }
     } else if mode == "toolpath" {
         match bc_plan::plan(doc, &bc_plan::PlanOptions::default()) {
             Ok(job) => bc_sim::render_toolpath(doc, &job, &opt),
@@ -409,8 +429,13 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
     };
     match rendered {
         Ok(p) => {
-            let meta = json!({ "mode": mode, "width": p.width, "height": p.height,
+            let mut meta = json!({ "mode": mode, "width": p.width, "height": p.height,
                 "bbox": [p.bbox.x0, p.bbox.y0, p.bbox.x1, p.bbox.y1], "px_per_mm": p.px_per_mm });
+            if let Some(b) = burn {
+                meta["energy"] = json!(b.energy);
+                meta["max_dose"] = json!(b.max_dose);
+                meta["note"] = json!(bc_sim::BURN_NOTE);
+            }
             let data = base64::engine::general_purpose::STANDARD.encode(&p.png);
             Outcome {
                 content: vec![

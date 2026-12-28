@@ -70,7 +70,8 @@ test("req_06_010_new_modes_and_corrections", async ({ page }) => {
   await page.getByTestId("img-equalize").check();
   await fill(page, "img-black_point", "20");
   await fill(page, "img-white_point", "230");
-  await expect.poll(() => settings(page)).toMatchObject({ sharpen: 150, sharpen_radius: 3, equalize: true, black_point: 20, white_point: 230 });
+  // seria edycji z podglądem ditheru po każdej: na obciążonej maszynie trwa kilka sekund
+  await expect.poll(() => settings(page), { timeout: 20_000 }).toMatchObject({ sharpen: 150, sharpen_radius: 3, equalize: true, black_point: 20, white_point: 230 });
   expect(await untitled(page, "img-dialog")).toEqual([]);
   await page.screenshot({ path: `${OUT}/advanced-dialog.png` });
 });
@@ -108,10 +109,12 @@ test("req_06_032_calibrate_with_two_clicks", async ({ page }) => {
   await expect(page.getByTestId("img-grid")).toContainText("×");
   await page.getByTestId("img-cal-pick").click();
   const box = (await page.getByTestId("img-canvas").boundingBox())!;
-  // cały obraz ma 384 px szerokości podglądu i 200 mm
-  const k = box.width / 512;
-  await page.mouse.click(box.x + 96 * k, box.y + 60 * k);
-  await page.mouse.click(box.x + 288 * k, box.y + 60 * k);
+  // punkty w 1/4 i 3/4 szerokości obrazu, który ma 200 mm
+  await expect(page.getByTestId("img-cal-info")).toContainText("1");
+  await expect.poll(() => bc<number>(page, (b) => b.images.shown.size[0])).toBeLessThan(400);
+  const w = (await bc<number>(page, (b) => b.images.shown.size[0])) * (box.width / 512);
+  await page.mouse.click(box.x + w / 4, box.y + 40);
+  await page.mouse.click(box.x + (w * 3) / 4, box.y + 40);
   await expect(page.getByTestId("img-cal-info")).toContainText(/100|99,|100,/);
   await fill(page, "img-cal-distance", "50");
   await page.screenshot({ path: `${OUT}/advanced-calibrate.png` });
@@ -181,6 +184,13 @@ test("req_01_003_advanced_windows_in_english", async ({ page }) => {
     await page.getByTestId(btn).click();
     const text = await page.getByTestId(dlg).innerText();
     expect(text).not.toMatch(/[ąćęłńóśźż]|\b(img|trc)-/i);
+    await page.getByTestId(close).click();
+    if (dlg !== "trc-dialog") continue;
+    // zmiana języka przy otwartym oknie zmienia też wynik podglądu
+    await page.getByTestId(btn).click();
+    await expect(page.getByTestId("trc-info")).toContainText("Contours");
+    await lang(page, "pl");
+    await expect(page.getByTestId("trc-info")).toContainText("Kontury");
     await page.getByTestId(close).click();
   }
 });

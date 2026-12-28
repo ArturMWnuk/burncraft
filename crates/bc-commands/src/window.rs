@@ -220,6 +220,9 @@ struct PreviewSetParams {
     /// Punkty startowe (REQ-09-006).
     #[serde(default)]
     starts: Option<bool>,
+    /// Przybliżona symulacja wypalenia zamiast toru (REQ-09-007).
+    #[serde(default)]
+    burn: Option<bool>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -489,9 +492,9 @@ pub(crate) fn register_all(r: &mut Registry) {
         r,
         "preview.set",
         "Ustaw podgląd",
-        "Suwak czasu, prędkość i odtwarzanie, widoczność przejazdów, numerów kolejności, kerfu, kierunku i punktów startowych w oknie Podgląd.",
+        "Suwak czasu, prędkość i odtwarzanie, widoczność przejazdów, numerów kolejności, kerfu, kierunku i punktów startowych oraz symulacja wypalenia w oknie Podgląd.",
         &[
-            "REQ-01-029", "REQ-03-046", "REQ-09-001", "REQ-09-002", "REQ-09-003", "REQ-09-004",
+            "REQ-01-029", "REQ-03-046", "REQ-09-001", "REQ-09-002", "REQ-09-003", "REQ-09-004", "REQ-09-007",
             "REQ-09-005", "REQ-09-006", "REQ-07-030",
         ],
     );
@@ -562,7 +565,7 @@ pub(crate) fn register_all(r: &mut Registry) {
         r,
         "images.open",
         "Obraz",
-        "Otwiera okno Obraz: tryb i dithery, korekty, przycięcie, maska, podgląd 1:1 i zapis bitmapy.",
+        "Otwiera okno Obraz: tryb i dithery, korekty, krzywe, przycięcie, maska, kalibracja, bitmapa z zaznaczenia, podgląd 1:1 i zapis bitmapy.",
         &["REQ-01-029", "REQ-06-042"],
     );
     add_req::<NoParams, Empty>(
@@ -571,6 +574,20 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij okno Obraz",
         "Zamyka okno Obraz.",
         &["REQ-01-029", "REQ-06-042"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "trace.open",
+        "Trasowanie",
+        "Otwiera okno Trasowanie: zamiana obrazu na ścieżki z podglądem oraz trasowanie listy plików.",
+        &["REQ-01-029", "REQ-06-033", "REQ-06-039"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "trace.close",
+        "Zamknij okno Trasowanie",
+        "Zamyka okno Trasowanie.",
+        &["REQ-01-029", "REQ-06-033"],
     );
     add_req::<TestOpenParams, Empty>(
         r,

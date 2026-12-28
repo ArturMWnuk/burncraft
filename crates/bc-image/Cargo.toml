@@ -9,4 +9,6 @@ license.workspace = true
 bc-geom.workspace = true
 bc-doc.workspace = true
 thiserror.workspace = true
+serde.workspace = true
+schemars = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff", "webp"] }

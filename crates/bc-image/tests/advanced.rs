@@ -288,3 +288,20 @@ fn canvas_table_follows_new_corrections() {
     let t = bc_image::tone_lut(&s, Some(&d));
     assert!(t[100] < 5 && t[131] > 250);
 }
+
+/// Zupełnie czarne pole też jest gładkie: zostaje tylko jego brzeg.
+#[test]
+fn req_06_011_sketch_clears_solid_black() {
+    let d = src(80, 80, |x, y| {
+        if (20..60).contains(&x) && (20..60).contains(&y) {
+            0
+        } else {
+            255
+        }
+    });
+    let r = at(&d, &set(ImageMode::Sketch), 0.0);
+    let px = r.render();
+    let v = |x: usize, y: usize| px[y * 80 + x];
+    assert_eq!((v(40, 40), v(35, 44)), (255, 255), "środek czarnego pola");
+    assert_eq!((v(40, 20), v(5, 5)), (0, 255), "brzeg i tło");
+}

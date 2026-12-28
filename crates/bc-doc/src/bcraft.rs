@@ -121,6 +121,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 6 -> 7: nowy typ obiektu image (ADR 0017) — stare dokumenty go nie używają
         v["schema"] = Value::from(7);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(7) as u32;
+    if version == 7 {
+        // 7 -> 8: nowe tryby i korekty obrazu (ADR 0018) mają wartości domyślne
+        v["schema"] = Value::from(8);
+    }
     Ok(v)
 }
 

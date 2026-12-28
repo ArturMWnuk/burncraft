@@ -32,7 +32,83 @@ pub enum ImageMode {
     Newsprint,
     /// Moc zależna od szarości, od `power_min` do `power_max`.
     Grayscale,
+    /// Kropki o zmiennej wielkości (`halftone`).
+    Halftone,
+    /// Same krawędzie, jak szkic ołówkiem (`sketch`).
+    Sketch,
+    /// Cieniowanie długością impulsu, dla rur CO2 (`pulse`).
+    Pulse,
 }
+
+/// Kształt kropki trybu Halftone.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HalftoneShape {
+    #[default]
+    Round,
+    Ellipse,
+    Diamond,
+    Line,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Halftone {
+    /// Gęstość kropek: linie na cal, 1–1000.
+    pub lpi: f64,
+    /// Kąt rastra w stopniach względem obszaru roboczego.
+    pub angle: f64,
+    pub shape: HalftoneShape,
+}
+
+impl Default for Halftone {
+    fn default() -> Self {
+        Halftone {
+            lpi: 40.0,
+            angle: 45.0,
+            shape: HalftoneShape::Round,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Sketch {
+    /// Grubość kresek: promień rozmycia tła w punktach lasera, 0,3–50.
+    pub radius: f64,
+    /// Siła kresek, 0,1–20.
+    pub strength: f64,
+}
+
+impl Default for Sketch {
+    fn default() -> Self {
+        Sketch {
+            radius: 4.0,
+            strength: 4.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Pulse {
+    /// Długość komórki wzdłuż linii, mm (0,05–10): w każdej najwyżej jeden impuls.
+    pub cell: f64,
+    /// Najkrótszy impuls, mm; nie dłuższy niż komórka.
+    pub min: f64,
+}
+
+impl Default for Pulse {
+    fn default() -> Self {
+        Pulse {
+            cell: 0.5,
+            min: 0.2,
+        }
+    }
+}
+
+/// Najwięcej punktów krzywej.
+pub const MAX_CURVE: usize = 32;
 
 /// Maska: obraz jest wypalany wewnątrz ścieżki (albo na zewnątrz przy `invert`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -69,6 +145,25 @@ pub struct ImageSettings {
     pub crop: Option<[u32; 4]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mask: Option<ImageMask>,
+    /// Ostrzenie w procentach, 0–500.
+    pub sharpen: f64,
+    /// Promień ostrzenia w punktach lasera, 0,3–50.
+    pub sharpen_radius: f64,
+    /// Wyrównanie histogramu: odcienie rozłożone równo na cały zakres.
+    pub equalize: bool,
+    /// Jasność 0–254, do której wiązka ma pełną moc.
+    pub black_point: u8,
+    /// Jasność 1–255, od której nie ma wiązki.
+    pub white_point: u8,
+    /// Krzywa tonalna: punkty [jasność wejściowa, wyjściowa] 0–255; pusta = bez zmian.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub curve: Vec<[f64; 2]>,
+    /// Krzywa mocy trybu Grayscale: punkty [zaczernienie %, moc %] 0–100; pusta = bez zmian.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub power_curve: Vec<[f64; 2]>,
+    pub halftone: Halftone,
+    pub sketch: Sketch,
+    pub pulse: Pulse,
 }
 
 impl Default for ImageSettings {
@@ -86,6 +181,16 @@ impl Default for ImageSettings {
             dpi: None,
             crop: None,
             mask: None,
+            sharpen: 0.0,
+            sharpen_radius: 1.5,
+            equalize: false,
+            black_point: 0,
+            white_point: 255,
+            curve: Vec::new(),
+            power_curve: Vec::new(),
+            halftone: Halftone::default(),
+            sketch: Sketch::default(),
+            pulse: Pulse::default(),
         }
     }
 }
@@ -102,6 +207,35 @@ impl ImageSettings {
         range("brightness", self.brightness, -100.0, 100.0)?;
         range("contrast", self.contrast, -100.0, 100.0)?;
         range("gamma", self.gamma, 0.1, 10.0)?;
+        range("sharpen", self.sharpen, 0.0, 500.0)?;
+        range("sharpen_radius", self.sharpen_radius, 0.3, 50.0)?;
+        if self.black_point >= self.white_point {
+            return Err("black_point musi być mniejszy niż white_point".into());
+        }
+        let curve = |name: &str, c: &[[f64; 2]], max: f64| {
+            if c.is_empty() {
+                return Ok(());
+            }
+            if c.len() < 2 || c.len() > MAX_CURVE {
+                return Err(format!("{name}: od 2 do {MAX_CURVE} punktów"));
+            }
+            for p in c {
+                range(name, p[0], 0.0, max)?;
+                range(name, p[1], 0.0, max)?;
+            }
+            if c.windows(2).any(|w| w[1][0] - w[0][0] < 1e-6) {
+                return Err(format!("{name}: pierwsze współrzędne punktów muszą rosnąć"));
+            }
+            Ok(())
+        };
+        curve("curve", &self.curve, 255.0)?;
+        curve("power_curve", &self.power_curve, 100.0)?;
+        range("halftone.lpi", self.halftone.lpi, 1.0, 1000.0)?;
+        range("halftone.angle", self.halftone.angle, -360.0, 360.0)?;
+        range("sketch.radius", self.sketch.radius, 0.3, 50.0)?;
+        range("sketch.strength", self.sketch.strength, 0.1, 20.0)?;
+        range("pulse.cell", self.pulse.cell, 0.05, 10.0)?;
+        range("pulse.min", self.pulse.min, 0.0, self.pulse.cell)?;
         if let Some(d) = self.dpi {
             range("dpi", d, 1.0, MAX_DPI)?;
         }

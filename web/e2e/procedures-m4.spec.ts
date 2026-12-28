@@ -141,3 +141,41 @@ test("screens_m4_images", async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.locator(".dialog.preview").screenshot({ path: `${OUT}/image-job.png` });
 });
+
+test("screens_m4_advanced", async ({ page }) => {
+  // liść z żyłkami wyliczony w teście: ostry obrys, otwory i odcienie
+  const dir = join(tmpdir(), "bc-m4-screens");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "lisc.png");
+  const n = 600;
+  writeFileSync(file, png(n, n, (px, py) => {
+    const [x, y] = [(px - n / 2) / (n * 0.42), (py - n / 2) / (n * 0.42)];
+    const half = 0.62 * (1 - x * x) * (1 + 0.25 * x);
+    if (Math.abs(x) >= 1 || Math.abs(y) > half) return 250;
+    const vein = Math.min(Math.abs(y), Math.abs((((x + Math.abs(y) * 0.8) * 5) % 1 + 1) % 1 - 0.5) / 5);
+    return vein < 0.02 ? 250 : Math.round(30 + 110 * (Math.abs(y) / half));
+  }));
+  await run(page, "image.place", { path: file, x: 40, y: 40, width: 60, settings: { mode: "halftone", halftone: { lpi: 30 }, curve: [[0, 0], [70, 130], [255, 255]] } });
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("tb-images").click();
+  await page.getByTestId("img-zoom").selectOption("2");
+  await page.getByTestId("img-curve").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await page.locator(".dialog.images").screenshot({ path: `${OUT}/image-curve.png` });
+  await page.getByTestId("img-close").click();
+  await page.getByTestId("tb-trace").click();
+  await page.getByTestId("trc-threshold").fill("200");
+  await page.waitForTimeout(1500);
+  await page.locator(".dialog.trace").screenshot({ path: `${OUT}/trace.png` });
+  await lang(page, "en");
+  await page.waitForTimeout(500);
+  await page.locator(".dialog.trace").screenshot({ path: `${OUT}/trace-en.png` });
+  await page.getByTestId("trc-close").click();
+  await lang(page, "pl");
+  await run(page, "layer.set", { index: 1, speed: 100, power_max: 60 });
+  await bc(page, (b) => b.exec("preview.open"));
+  await page.getByTestId("preview-burn").check();
+  await expect(page.getByTestId("preview-burn-info")).toContainText("J", { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  await page.locator(".dialog.preview").screenshot({ path: `${OUT}/burn.png` });
+});

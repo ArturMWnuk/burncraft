@@ -59,3 +59,18 @@ Te wymagania mają testy automatyczne (`web/e2e/images.spec.ts`). Zdjęcie na zr
 Przegląd zrzutów wykrył trzy usterki, poprawione przed zatwierdzeniem: ślad plamki był włączony od razu i bez wyjaśnienia, więc obraz wyglądał na za ciemny; pole DPI ucinało tekst; odrzucona wartość zostawała w polu bez komunikatu.
 
 **Niesprawdzone:** jakość wypalenia zdjęcia na prawdziwym laserze i materiale.
+
+## Krzywe, trasowanie i symulacja (ilustracja do REQ-06-023, REQ-06-033 i REQ-09-007)
+
+Te wymagania mają testy automatyczne (`web/e2e/advanced.spec.ts`).
+
+| Widok | Zrzut |
+|---|---|
+| Halftone z krzywą tonalną | ![krzywa](img/m4/image-curve.png) |
+| trasowanie, obrys | ![trasowanie](img/m4/trace.png) |
+| trasowanie, wersja angielska | ![trace](img/m4/trace-en.png) |
+| symulacja wypalenia | ![symulacja](img/m4/burn.png) |
+
+Przegląd zrzutów wykrył cztery usterki, poprawione przed zatwierdzeniem: tryb Szkic zaczerniał całe czarne pola zamiast samych krawędzi, trasowane koło miało załamanie w miejscu łączenia, pola liczb pokazywały kropkę zamiast przecinka, a w symulacji działały przyciski toru, które niczego w niej nie zmieniały.
+
+**Niesprawdzone:** zgodność symulacji z wypaleniem na prawdziwym laserze i materiale.

@@ -22,6 +22,7 @@ import { DriverFiles, FilesHost } from "./files";
 import { MaterialsDialog } from "./materials";
 import { MaterialTestDialog } from "./mattest";
 import { IMAGE_EXT, ImagesDialog } from "./images";
+import { TraceDialog } from "./trace";
 import { ImageTiles } from "./tiles";
 import { DRILL_EXT, GERBER_EXT, PcbDialog, PcbHost } from "./pcb";
 import { ToolDialogHost } from "./tooldialog";
@@ -95,6 +96,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   materialTest = new MaterialTestDialog(this);
   /** Okno Obraz: dither, korekty, maska, podgląd 1:1 (M4.2). */
   images = new ImagesDialog(this);
+  trace = new TraceDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
   private kerfFlat: { points: number[]; closed: boolean }[] = [];
@@ -420,6 +422,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.materials.retranslate();
     this.materialTest.retranslate();
     this.images.retranslate();
+    this.trace.retranslate();
     this.buildToolbar();
     if (this.scene) {
       this.panels.update(this.scene);
@@ -576,6 +579,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "material.close": () => this.materials.close(),
     "images.open": () => this.images.open(),
     "images.close": () => this.images.close(),
+    "trace.open": () => this.trace.open(),
+    "trace.close": () => this.trace.close(),
     "test.open": (p) => this.materialTest.open(p),
     "test.close": () => this.materialTest.close(),
     "preview.set": (p) => this.preview.set(p),
@@ -649,6 +654,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.preview.refresh();
         this.layerSettings.refresh();
         this.images.refresh();
+        this.trace.refresh();
         this.panels.update(s);
         this.renderTabs(s);
         this.tool.onScene?.();
@@ -1182,6 +1188,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       sep(),
       win("preview.open", "tb-preview", "preview", {}, "tb-preview", true),
       win("images.open", "tb-images", "images", {}, "tb-images"),
+      win("trace.open", "tb-trace", "trace", {}, "tb-trace"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

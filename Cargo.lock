@@ -301,6 +301,8 @@ dependencies = [
  "bc-doc",
  "bc-geom",
  "image",
+ "schemars",
+ "serde",
  "thiserror",
 ]
 
@@ -382,6 +384,8 @@ dependencies = [
  "bc-geom",
  "bc-image",
  "bc-plan",
+ "schemars",
+ "serde",
  "thiserror",
  "tiny-skia",
 ]

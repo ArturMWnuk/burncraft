@@ -113,7 +113,7 @@ fn req_06_030_vector_mask_keeps_shape_on_request() {
     let id = t.place();
     let e = t.run(
         "shape.ellipse",
-        json!({"cx": 25, "cy": 32.5, "rx": 2, "ry": 2, "layer": 3}),
+        json!({"cx": 24, "cy": 32.5, "rx": 1.2, "ry": 1.2, "layer": 3}),
     )["id"]
         .clone();
     t.run(
@@ -129,11 +129,13 @@ fn req_06_030_vector_mask_keeps_shape_on_request() {
             .as_f64()
             .unwrap()
     };
-    // koło r = 2 mm wewnątrz czarnego pola: π·4 / 50 mm²
+    // koło r = 1,2 mm w środku czarnego pola 4 × 3 mm, obraz 50 mm²
+    let disc = std::f64::consts::PI * 1.44;
     let v = burned(&mut t);
-    assert!((v - 0.23).abs() < 0.03, "{v}");
+    assert!((v - disc / 50.0).abs() < 0.003, "{v}");
     t.run("image.mask", json!({"id": id, "invert": true}));
-    assert!(burned(&mut t) < 0.06);
+    let v = burned(&mut t);
+    assert!((v - (12.0 - disc) / 50.0).abs() < 0.003, "{v}");
 }
 
 #[test]
@@ -287,7 +289,7 @@ fn req_09_007_plan_burn_reports_energy() {
     t.run("shape.path", json!({"d": "M10 10 L50 10", "layer": 1}));
     t.run(
         "layer.set",
-        json!({"layer": 1, "speed": 20, "power_min": 50, "power_max": 50}),
+        json!({"index": 1, "speed": 20, "power_min": 50, "power_max": 50}),
     );
     let r = t.run(
         "plan.burn",

@@ -128,7 +128,7 @@ fn drawn_image(doc: &bc_doc::Document, o: &bc_doc::Object, a: Affine) -> Option<
         "w": w, "h": h, "matrix": a.as_coeffs(),
         "crop": settings.crop.unwrap_or([0, 0, d.width, d.height]),
         "mirror": [settings.mirror_x, settings.mirror_y],
-        "lut": B64.encode(bc_image::tone_lut(settings)),
+        "lut": B64.encode(bc_image::tone_lut(settings, Some(&d))),
         "mask": mask,
     }))
 }

@@ -444,7 +444,9 @@ impl Format {
                 Some(Format::Gerber)
             }
             "drl" | "xln" | "xnc" | "exc" | "drd" => Some(Format::Excellon),
-            "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tif" | "tiff" | "webp" => Some(Format::Image),
+            "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tif" | "tiff" | "webp" | "heic" | "heif" => {
+                Some(Format::Image)
+            }
             _ => None,
         }
     }

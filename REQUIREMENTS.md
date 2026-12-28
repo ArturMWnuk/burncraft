@@ -66,27 +66,27 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 13 | 0 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 80 | 0 | 0 | 29 | 2 |
+| 2 | 111 | 101 | 10 | 0 | 81 | 0 | 0 | 28 | 2 |
 | 3 | 83 | 83 | 0 | 0 | 54 | 0 | 0 | 29 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 82 | 0 | 0 | 35 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 1 | 0 | 0 | 57 | 0 |
-| 6 | 42 | 42 | 0 | 0 | 20 | 0 | 0 | 22 | 0 |
+| 6 | 42 | 42 | 0 | 0 | 38 | 0 | 0 | 4 | 0 |
 | 7 | 104 | 104 | 0 | 0 | 70 | 0 | 0 | 34 | 0 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
-| 9 | 17 | 17 | 0 | 0 | 8 | 0 | 0 | 9 | 0 |
+| 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 7 | 0 |
 | 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 36 | 1 |
 | 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 72 | 31 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 81 | 0 | 0 | 27 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 83 | 0 | 0 | 25 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 12 | 1 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 17 | 2 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 635 | 0 | 4 | 471 | 38 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 657 | 0 | 4 | 449 | 38 |
 
 ### Etapy
 
@@ -96,7 +96,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M1 | 202 | 202 | closed |
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
-| M4 | 170 | 61 | in_progress |
+| M4 | 170 | 83 | in_progress |
 | M5 | 108 | 0 | planned |
 | M6 | 166 | 0 | planned |
 | M7 | 87 | 3 | planned |
@@ -285,7 +285,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-100 | 2.4 | MUST | M4 | auto | verified | Import TIFF 8-bit |
 | REQ-02-101 | 2.4 | MUST | M4 | auto | verified | Import TIFF 16-bit |
 | REQ-02-102 | 2.4 | MUST | M4 | auto | verified | Import WebP |
-| REQ-02-103 | 2.4 | SHOULD | M4 | auto | todo | Import HEIC (gdy dostepny kodek systemowy) |
+| REQ-02-103 | 2.4 | SHOULD | M4 | auto | verified | Import HEIC (gdy dostepny kodek systemowy) |
 | REQ-02-104 | 2.4 | MUST | M4 | auto | verified | Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF) |
 | REQ-02-105 | 2.4 | SHOULD | M5 | auto | todo | Import STL/OBJ jako mapa glebi |
 | REQ-02-106 | 2.4 | MUST | M6 | auto | todo | Eksport projektu do PDF w skali 1:1 z legenda warstw [POSTULAT 17] |
@@ -581,37 +581,37 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-06-007 | 6 | MUST | M4 | auto | verified | Tryb obrazu Sierra |
 | REQ-06-008 | 6 | MUST | M4 | auto | verified | Tryb obrazu Burkes |
 | REQ-06-009 | 6 | MUST | M4 | auto | verified | Tryb obrazu Newsprint |
-| REQ-06-010 | 6 | MUST | M4 | auto | todo | Tryb obrazu Halftone (kat, LPI, ksztalt kropki) |
-| REQ-06-011 | 6 | MUST | M4 | auto | todo | Tryb obrazu Sketch |
+| REQ-06-010 | 6 | MUST | M4 | auto | verified | Tryb obrazu Halftone (kat, LPI, ksztalt kropki) |
+| REQ-06-011 | 6 | MUST | M4 | auto | verified | Tryb obrazu Sketch |
 | REQ-06-012 | 6 | MUST | M4 | auto | verified | Tryb obrazu Grayscale (modulacja mocy) |
 | REQ-06-013 | 6 | MUST | M4 | auto | todo | Tryb obrazu 3D Slice (ciecie warstwami glebi) |
 | REQ-06-014 | 6 | MUST | M4 | auto | todo | Tryb obrazu Depth map 8-bit |
 | REQ-06-015 | 6 | MUST | M4 | auto | todo | Tryb obrazu Depth map 16-bit (glebokie grawerowanie galvo) |
-| REQ-06-016 | 6 | MUST | M4 | auto | todo | Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu) |
+| REQ-06-016 | 6 | MUST | M4 | auto | verified | Tryb cieniowania CO2 (dither o zmiennej dlugosci impulsu) |
 | REQ-06-017 | 6 | MUST | M4 | auto | verified | Dostosowanie: jasnosc |
 | REQ-06-018 | 6 | MUST | M4 | auto | verified | Dostosowanie: kontrast |
 | REQ-06-019 | 6 | MUST | M4 | auto | verified | Dostosowanie: gamma |
-| REQ-06-020 | 6 | MUST | M4 | auto | todo | Dostosowanie: ostrzenie (radius/strength) |
-| REQ-06-021 | 6 | MUST | M4 | auto | todo | Dostosowanie: wyrownanie histogramu |
-| REQ-06-022 | 6 | MUST | M4 | auto | todo | Krzywa mocy w skali szarosci |
-| REQ-06-023 | 6 | MUST | M4 | auto | todo | Zaawansowana krzywa tonalna [POSTULAT 17] |
-| REQ-06-024 | 6 | MUST | M4 | auto | todo | Progi bieli i czerni [POSTULAT 18] |
+| REQ-06-020 | 6 | MUST | M4 | auto | verified | Dostosowanie: ostrzenie (radius/strength) |
+| REQ-06-021 | 6 | MUST | M4 | auto | verified | Dostosowanie: wyrownanie histogramu |
+| REQ-06-022 | 6 | MUST | M4 | auto | verified | Krzywa mocy w skali szarosci |
+| REQ-06-023 | 6 | MUST | M4 | auto | verified | Zaawansowana krzywa tonalna [POSTULAT 17] |
+| REQ-06-024 | 6 | MUST | M4 | auto | verified | Progi bieli i czerni [POSTULAT 18] |
 | REQ-06-025 | 6 | MUST | M4 | auto | verified | Negatyw |
 | REQ-06-026 | 6 | MUST | M4 | auto | verified | Lustro obrazu |
 | REQ-06-027 | 6 | MUST | M4 | auto | verified | Przepuszczanie przez ustawiona rozdzielczosc DPI |
 | REQ-06-028 | 6 | MUST | M4 | auto | verified | Tryb pass-through (bez przetwarzania) |
 | REQ-06-029 | 6 | MUST | M4 | auto | verified | Przycinanie obrazu |
-| REQ-06-030 | 6 | MUST | M4 | auto | todo | Maska wektorowa obrazu |
+| REQ-06-030 | 6 | MUST | M4 | auto | verified | Maska wektorowa obrazu |
 | REQ-06-031 | 6 | MUST | M4 | auto | todo | Usuwanie tla lokalnym modelem segmentacji offline [POSTULAT 30] ⚠ konflikt priorytetu |
-| REQ-06-032 | 6 | MUST | M4 | auto | todo | Kalibracja rozmiaru obrazu po dwoch punktach [POSTULAT 35] |
-| REQ-06-033 | 6 | MUST | M4 | auto | todo | Trasowanie: prog |
-| REQ-06-034 | 6 | MUST | M4 | auto | todo | Trasowanie: odciecie |
-| REQ-06-035 | 6 | MUST | M4 | auto | todo | Trasowanie: wygladzanie |
-| REQ-06-036 | 6 | MUST | M4 | auto | todo | Trasowanie: optymalizacja |
-| REQ-06-037 | 6 | MUST | M4 | auto | todo | Trasowanie: ignorowanie malych obiektow |
-| REQ-06-038 | 6 | MUST | M4 | auto | todo | Trasowanie szkicu / linii centralnej (centerline) |
-| REQ-06-039 | 6 | MUST | M4 | auto | todo | Trasowanie wielu plikow wsadowo |
-| REQ-06-040 | 6 | MUST | M4 | auto | todo | Konwersja zaznaczenia do bitmapy |
+| REQ-06-032 | 6 | MUST | M4 | auto | verified | Kalibracja rozmiaru obrazu po dwoch punktach [POSTULAT 35] |
+| REQ-06-033 | 6 | MUST | M4 | auto | verified | Trasowanie: prog |
+| REQ-06-034 | 6 | MUST | M4 | auto | verified | Trasowanie: odciecie |
+| REQ-06-035 | 6 | MUST | M4 | auto | verified | Trasowanie: wygladzanie |
+| REQ-06-036 | 6 | MUST | M4 | auto | verified | Trasowanie: optymalizacja |
+| REQ-06-037 | 6 | MUST | M4 | auto | verified | Trasowanie: ignorowanie malych obiektow |
+| REQ-06-038 | 6 | MUST | M4 | auto | verified | Trasowanie szkicu / linii centralnej (centerline) |
+| REQ-06-039 | 6 | MUST | M4 | auto | verified | Trasowanie wielu plikow wsadowo |
+| REQ-06-040 | 6 | MUST | M4 | auto | verified | Konwersja zaznaczenia do bitmapy |
 | REQ-06-041 | 6 | MUST | M4 | auto | verified | Zapis przetworzonej bitmapy |
 | REQ-06-042 | 6 | MUST | M4 | auto | verified | Podglad dithera 1:1 z uwzglednieniem DPI i srednicy plamki |
 
@@ -758,7 +758,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-09-004 | 9 | MUST | M2 | auto | verified | Podglad: kerf |
 | REQ-09-005 | 9 | MUST | M2 | auto | verified | Podglad: kierunek |
 | REQ-09-006 | 9 | MUST | M2 | auto | verified | Podglad: punkty startowe |
-| REQ-09-007 | 9 | MUST | M4 | auto | todo | Podglad rastrow z przyblizona symulacja wypalenia (model plamki i ciepla) |
+| REQ-09-007 | 9 | MUST | M4 | auto | verified | Podglad rastrow z przyblizona symulacja wypalenia (model plamki i ciepla) |
 | REQ-09-008 | 9 | MUST | M2 | auto | verified | Estymacja czasu z modelem przyspieszen/jerku z ustawien sterownika (GRBL $120/$121, Ruida accel) |
 | REQ-09-009 | 9 | MUST | M6 | auto | todo | Samokalibracja estymacji czasu na podstawie historii zadan |
 | REQ-09-010 | 9 | MUST | M6 | auto | todo | Kalkulator kosztow: material (m2/arkusz), czas maszyny, energia, marza -> cena [POSTULAT 57] ⚠ konflikt priorytetu |
@@ -1145,7 +1145,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-021 | 15.2 | MUST | M1 | auto | verified | Narzedzie get_object {id} |
 | REQ-15-022 | 15.2 | MUST | M0 | auto | verified | render_preview tryb design -> PNG |
 | REQ-15-023 | 15.2 | MUST | M2 | auto | verified | render_preview tryb toolpath |
-| REQ-15-024 | 15.2 | MUST | M4 | auto | todo | render_preview tryb burn_sim |
+| REQ-15-024 | 15.2 | MUST | M4 | auto | verified | render_preview tryb burn_sim |
 | REQ-15-025 | 15.2 | MUST | M0 | auto | verified | render_preview: bbox i max_size |
 | REQ-15-026 | 15.2 | MUST | M1 | auto | verified | Narzedzie screenshot (okno) |
 | REQ-15-027 | 15.2 | MUST | M1 | auto | verified | Narzedzie open_file |
@@ -1157,7 +1157,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-033 | 15.2 | MUST | M4 | auto | todo | Narzedzie add_text |
 | REQ-15-034 | 15.2 | MUST | M4 | auto | todo | Narzedzie add_barcode |
 | REQ-15-035 | 15.2 | MUST | M4 | auto | verified | Narzedzie place_image |
-| REQ-15-036 | 15.2 | MUST | M4 | auto | todo | Narzedzie trace_image |
+| REQ-15-036 | 15.2 | MUST | M4 | auto | verified | Narzedzie trace_image |
 | REQ-15-037 | 15.2 | MUST | M1 | auto | verified | Narzedzie transform {ids, translate/rotate/scale/mirror, anchor} |
 | REQ-15-038 | 15.2 | MUST | M1 | auto | verified | Narzedzie boolean |
 | REQ-15-039 | 15.2 | MUST | M1 | auto | verified | Narzedzie offset |

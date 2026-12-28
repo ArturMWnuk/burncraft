@@ -66,6 +66,7 @@ getrandom = "0.4"
 # w kompilacji deweloperskiej kilkadziesiąt razy.
 [profile.dev.package]
 bc-image = { opt-level = 3 }
+bc-sim = { opt-level = 3 }
 image = { opt-level = 3 }
 png = { opt-level = 3 }
 fdeflate = { opt-level = 3 }

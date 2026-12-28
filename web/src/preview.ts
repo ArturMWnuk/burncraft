@@ -3,10 +3,25 @@
 // REQ-07-030), kierunek (005), punkty startowe (006) i „rozpocznij od tego
 // miejsca” (013). Sterowanie to polecenia okna `preview.*` (REQ-01-029).
 
-import { h } from "./dom";
+import { h, num, parseNum } from "./dom";
 import { displayColor } from "./renderer";
 import { hexToRgb } from "./scene";
-import { t } from "./i18n";
+import { getLang, t } from "./i18n";
+
+/** Laser i materiał symulacji (`plan.burn`), wartości startowe jak w rdzeniu. */
+const LASER = { watts: 10, spot: 0.1, heat: 0.4, spread: 0.2, dose: 0.5 };
+type Laser = typeof LASER;
+const LASER_UNITS: Record<keyof Laser, string> = { watts: "W", spot: "mm", heat: "mm", spread: "", dose: "J/mm²" };
+const LASER_KEY = "bc.burn";
+const local = (v: number) => (getLang() === "pl" ? num(v).replace(".", ",") : num(v));
+
+interface Burn {
+  energy: number;
+  max_dose: number;
+  bbox: [number, number, number, number];
+  size: [number, number];
+  png: string;
+}
 
 interface Seg {
   /** Numer odcinka w zadaniu (wiersz obrazu to jeden odcinek podglądu). */
@@ -95,13 +110,17 @@ export class Preview {
     kerf: true,
     direction: true,
     starts: true,
+    /** Symulacja wypalenia zamiast toru (REQ-09-007). */
+    burn: false,
     /** Segment w bieżącym czasie. */
     segment: 0,
     /** Położenie głowicy w bieżącym czasie (mm). */
     head: [0, 0] as [number, number],
   };
   /** Liczba narysowanych elementów (diagnostyka, testy). */
-  stats = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, kerfWidthMm: [] as number[] };
+  stats = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, burn: 0, kerfWidthMm: [] as number[] };
+  /** Ostatni wynik symulacji. */
+  burn: Burn | null = null;
   data: PreviewData | null = null;
   private root: HTMLElement | null = null;
   private canvas = h("canvas", { class: "preview-canvas", "data-testid": "preview-canvas" });
@@ -112,9 +131,20 @@ export class Preview {
   private last = 0;
   private selectionOnly = false;
   private loading: Promise<void> | null = null;
+  private laser: Laser = { ...LASER };
+  private burnImage: HTMLImageElement | null = null;
+  private burnError = "";
+  private burnAsked = 0;
+  private burnBox = h("div", { class: "preview-burn" });
   private pictures: { im: PlanImage; canvas: HTMLCanvasElement }[] = [];
 
   constructor(private host: PreviewHost) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LASER_KEY) ?? "{}");
+      for (const k of Object.keys(LASER) as (keyof Laser)[]) if (typeof saved?.[k] === "number") this.laser[k] = saved[k];
+    } catch {
+      // uszkodzony zapis: wartości startowe
+    }
     this.slider.addEventListener("input", () => this.host.exec("preview.set", { time: Number(this.slider.value) }));
   }
 
@@ -162,6 +192,67 @@ export class Preview {
     if (reset || this.state.time > this.state.total) this.state.time = this.state.total;
     this.build();
     this.draw();
+    if (this.state.burn) await this.simulate();
+  }
+
+  /** Symulacja wypalenia; starsza odpowiedź nie zastępuje nowszej. */
+  private async simulate() {
+    const n = ++this.burnAsked;
+    this.burnError = "";
+    try {
+      const r = await this.host.rpc.execute<Burn>("plan.burn", { selection_only: this.selectionOnly, laser: this.laser });
+      const img = new Image();
+      img.src = `data:image/png;base64,${r.png}`;
+      await img.decode();
+      if (n !== this.burnAsked) return;
+      [this.burn, this.burnImage] = [r, img];
+    } catch (e) {
+      if (n !== this.burnAsked) return;
+      [this.burn, this.burnImage] = [null, null];
+      this.burnError = String((e as Error).message ?? e);
+    }
+    this.burnLabels();
+    this.draw();
+  }
+
+  private burnLabels() {
+    const put = (id: string, text: string) => {
+      const e = this.burnBox.querySelector(`[data-testid="${id}"]`);
+      if (e) e.textContent = text;
+    };
+    put("preview-burn-info", this.burn ? t("preview-burn-result", { energy: local(Math.round(this.burn.energy * 100) / 100), dose: local(Math.round(this.burn.max_dose * 100) / 100) }) : "");
+    put("preview-burn-error", this.burnError);
+  }
+
+  /** Pola lasera i materiału pod podglądem symulacji. */
+  private burnPanel() {
+    if (!this.state.burn) return this.burnBox.replaceChildren();
+    const field = (k: keyof Laser) => {
+      const el = h("input", { type: "text", inputmode: "decimal", class: "short", value: local(this.laser[k]), "data-testid": `preview-${k}`, "data-command": "plan.burn", title: t(`preview-${k}.title`), "aria-label": t(`preview-${k}`), autocomplete: "off" });
+      const commit = () => {
+        const v = parseNum(el.value);
+        if (!el.value.trim() || v === null) {
+          this.burnError = t("td-bad-number", { field: t(`preview-${k}`) });
+          return this.burnLabels();
+        }
+        if (v === this.laser[k]) return;
+        this.laser = { ...this.laser, [k]: v };
+        void this.simulate().then(() => {
+          if (!this.burnError) localStorage.setItem(LASER_KEY, JSON.stringify(this.laser));
+        });
+      };
+      el.addEventListener("change", commit);
+      el.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key === "Enter") commit();
+      });
+      return h("label", { class: "opt", title: t(`preview-${k}.title`) }, t(`preview-${k}`), el, LASER_UNITS[k] ? h("span", { class: "muted" }, LASER_UNITS[k]) : null);
+    };
+    this.burnBox.replaceChildren(
+      h("div", { class: "row wrap" }, ...(Object.keys(LASER) as (keyof Laser)[]).map(field)),
+      h("p", { class: "muted", "data-testid": "preview-burn-note" }, t("preview-burn-note")),
+      h("p", { role: "status", "data-testid": "preview-burn-info" }),
+      h("p", { class: "error", role: "alert", "data-testid": "preview-burn-error" }));
+    this.burnLabels();
   }
 
   /** Polecenie `preview.set`. */
@@ -182,6 +273,15 @@ export class Preview {
       if (p[k] === undefined) continue;
       if (typeof p[k] !== "boolean") throw new Error(`${k}: true/false`);
       s[k] = p[k] as boolean;
+    }
+    if (p.burn !== undefined) {
+      if (typeof p.burn !== "boolean") throw new Error("burn: true/false");
+      if (p.burn !== s.burn) {
+        s.burn = p.burn;
+        if (s.burn) s.playing = false;
+        this.burnPanel();
+        if (s.burn) void this.simulate();
+      }
     }
     if (p.playing !== undefined) {
       if (typeof p.playing !== "boolean") throw new Error("playing: true/false");
@@ -228,7 +328,7 @@ export class Preview {
       return;
     }
     this.host.modal = true;
-    const toggle = (k: Toggle) =>
+    const toggle = (k: Toggle | "burn") =>
       h("label", { class: "opt", title: t(`preview-${k}`) },
         h("input", { type: "checkbox", checked: this.state[k], "data-testid": `preview-${k}`, "data-command": "preview.set", title: t(`preview-${k}`), "aria-label": t(`preview-${k}`),
           onchange: (e: Event) => this.host.exec("preview.set", { [k]: (e.target as HTMLInputElement).checked }) }),
@@ -241,7 +341,8 @@ export class Preview {
       h("div", { class: "row" }, h("h2", {}, t("preview-title")), h("span", { class: "muted", "data-testid": "preview-summary" }, this.summary())),
       this.canvas,
       h("div", { class: "row" }, this.playBtn, this.slider, this.timeLabel, speed),
-      h("div", { class: "row wrap" }, ...TOGGLES.map(toggle)),
+      h("div", { class: "row wrap" }, ...TOGGLES.map(toggle), toggle("burn")),
+      this.burnBox,
       h("div", { class: "row" },
         h("button", { "data-testid": "preview-start-here", "data-command": "job.start", class: "start-btn", title: t("preview-start-here.title"), "aria-label": t("preview-start-here"),
           onclick: () => void this.host.startFrom(this.state.segment) }, t("preview-start-here")),
@@ -256,6 +357,7 @@ export class Preview {
     // fokus w oknie: Esc zamyka także po otwarciu przyciskiem spoza okna
     box.focus({ preventScroll: true });
     new ResizeObserver(() => this.draw()).observe(this.canvas);
+    this.burnPanel();
     this.syncControls();
   }
 
@@ -274,6 +376,18 @@ export class Preview {
     this.playBtn.textContent = s.playing ? "⏸" : "▶";
     this.playBtn.title = t(s.playing ? "preview-pause" : "preview-play");
     this.playBtn.setAttribute("aria-label", this.playBtn.title);
+    // symulacja pokazuje całe zadanie naraz: suwak i nakładki toru nic by nie zmieniały
+    for (const e of [this.slider, this.playBtn]) e.disabled = s.burn;
+    for (const id of ["speed", "start-here"]) {
+      const e = this.root?.querySelector<HTMLSelectElement | HTMLButtonElement>(`[data-testid="preview-${id}"]`);
+      if (e) e.disabled = s.burn;
+    }
+    for (const k of [...TOGGLES, "burn"] as const) {
+      const e = this.root?.querySelector<HTMLInputElement>(`[data-testid="preview-${k}"]`);
+      if (!e) continue;
+      e.checked = s[k];
+      e.disabled = s.burn && k !== "burn";
+    }
     this.timeLabel.textContent = `${hms(s.time)} / ${hms(s.total)}`;
   }
 
@@ -322,7 +436,7 @@ export class Preview {
   draw() {
     const d = this.data;
     const s = this.state;
-    const st = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, kerfWidthMm: [] as number[] };
+    const st = { cut: 0, travel: 0, arrows: 0, starts: 0, labels: 0, kerf: 0, images: 0, burn: 0, kerfWidthMm: [] as number[] };
     this.stats = st;
     if (!d) return;
     // głowica i segment w bieżącym czasie
@@ -354,6 +468,7 @@ export class Preview {
       grow(q.to);
     }
     for (const k of d.kerf) k.points.forEach(grow);
+    if (s.burn && this.burn) b = [...this.burn.bbox];
     if (!Number.isFinite(b[0])) b = [0, 0, 1, 1];
     const pad = 16;
     const k = Math.min((cw - 2 * pad) / Math.max(b[2] - b[0], 1e-6), (ch - 2 * pad) / Math.max(b[3] - b[1], 1e-6));
@@ -369,6 +484,13 @@ export class Preview {
       ctx.fillRect(0, 0, cw, ch);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+    }
+    if (s.burn) {
+      if (!this.burn || !this.burnImage) return;
+      st.burn = 1;
+      const [x0, y0, x1, y1] = this.burn.bbox;
+      ctx?.drawImage(this.burnImage, X([x0, y1]), Y([x0, y1]), (x1 - x0) * k, (y1 - y0) * k);
+      return;
     }
     // kerf (REQ-07-030): linia projektu jako odniesienie, cięcie w szerokości wiązki
     if (s.kerf && d.kerf.length) {

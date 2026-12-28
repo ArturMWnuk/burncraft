@@ -48,7 +48,7 @@ pub(crate) fn format_of(bytes: &[u8]) -> Result<ImageFormat, ImageError> {
             | ImageFormat::WebP),
         ) => Ok(f),
         _ => Err(ImageError::Unsupported(
-            "obsługiwane są PNG, JPG, BMP, GIF, TIFF i WebP".into(),
+            "obsługiwane są PNG, JPG, BMP, GIF, TIFF, WebP i HEIC".into(),
         )),
     }
 }
@@ -87,7 +87,14 @@ fn is_16bit(img: &DynamicImage) -> bool {
 
 /// Przygotowuje plik do osadzenia: PNG bajt w bajt, pozostałe formaty jako PNG albo
 /// (16 bitów) TIFF.
+/// HEIC dekoduje kodek systemu.
 pub fn embed(bytes: &[u8]) -> Result<Embedded, ImageError> {
+    if crate::heic::is_heic(bytes) {
+        if bytes.len() > MAX_FILE {
+            return Err(ImageError::TooLarge("plik ma ponad 1 GB".into()));
+        }
+        return embed_limited(&crate::heic::to_png(bytes)?, MAX_PIXELS);
+    }
     embed_limited(bytes, MAX_PIXELS)
 }
 

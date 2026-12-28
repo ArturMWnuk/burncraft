@@ -5,9 +5,13 @@
 //! te same piksele.
 
 mod codec;
+mod curve;
 mod decoded;
 mod diffuse;
+mod fit;
+mod heic;
 mod raster;
+mod trace;
 
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -17,6 +21,7 @@ use bc_geom::Affine;
 pub use codec::{decode, embed, embed_limited, encode, Embedded, OutFormat, MAX_PIXELS, MAX_SIDE};
 pub use decoded::{Decoded, Tile};
 pub use raster::{tone_lut, Grid, Placement, Raster, MAX_GRID};
+pub use trace::{trace, TraceOptions, Traced};
 
 /// Nazwa modułu, używana przez `burncraft-cli version`.
 pub const MODULE: &str = "bc-image";
@@ -47,7 +52,7 @@ fn cache() -> &'static Mutex<Cached> {
 
 /// Czy zawartość to obsługiwany plik obrazu.
 pub fn is_image(data: &[u8]) -> bool {
-    codec::format_of(data).is_ok()
+    codec::format_of(data).is_ok() || heic::is_heic(data)
 }
 
 /// Dekoduje dane osadzone w dokumencie; nazwa jest skrótem treści, więc jest kluczem
@@ -100,16 +105,19 @@ pub fn view(
     let mut s = ImageSettings {
         mode: bc_doc::ImageMode::Grayscale,
         dpi: None,
+        // promień ostrzenia jest w punktach lasera, a moc nie jest odcieniem na ekranie
+        sharpen: 0.0,
+        power_curve: Vec::new(),
         ..settings.clone()
     };
     if s.pass_through {
         s = ImageSettings {
-            pass_through: false,
-            brightness: 0.0,
-            contrast: 0.0,
-            gamma: 1.0,
-            negative: false,
-            ..s
+            mode: s.mode,
+            mirror_x: s.mirror_x,
+            mirror_y: s.mirror_y,
+            crop: s.crop,
+            mask: s.mask,
+            ..Default::default()
         };
     }
     // ogromny obraz przy dużym powiększeniu: ziarno nie drobniejsze niż 1/8192 boku

@@ -38,6 +38,12 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
         "Wstawia zdjęcie lub grafikę rastrową (path, x, y, width w mm, settings: mode, brightness, contrast, gamma, negative…) na warstwę w trybie Image. Wynik przetwarzania pokazuje image.preview.",
     ),
     (
+        "trace_image",
+        "image.trace",
+        "Trasuj obraz",
+        "Zamienia obraz (id z projektu albo path z x, y, width) na ścieżkę do cięcia lub grawerowania. options: threshold, cutoff, smoothness, optimize, ignore, centerline (linia środkowa kresek), sketch (skan z nierównym światłem).",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",

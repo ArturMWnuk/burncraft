@@ -29,7 +29,7 @@ fn kernel(m: ImageMode) -> Option<Kernel> {
     };
     const Z: [i32; 5] = [0; 5];
     match m {
-        ImageMode::Dither => k([7, 0], [0, 1, 5, 3, 0], Z, 16),
+        ImageMode::Dither | ImageMode::Sketch => k([7, 0], [0, 1, 5, 3, 0], Z, 16),
         ImageMode::Atkinson => k([1, 1], [0, 1, 1, 1, 0], [0, 0, 1, 0, 0], 8),
         ImageMode::Stucki => k([8, 4], [2, 4, 8, 4, 2], [1, 2, 4, 2, 1], 42),
         ImageMode::Jarvis => k([7, 5], [3, 5, 7, 5, 3], [1, 3, 5, 3, 1], 48),
@@ -61,6 +61,63 @@ impl Bits {
     pub fn bytes(&self) -> usize {
         self.data.len() * 8
     }
+}
+
+/// Cieniowanie długością impulsu (ADR 0018 §2): wiersz dzielony na komórki po `cell`
+/// punktów, w każdej najwyżej jeden impuls nie krótszy niż `min`. Zaczernienie, które się
+/// nie zmieściło, przechodzi na następną komórkę.
+pub(crate) fn pulses(
+    w: u32,
+    h: u32,
+    cell: usize,
+    min: usize,
+    tone: &(dyn Fn(u32, &mut [i32]) + Sync),
+) -> Bits {
+    let words = (w as usize).div_ceil(64);
+    let mut data = vec![0u64; words * h as usize];
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let part = (h as usize).div_ceil(threads).max(1);
+    std::thread::scope(|s| {
+        for (t, rows) in data.chunks_mut(part * words).enumerate() {
+            s.spawn(move || {
+                let mut row = vec![0i32; w as usize];
+                for (i, out) in rows.chunks_mut(words).enumerate() {
+                    let y = t * part + i;
+                    tone(y as u32, &mut row);
+                    // komórki i reszta przesunięte między wierszami, żeby impulsy nie
+                    // układały się w pionowe pasy
+                    let shift = if y % 2 == 1 { cell / 2 } else { 0 };
+                    let mut carry = min as f64 * ((y as f64 * 0.618_034).fract() - 0.5);
+                    let mut x0 = 0;
+                    while x0 < row.len() {
+                        if row[x0] < 0 {
+                            x0 += 1;
+                            continue;
+                        }
+                        let end = ((x0 + shift) / cell + 1) * cell - shift;
+                        let n = row[x0..end.min(row.len())]
+                            .iter()
+                            .take_while(|&&v| v >= 0)
+                            .count();
+                        carry += row[x0..x0 + n]
+                            .iter()
+                            .map(|&v| 1.0 - f64::from(v) / 65535.0)
+                            .sum::<f64>();
+                        let len = (carry.round().max(0.0) as usize).min(n);
+                        if len > 0 && len >= min {
+                            carry -= len as f64;
+                            let a = x0 + (n - len) / 2;
+                            for x in a..a + len {
+                                out[x / 64] |= 1 << (x % 64);
+                            }
+                        }
+                        x0 += n;
+                    }
+                }
+            });
+        }
+    });
+    Bits { words, data }
 }
 
 const BLOCK: usize = 512;
