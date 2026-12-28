@@ -96,8 +96,8 @@ export class ImagesDialog extends ToolDialog {
   private previewAgain = false;
   private trial: Partial<Settings> | null = null;
   private drawing = false;
-  /** Grupy ustawień z edycjami czekającymi w kolejce. */
-  private nested = new Map<Nested, Record<string, unknown>>();
+  /** Numer ostatniego odczytu: spóźniona odpowiedź nie cofa nowszych ustawień. */
+  private reading = 0;
   /** Wskazane punkty kalibracji (mm); `null` = nie wskazuje. */
   private marks: Point[] | null = null;
   private calDistance = "";
@@ -167,13 +167,14 @@ export class ImagesDialog extends ToolDialog {
       return this.redraw();
     }
     const id = this.id;
+    const n = ++this.reading;
     try {
       const info = await this.host.rpc.execute<Info>("image.info", { id });
-      // w tym czasie mogło się zmienić zaznaczenie
-      if (this.id !== id) return;
+      // w tym czasie mogło się zmienić zaznaczenie albo ruszył nowszy odczyt
+      if (this.id !== id || n !== this.reading) return;
       this.info = info;
     } catch (e) {
-      if (this.id !== id) return;
+      if (this.id !== id || n !== this.reading) return;
       this.info = null;
       this.error = String((e as Error).message ?? e);
     }
@@ -191,8 +192,8 @@ export class ImagesDialog extends ToolDialog {
     }
   }
 
-  /** Polecenie zmieniające dokument, w kolejności zgłoszeń. */
-  private change<T>(id: string, params: unknown): Promise<T | undefined> {
+  /** Polecenie zmieniające dokument, w kolejności zgłoszeń; funkcja liczy parametry tuż przed wysłaniem. */
+  private change<T>(id: string, params: object | (() => Promise<object>)): Promise<T | undefined> {
     const run = async () => {
       this.error = "";
       if (this.bad) {
@@ -201,7 +202,7 @@ export class ImagesDialog extends ToolDialog {
       }
       this.host.commandLog.push(id);
       try {
-        const r = await this.host.rpc.execute<T>(id, params);
+        const r = await this.host.rpc.execute<T>(id, typeof params === "function" ? await params() : params);
         await this.host.refresh();
         return r;
       } catch (e) {
@@ -221,17 +222,20 @@ export class ImagesDialog extends ToolDialog {
     return (await this.change("image.set", { ids: [this.id], settings })) !== undefined;
   }
 
-  /** Zmiana jednego pola grupy: szybkie kolejne edycje nie cofają się nawzajem. */
+  /** Zmiana jednego pola grupy. Reszta grupy pochodzi z dokumentu po poprzednich zmianach z kolejki. */
   private async setIn(key: Nested, field: string, v: number | string | null): Promise<boolean> {
-    const next: Record<string, unknown> = { ...(this.nested.get(key) ?? this.info!.settings[key]), [field]: v };
-    if (v === null) delete next[field];
-    this.nested.set(key, next);
-    const ok = await this.set({ [key]: next });
-    if (this.nested.get(key) === next) {
-      this.nested.delete(key);
-      if (ok && this.info) Object.assign(this.info.settings, { [key]: { ...this.info.settings[key], ...next } });
-    }
-    return ok;
+    this.trial = null;
+    this.message = "";
+    const id = this.id;
+    let next: Record<string, unknown> = {};
+    const r = await this.change("image.set", async () => {
+      const now = await this.host.rpc.execute<Info>("image.info", { id });
+      next = { ...now.settings[key], [field]: v };
+      if (v === null) delete next[field];
+      return { ids: [id], settings: { [key]: next } };
+    });
+    if (r !== undefined && this.info && this.id === id) Object.assign(this.info.settings, { [key]: next });
+    return r !== undefined;
   }
 
   private curveHost(key: "curve" | "power_curve") {

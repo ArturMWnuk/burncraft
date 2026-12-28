@@ -389,7 +389,7 @@
 | REQ-05-010 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_05_010_categories` |  |
 | REQ-05-011 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_05_011_recent_fonts` |  |
 | REQ-05-012 | M4 | verified | `crates/bc-text/tests/text.rs::req_05_012_carets_for_editing`<br>`web/e2e/text.spec.ts::req_05_012_double_click_edits_in_place`<br>`web/e2e/text.spec.ts::req_05_012_click_places_the_caret` |  |
-| REQ-05-013 | M4 | verified | `web/e2e/text.spec.ts::req_05_013_text_dialog`<br>`web/e2e/text.spec.ts::req_05_013_dialog_reports_a_missing_font` |  |
+| REQ-05-013 | M4 | verified | `web/e2e/text.spec.ts::req_05_013_text_dialog`<br>`web/e2e/text.spec.ts::req_05_013_refresh_does_not_swallow_a_click`<br>`web/e2e/text.spec.ts::req_05_013_refresh_keeps_the_selection_in_a_field`<br>`web/e2e/text.spec.ts::req_05_013_dialog_reports_a_missing_font` |  |
 | REQ-05-014 | M4 | verified | `crates/bc-text/tests/text.rs::req_05_014_lines_go_down_by_font_height` |  |
 | REQ-05-015 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_05_015_part_of_text_gets_its_own_style`<br>`crates/bc-doc/src/text.rs::req_05_015_restyle_and_edit_keep_styles`<br>`crates/bc-text/tests/text.rs::req_05_015_rich_text_mixes_fonts_and_sizes` |  |
 | REQ-05-016 | M4 | verified | `crates/bc-commands/src/tests_m44.rs::req_05_016_options_are_stored`<br>`crates/bc-text/tests/text.rs::req_05_016_alignment`<br>`crates/bc-text/tests/text.rs::req_05_016_justify_and_alignment_in_frame` |  |

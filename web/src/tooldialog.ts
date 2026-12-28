@@ -26,6 +26,9 @@ export abstract class ToolDialog {
   protected box: HTMLElement | null = null;
   protected busy = false;
   protected error = "";
+  /** Wciśnięty przycisk myszy w oknie: przerysowanie czeka, bo podmiana kontrolki połyka kliknięcie. */
+  private pressed = false;
+  private waiting = false;
 
   /** `prefix` kluczy tekstów i data-testid, `cls` klasa okna, `closeId` polecenie zamknięcia. */
   constructor(protected host: ToolDialogHost, private prefix: string, private cls: string, protected closeId: string) {}
@@ -42,6 +45,9 @@ export abstract class ToolDialog {
         e.stopPropagation();
         if (e.key === "Escape") this.host.exec(this.closeId);
       });
+      // lista rozwijana przejmuje mysz i nie zgłasza puszczenia przycisku
+      this.root.addEventListener("pointerdown", (e) => (this.pressed = !(e.target as HTMLElement).closest("select")));
+      for (const ev of ["pointerup", "pointercancel", "blur"]) window.addEventListener(ev, this.release, true);
       document.body.append(this.root);
     }
     this.render();
@@ -50,6 +56,8 @@ export abstract class ToolDialog {
 
   close() {
     if (!this.root) return {};
+    for (const ev of ["pointerup", "pointercancel", "blur"]) window.removeEventListener(ev, this.release, true);
+    this.pressed = this.waiting = false;
     this.root.remove();
     this.root = this.box = null;
     this.host.modal = false;
@@ -60,10 +68,28 @@ export abstract class ToolDialog {
     if (this.root) this.render();
   }
 
+  /** Zaległe przerysowanie rusza po obsłużeniu kliknięcia. */
+  private release = (e: Event) => {
+    // `blur` pól wewnątrz okna też tu dochodzi; liczy się tylko utrata fokusu przez okno programu
+    if (!this.pressed || (e.type === "blur" && e.target !== window)) return;
+    setTimeout(() => {
+      this.pressed = false;
+      if (!this.waiting) return;
+      this.waiting = false;
+      this.render();
+    });
+  };
+
   protected render() {
     if (!this.box) return;
-    // przerysowanie nie zabiera fokusu ani przewinięcia
+    if (this.pressed) {
+      this.waiting = true;
+      return;
+    }
+    // przerysowanie nie zabiera fokusu, zaznaczenia w polu ani przewinięcia
     const active = this.box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.testid : undefined;
+    const typing = active ? (document.activeElement as HTMLInputElement) : null;
+    const range = typing && (typing.type === "text" || typing.type === "textarea") ? ([typing.selectionStart, typing.selectionEnd] as const) : null;
     const scroll = [...this.box.querySelectorAll<HTMLElement>("[data-scroll]")].map((e) => [e.dataset.scroll!, e.scrollTop] as const);
     const top = this.box.scrollTop;
     this.box.setAttribute("aria-label", t(`${this.prefix}-title`));
@@ -76,6 +102,7 @@ export abstract class ToolDialog {
     if (!active) return;
     const el = this.box.querySelector<HTMLElement>(`[data-testid="${active}"]`);
     el?.focus({ preventScroll: true });
+    if (range && el && "setSelectionRange" in el) (el as HTMLInputElement).setSelectionRange(...range);
     if (!this.box.contains(document.activeElement)) this.box.focus({ preventScroll: true });
   }
 

@@ -78,6 +78,7 @@ test("req_05_012_double_click_edits_in_place", async ({ page }) => {
   await expect.poll(() => content(page)).toBe("ABĆ");
   // pusty tekst usuwa obiekt
   await page.mouse.dblclick(x, y);
+  await expect(page.getByTestId("text-edit")).toBeFocused();
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Delete");
   await page.keyboard.press("Escape");
@@ -141,6 +142,36 @@ test("req_05_013_text_dialog", async ({ page }) => {
   await lang(page, "en");
   await page.getByTestId("text-btn").click();
   await expect(page.getByTestId("txt-dialog")).toContainText("Line spacing");
+  await page.getByTestId("txt-close").click();
+});
+
+test("req_05_013_refresh_does_not_swallow_a_click", async ({ page }) => {
+  await run(page, "text.add", { text: "AB", x: 100, y: 100, font: "BurnTest", size: 7 });
+  await expect.poll(() => objects(page)).toBe(1);
+  await page.getByTestId("text-btn").click();
+  await expect(page.getByTestId("txt-text")).toHaveValue("AB");
+  await page.getByTestId("txt-text").fill("ABC");
+  // odświeżenie okna między wciśnięciem a puszczeniem przycisku myszy
+  await page.getByTestId("txt-apply").hover();
+  await page.mouse.down();
+  await lang(page, "en");
+  await page.mouse.up();
+  await expect.poll(() => content(page)).toBe("ABC");
+  await expect(page.getByTestId("txt-apply")).toHaveText("Apply");
+  await page.getByTestId("txt-close").click();
+});
+test("req_05_013_refresh_keeps_the_selection_in_a_field", async ({ page }) => {
+  await run(page, "text.add", { text: "AB", x: 100, y: 100, font: "BurnTest", size: 7 });
+  await expect.poll(() => objects(page)).toBe(1);
+  await page.getByTestId("text-btn").click();
+  await expect(page.getByTestId("txt-text")).toHaveValue("AB");
+  await page.getByTestId("txt-size").fill("12");
+  await page.getByTestId("txt-size").press("Control+a");
+  await lang(page, "en");
+  await expect(page.getByTestId("txt-apply")).toHaveText("Apply");
+  // zaznaczona wartość jest zastępowana, a nie uzupełniana
+  await page.keyboard.type("9");
+  await expect(page.getByTestId("txt-size")).toHaveValue("9");
   await page.getByTestId("txt-close").click();
 });
 

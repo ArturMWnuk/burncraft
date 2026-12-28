@@ -66,9 +66,14 @@ axum = { version = "0.8", features = ["ws"] }
 tungstenite = "0.30"
 getrandom = "0.4"
 
+# numery wierszy w komunikatach panic zostaja, a pliki .pdb sa wielokrotnie mniejsze
+[profile.dev]
+debug = "line-tables-only"
+
 # Obrazy: przetwarzanie milionów pikseli bez optymalizacji spowalnia testy i okno
 # w kompilacji deweloperskiej kilkadziesiąt razy.
 [profile.dev.package]
+"*" = { debug = false }
 bc-image = { opt-level = 3 }
 bc-sim = { opt-level = 3 }
 image = { opt-level = 3 }
