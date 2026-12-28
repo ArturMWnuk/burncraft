@@ -169,7 +169,10 @@ fn req_13_019_known_families_and_windows_driver_state() {
     assert_eq!(k40.driver, "lihuiyu");
     assert_eq!((k40.ep_out, k40.ep_in), (0x02, 0x82));
     let galvo = usb_family(0x9588, 0x9899).expect("BJJCZ");
-    assert_eq!(galvo.milestone, "M5");
+    assert_eq!(galvo.milestone, "", "galvo tylko rozpoznawane (DEV-010)");
+    assert!(!bc_drivers::PLANNED_DRIVERS
+        .iter()
+        .any(|(n, _)| ["bjjcz", "ezcad3"].contains(n)));
     assert!(
         usb_family(0x0403, 0x6001).is_none(),
         "FTDI to port szeregowy"
