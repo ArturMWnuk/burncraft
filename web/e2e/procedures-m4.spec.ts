@@ -275,3 +275,103 @@ test("screens_m4_codes", async ({ page }) => {
   await page.waitForTimeout(700);
   await page.locator("#canvas").screenshot({ path: `${OUT}/data-sheet.png` });
 });
+
+test("screens_m4_library_and_depth", async ({ page }) => {
+  const dir = join(tmpdir(), `bc-shots-library-${process.pid}`);
+  mkdirSync(dir, { recursive: true });
+  // grafiki rysowane poleceniami, bez cudzych plików
+  const save = async (name: string, category: string, draw: () => Promise<{ id: number }[]>) => {
+    await run(page, "document.new");
+    const ids = (await draw()).map((o) => o.id);
+    await run(page, "library.save", { name, category, ids, replace: true });
+  };
+  const rect = (x: number, y: number, w: number, h: number) => run<{ id: number }>(page, "shape.rect", { x, y, w, h, layer: 0 });
+  const oval = (cx: number, cy: number, rx: number, ry: number) => run<{ id: number }>(page, "shape.ellipse", { cx, cy, rx, ry, layer: 1 });
+  await save("Ramka z otworami", "Ramki", async () => [await rect(0, 0, 90, 60), await rect(10, 10, 70, 40), await oval(5, 5, 2, 2), await oval(85, 55, 2, 2)]);
+  await save("Zawieszka", "Ramki", async () => [await oval(30, 30, 30, 30), await oval(30, 54, 3, 3)]);
+  await save("Kot", "Zwierzęta/Koty", async () => [await oval(30, 25, 22, 18), await oval(22, 28, 3, 4), await oval(38, 28, 3, 4), await oval(30, 20, 2, 1.5)]);
+  await save("Miś", "Zwierzęta", async () => [await oval(30, 25, 20, 18), await oval(14, 42, 7, 7), await oval(46, 42, 7, 7), await oval(30, 18, 8, 6)]);
+  const text = join(dir, "napis.svg");
+  writeFileSync(text, `<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30"><path d="M2 28 15 2 28 28ZM32 28 45 2 58 28Z"/></svg>`);
+  await run(page, "library.add", { paths: [text], category: "Znaki" });
+  await run(page, "document.new");
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("library-btn").click();
+  await page.locator(".lib-tile", { hasText: "Kot" }).click();
+  await page.waitForTimeout(1500);
+  await page.locator(".dialog.library").screenshot({ path: `${OUT}/art-library.png` });
+  await lang(page, "en");
+  await page.waitForTimeout(500);
+  await page.locator(".dialog.library").screenshot({ path: `${OUT}/art-library-en.png` });
+  await lang(page, "pl");
+  await page.getByTestId("lib-insert").click();
+  await expect(page.getByTestId("lib-dialog")).toBeHidden();
+  await bc(page, (b) => b.exec("view.zoom_selection"));
+  await page.waitForTimeout(700);
+  await page.locator("#canvas").screenshot({ path: `${OUT}/art-library-canvas.png` });
+
+  // relief: medal z wypukłą gwiazdą
+  await run(page, "document.new");
+  const medal = join(dir, "medal.png");
+  writeFileSync(medal, png(400, 400, (x, y) => {
+    const [u, v] = [(x - 200) / 200, (200 - y) / 200];
+    const r = Math.hypot(u, v);
+    if (r > 0.95) return 0;
+    if (r > 0.82) return 230;
+    const a = Math.atan2(u, v);
+    const k = ((((a / (2 * Math.PI)) * 5) % 1) + 1) % 1;
+    const edge = 0.3 + 0.4 * Math.abs(k - 0.5) * 2;
+    return r < edge ? Math.round(90 + 150 * (1 - r / edge)) : 60;
+  }));
+  await run(page, "depth.add", { path: medal, width: 50, x: 20, y: 20, relief: 2, mode: "slice", slices: 16 });
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("tb-images").click();
+  await page.getByTestId("img-relief").check();
+  await page.waitForTimeout(900);
+  await page.locator(".dialog.images").screenshot({ path: `${OUT}/depth.png` });
+  await lang(page, "en");
+  await page.waitForTimeout(900);
+  await page.locator(".dialog.images").screenshot({ path: `${OUT}/depth-en.png` });
+  await lang(page, "pl");
+  await page.getByTestId("img-close").click();
+
+  // usuwanie tła
+  await run(page, "document.new");
+  const jug = join(dir, "dzbanek.png");
+  writeFileSync(jug, png(480, 360, (x, y) => {
+    const [u, v] = [(x - 230) / 90, (y - 190) / 110];
+    const body = u * u + v * v < 1 || (Math.abs(x - 230) < 45 && y > 60 && y < 110);
+    const ring = Math.hypot((x - 330) / 45, (y - 180) / 60);
+    if (body) return Math.round(70 + 60 * (u + 1) / 2);
+    if (ring < 1 && ring > 0.65) return 85;
+    return Math.round(190 + 40 * (y / 360) + 8 * Math.sin(x / 23));
+  }));
+  await run(page, "image.place", { path: jug, x: 20, y: 20, width: 80, settings: { mode: "grayscale" } });
+  await bc(page, (b) => b.refresh());
+  await page.getByTestId("tb-images").click();
+  await page.getByTestId("img-zoom").selectOption("0");
+  await page.waitForTimeout(600);
+  await page.locator(".img-canvas").screenshot({ path: `${OUT}/background-before.png` });
+  await page.getByTestId("img-bg-cut").fill("128");
+  await page.getByTestId("img-bg-remove").click();
+  await expect(page.getByTestId("img-message")).toContainText("Usunięto tło", { timeout: 60_000 });
+  await page.waitForTimeout(600);
+  await page.getByTestId("img-bg-remove").scrollIntoViewIfNeeded();
+  await page.locator(".dialog.images").screenshot({ path: `${OUT}/background.png` });
+  await page.getByTestId("img-close").click();
+
+  // wspólna biblioteka materiałów
+  await run(page, "material.save", { entry: { material: "Sklejka brzozowa", thickness: 3, operation: "Cięcie", settings: { mode: "line", speed: 11, power_max: 61, power_min: 31, passes: 1, params: {} } } });
+  await page.getByTestId("tb-materials").click();
+  await page.getByTestId("mat-shared").click();
+  await page.getByTestId("mat-kind").selectOption("git");
+  await page.waitForTimeout(400);
+  await page.locator(".dialog.materials").screenshot({ path: `${OUT}/materials-shared.png` });
+  await lang(page, "en");
+  await page.waitForTimeout(400);
+  await page.locator(".dialog.materials").screenshot({ path: `${OUT}/materials-shared-en.png` });
+  await lang(page, "pl");
+  await bc(page, async (b) => {
+    for (const i of (await b.rpc.execute("library.list", {})).items) if (i.own) await b.rpc.execute("library.remove", { path: i.path });
+  });
+});

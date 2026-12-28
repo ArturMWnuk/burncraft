@@ -51,7 +51,7 @@ impl T {
 
     fn settings(&self, id: u64) -> bc_doc::ImageSettings {
         match &self.w.active().doc.find(id).unwrap().kind {
-            Kind::Image { settings, .. } => settings.clone(),
+            Kind::Image { settings, .. } => (**settings).clone(),
             k => panic!("{k:?}"),
         }
     }

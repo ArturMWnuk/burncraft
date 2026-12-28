@@ -40,10 +40,10 @@ fn doc(mode: ImageMode) -> Document {
                 source,
                 w: 20.32,
                 h: 15.24,
-                settings: ImageSettings {
+                settings: Box::new(ImageSettings {
                     mode,
                     ..Default::default()
-                },
+                }),
             },
         )
         .unwrap();

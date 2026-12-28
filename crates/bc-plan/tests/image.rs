@@ -24,10 +24,10 @@ fn doc(w: u32, h: u32, mode: ImageMode, f: impl Fn(u32, u32) -> u8) -> (Document
                 source,
                 w: f64::from(w) * 0.1,
                 h: f64::from(h) * 0.1,
-                settings: ImageSettings {
+                settings: Box::new(ImageSettings {
                     mode,
                     ..Default::default()
-                },
+                }),
             },
         )
         .unwrap();
@@ -221,4 +221,113 @@ fn too_many_moves_is_an_error_with_advice() {
         .unwrap_err()
         .to_string();
     assert!(e.contains("odstęp linii"), "{e}");
+}
+
+/// Klin głębi: cztery kolumny o głębokości 0, 1/3, 2/3 i 1.
+fn wedge(mode: ImageMode, f: impl Fn(&mut ImageSettings)) -> Document {
+    let (mut d, id) = doc(4, 1, mode, |x, _| 255 - (x * 85) as u8);
+    if let Kind::Image { settings, .. } = &mut d.find_mut(id).unwrap().kind {
+        f(settings);
+    }
+    d
+}
+
+#[test]
+fn req_06_013_slices_burn_deeper_areas_more_times() {
+    let mut d = wedge(ImageMode::Slice, |s| s.depth.slices = 3);
+    let j = plan(&d);
+    assert!(j.warnings.is_empty(), "{:?}", j.warnings);
+    assert_eq!(j.ops.len(), 3, "warstwa głębi = osobna operacja");
+    assert!(powered(&j).iter().all(|s| s.power == 50.0), "pełna moc");
+    let lens: Vec<f64> = (0..3)
+        .map(|i| {
+            op_segs(&j, i)
+                .iter()
+                .filter(|s| s.power > 0.0)
+                .map(|s| s.from.distance(s.to))
+                .sum()
+        })
+        .collect();
+    for (got, want) in lens.iter().zip([0.3, 0.2, 0.1]) {
+        assert!(close(*got, want, 1e-9), "{lens:?}");
+    }
+    assert!(j.ops.iter().all(|o| o.z == 0.0), "Z stoi bez follow_focus");
+    d.layer_mut(0).unwrap().passes = 2;
+    assert_eq!(plan(&d).ops.len(), 6);
+}
+
+#[test]
+fn req_06_013_slices_follow_focus_and_rotate() {
+    let d = wedge(ImageMode::Slice, |s| {
+        s.depth.slices = 4;
+        s.depth.relief = 2.0;
+        s.depth.follow_focus = true;
+        s.depth.rotate = 90.0;
+    });
+    let j = plan(&d);
+    let z: Vec<f64> = j.ops.iter().map(|o| o.z).collect();
+    assert_eq!(z, [0.0, -0.5, -1.0, -1.5]);
+    let vertical = |i: usize| {
+        op_segs(&j, i)
+            .iter()
+            .filter(|s| s.power > 0.0)
+            .all(|s| close(s.from.x, s.to.x, 1e-9))
+    };
+    assert!(!vertical(0) && vertical(1) && !vertical(2) && vertical(3));
+}
+
+#[test]
+fn req_06_014_depth_map_power_follows_depth() {
+    let d = wedge(ImageMode::Depth, |_| ());
+    let j = plan(&d);
+    assert_eq!(j.ops.len(), 1);
+    let mut p: Vec<f64> = powered(&j).iter().map(|s| s.power).collect();
+    p.sort_by(f64::total_cmp);
+    assert_eq!(p.len(), 3, "powierzchnia bez wiązki");
+    for (got, want) in p.iter().zip([10.0 + 40.0 / 3.0, 10.0 + 80.0 / 3.0, 50.0]) {
+        assert!(close(*got, want, 1e-3), "{p:?}");
+    }
+}
+
+#[test]
+fn req_06_015_depth_16_keeps_fine_steps() {
+    // 1000 kolejnych odcieni 16-bitowych mieści się w czterech odcieniach 8-bitowych
+    let (mut d, id) = doc(4, 1, ImageMode::Depth16, |_, _| 0);
+    assert!(
+        plan(&d)
+            .warnings
+            .iter()
+            .any(|w| w.code == "depth_8bit_source" && w.objects == [id]),
+        "ostrzeżenie o obrazie 8-bit"
+    );
+    let px: Vec<u16> = (0..1000).map(|x| 30_000 + x).collect();
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::ImageBuffer::<image::Luma<u16>, _>::from_raw(1000, 1, px)
+        .unwrap()
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let name = d.add_image(png.into_inner().into()).unwrap();
+    let set = |d: &mut Document, m: ImageMode| {
+        if let Kind::Image {
+            source,
+            w,
+            h,
+            settings,
+        } = &mut d.find_mut(id).unwrap().kind
+        {
+            (*source, *w, *h) = (name.clone(), 100.0, 0.1);
+            settings.mode = m;
+        }
+    };
+    let levels = |d: &Document| {
+        let mut p: Vec<f64> = powered(&plan(d)).iter().map(|s| s.power).collect();
+        p.sort_by(f64::total_cmp);
+        p.dedup();
+        p.len()
+    };
+    set(&mut d, ImageMode::Depth16);
+    assert!(plan(&d).warnings.is_empty());
+    assert_eq!(levels(&d), 1000);
+    set(&mut d, ImageMode::Depth);
+    assert!(levels(&d) <= 5);
 }

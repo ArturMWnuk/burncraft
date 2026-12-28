@@ -20,7 +20,7 @@ fn doc() -> (Document, ObjectId, String) {
                 source: source.clone(),
                 w: 40.0,
                 h: 30.0,
-                settings: ImageSettings::default(),
+                settings: Box::default(),
             },
         )
         .unwrap();
@@ -81,7 +81,7 @@ fn req_02_048_images_embedded_in_bcraft() {
             source: t.clone(),
             w: 1.0,
             h: 1.0,
-            settings: ImageSettings::default(),
+            settings: Box::default(),
         },
     )
     .unwrap();
