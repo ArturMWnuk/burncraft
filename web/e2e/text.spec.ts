@@ -127,7 +127,8 @@ test("req_05_013_text_dialog", async ({ page }) => {
   expect(i.spec.align).toBe("center");
   expect(i.spec.runs[0].size).toBe(14);
   // styl zaznaczonego fragmentu
-  await page.getByTestId("txt-text").evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(1, 2));
+  // jednym krokiem: okno po zapisie jeszcze się przerysowuje i wymienia pole
+  await page.evaluate(() => document.querySelector<HTMLTextAreaElement>('[data-testid="txt-text"]')!.setSelectionRange(1, 2));
   await page.getByTestId("txt-style").selectOption("Bold");
   await page.getByTestId("txt-apply").click();
   await expect.poll(async () => (await info(page)).spec.runs.length).toBe(3);
@@ -193,8 +194,7 @@ test("req_04_079_text_on_path_from_selection", async ({ page }) => {
   await page.getByTestId("text-btn").click();
   await page.getByTestId("txt-on-path").click();
   await expect.poll(async () => (await info(page)).spec.flow.kind).toBe("path");
-  const b = await bbox(page);
-  expect(b[0]).toBeGreaterThan(130);
+  await expect.poll(async () => (await bbox(page))[0]).toBeGreaterThan(130);
   await page.getByTestId("txt-detach").click();
   await expect.poll(async () => (await info(page)).spec.flow.kind).toBe("point");
   await page.getByTestId("txt-close").click();
