@@ -5,7 +5,7 @@ use super::*;
 use base64::Engine;
 use serde_json::json;
 
-fn server_with(cfg: Config) -> Server {
+pub(crate) fn server_with(cfg: Config) -> Server {
     let mut s = Server::new(Session::default(), cfg);
     s.handle(json!({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "clientInfo": {"name": "t", "version": "1"}}}));
     s
@@ -181,7 +181,4 @@ fn req_15_023_render_preview_toolpath() {
         .decode(res["content"][0]["data"].as_str().unwrap())
         .unwrap();
     assert_eq!(&png[1..4], b"PNG");
-    // burn_sim nadal niedostępny (M4)
-    let res = raw(&mut s, "render_preview", json!({"mode": "burn_sim"}));
-    assert_eq!(res["isError"], true);
 }

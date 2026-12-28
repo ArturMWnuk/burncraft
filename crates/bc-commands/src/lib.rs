@@ -527,3 +527,5 @@ mod tests_m1core;
 mod tests_m2;
 #[cfg(test)]
 mod tests_m42;
+#[cfg(test)]
+mod tests_m43;

@@ -182,11 +182,6 @@ fn req_15_022_render_preview_png() {
         json!({"bbox": [150, 170, 250, 230], "max_size": 200}),
     );
     assert_eq!(cropped["structuredContent"]["height"], 120);
-    let tp = call(&mut s, "render_preview", json!({"mode": "burn_sim"}));
-    assert_eq!(
-        tp["isError"], true,
-        "burn_sim dopiero w M4 (toolpath od M2.1)"
-    );
     use base64::Engine;
 }
 
