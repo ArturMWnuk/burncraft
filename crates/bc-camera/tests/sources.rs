@@ -53,6 +53,8 @@ fn camera(name: &str, source: Source) -> Camera {
         presets: Default::default(),
         lens: None,
         alignment: None,
+        on_head: false,
+        aligned_at: None,
     }
 }
 

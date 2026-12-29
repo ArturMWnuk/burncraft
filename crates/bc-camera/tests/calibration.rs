@@ -318,6 +318,7 @@ fn req_12_022_rectified_picture_shows_the_bed_in_millimetres() {
         frame: &f,
         lens: Some(&l),
         alignment: &a,
+        offset: [0.0; 2],
     };
     let img = bed_image(&[look], bed, 0.0).unwrap();
     // 1 mm to 0,5–0,6 poziomu jasności, a szum ma ±3 poziomy
@@ -339,6 +340,7 @@ fn req_12_022_rectified_picture_shows_the_bed_in_millimetres() {
         frame: &half,
         lens: Some(&l),
         alignment: &a,
+        offset: [0.0; 2],
     };
     check_bed(&bed_image(&[look], bed, 0.0).unwrap(), bed, 6.0);
 }
@@ -395,6 +397,7 @@ fn req_12_011_two_cameras_are_stitched_without_a_seam() {
         frame: f,
         lens: Some(&l),
         alignment: a,
+        offset: [0.0; 2],
     };
     let one = check_bed(&bed_image(&[look(&f1, &a1)], bed, 0.0).unwrap(), bed, 6.0);
     let both = bed_image(&[look(&f1, &a1), look(&f2, &a2)], bed, 0.0).unwrap();

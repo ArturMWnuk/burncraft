@@ -8,7 +8,7 @@ use crate::prefs::PrefStore;
 use crate::{Registry, SafetyTier, Session, Workbench};
 
 #[path = "../../bc-camera/tests/common/mod.rs"]
-mod common;
+pub(crate) mod common;
 use common::{marks, Eye, Mark, Pose};
 
 struct T {
