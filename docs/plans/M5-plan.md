@@ -1,24 +1,24 @@
 # Plan etapu M5 — kamery, print & cut, rotary
 
-Wymaganie procesowe REQ-20-001. W `requirements.yaml` jest 108 pozycji `ms: M5`. Do zrobienia są 52: 51 MUST i 1 SHOULD (import STL i OBJ). Pozostałe 56 dotyczy laserów galvo i jest pominięte (DEV-010, 2026-12-28).
+Wymaganie procesowe REQ-20-001. W `requirements.yaml` jest 108 pozycji `ms: M5`. Do zrobienia jest 47: 46 MUST i 1 SHOULD (import STL i OBJ). Pominięte są 56 pozycji o laserach galvo (DEV-010, 2026-12-28) i 5 o kamerach wbudowanych w maszyny (DEV-012, 2026-12-29).
 
 | Weryfikacja | Liczba |
 |---|---|
-| procedurą ręczną (głównie kamery) | 23 |
+| procedurą ręczną (głównie kamery) | 18 |
 | na emulatorze | 18 |
 | testem automatycznym | 11 |
 
-**Wcześniejsze etapy.** M3 czeka na test K40, a M4 na pliki `.clb`, `.lbart` i `.lbzip`. M5 nie zależy od żadnego z nich. Start M5 przed ich zamknięciem wymaga zgody zleceniodawcy i wpisu w `DEVIATIONS.md` (tak jak DEV-009 dla M4).
+**Wcześniejsze etapy.** M3 czeka na test K40, a M4 na pliki `.clb`, `.lbart` i `.lbzip`. M5 nie zależy od żadnego z nich, a zleceniodawca zgodził się na start przed ich zamknięciem (DEV-011).
 
 **Numeracja.** Po pominięciu galvo przyrosty mają nowe numery. Poprzednia wersja planu (commit c141cca) miała sześć przyrostów, a kamery były w niej jako M5.4.
 
 ## Przyrosty
 
-W każdym przyroście najpierw idzie commit „testy (red)”, potem „implementacja (green)”; oba są pushowane razem (REQ-20-002). Każda z 52 pozycji jest w dokładnie jednym przyroście (sprawdzone skryptem na tabeli poniżej).
+W każdym przyroście najpierw idzie commit „testy (red)”, potem „implementacja (green)”; oba są pushowane razem (REQ-20-002). Każda z 47 pozycji jest w dokładnie jednym przyroście (sprawdzone skryptem na tabeli poniżej).
 
 | Przyrost | Zakres | Wymagania | Weryfikacja |
 |---|---|---|---|
-| **M5.1 Kamery: obraz, kalibracja, nakładka** | Kamery USB, MJPEG, HTTP i RTSP; kamery wbudowane w maszyny; kilka kamer i zszywanie; kalibracja obiektywu z wynikiem jakości; wyrównanie do lasera ręczne i przez znaczniki; ekspozycja, presety, tło; okno Kamera i nakładka na kanwie; `camera_capture` i `camera_update_overlay` w MCP | REQ-12-001…009, 011…016, 018…023; REQ-03-005, 045; REQ-15-075, 076 (25) | kalibracja i wyrównanie na obrazach wygenerowanych ze znanym zniekształceniem; serwery testowe MJPEG, HTTP i RTSP; kamera USB procedurą ręczną ze zrzutami |
+| **M5.1 Kamery: obraz, kalibracja, nakładka** | Kamery USB, MJPEG, HTTP i RTSP; kilka kamer i zszywanie; kalibracja obiektywu z wynikiem jakości; wyrównanie do lasera ręczne i przez znaczniki; ekspozycja, presety, tło; okno Kamera i nakładka na kanwie; `camera_capture` i `camera_update_overlay` w MCP | REQ-12-001…004, 011…016, 018…023; REQ-03-005, 045; REQ-15-075, 076 (20) | kalibracja i wyrównanie na obrazach wygenerowanych ze znanym zniekształceniem; serwery testowe MJPEG, HTTP i RTSP; kamera USB procedurą ręczną ze zrzutami |
 | **M5.2 Print & cut i rozpoznawanie materiału** | Rejestracja 2, 3 i 4 znacznikami, czerwonym punktem albo kamerą; rozpoznawanie znaczników; składanie obrazu stołu kamerą na głowicy; położenie i obrót materiału z dopasowaniem projektu; wykrywanie resztek; `detect_material_outline` w MCP | REQ-11-012…015; REQ-12-017, 024…026; REQ-15-077 (9) | transformacje porównane z zadanym obrotem, skalą i skosem; obrazy testowe ze znanym położeniem arkusza; procedura ręczna |
 | **M5.3 Rotary i tryby specjalne** | Wałki i uchwyt na osi Y albo A, zapisane konfiguracje, sekcje, jog osi obrotowej; stożki, podajnik, środek przedmiotu, dwa lasery, mapa wysokości powierzchni; naprzemienna ramka; mapa głębi z STL i OBJ | REQ-11-001…008, 011, 018, 019, 021, 024, 031; REQ-13-091; REQ-03-036; REQ-10-011; REQ-02-105 (18) | G-code na emulatorze GRBL z osią Y i A; geometria walca i stożka; siatki 3D ze znaną wysokością; procedura ręczna okna Przesuń |
 
@@ -30,10 +30,9 @@ W każdym przyroście najpierw idzie commit „testy (red)”, potem „implemen
 
 ## Punkt wyjścia w kodzie
 
-- `bc-camera` to pusty szkielet.
 - `Caps` ma pola `rotary`, `camera`, `z` i `dual_laser`. Żaden sterownik nie zgłasza dziś `rotary` ani `camera`.
 - Dwa lasery z offsetem działają w GRBL (`Laser2Settings`). REQ-11-024 wymaga nazw źródeł i obsługi w całym programie.
-- `bc-codes` ma tablice znaczników AprilTag i ArUco. Generowanie działa, a detektora w Ruście nie ma.
+- `bc-codes` ma tablice znaczników AprilTag i ArUco. Detektor powstał w M5.1 (`bc-camera::detect`).
 - Stan maszyny ma trzy osie. Oś A wymaga czwartej.
 
 ## Zasady wspólne
@@ -67,13 +66,16 @@ Bez nowych bibliotek: STL i OBJ, MJPEG i HTTP, model obiektywu, wykrywanie szach
 
 Do podjęcia przed danym przyrostem:
 
-1. **Przed startem** — zgoda na rozpoczęcie M5 przy otwartych M3 i M4.
-2. **M5.1** — zgoda na `nokhwa` i sposób obsługi RTSP.
-3. **M5.1** — jaka kamera jest dostępna. Procedury ręczne wymagają prawdziwego obrazu.
-4. **M5.1** — kamery wbudowane xTool, Thunder, WeCreat, Gweike i Omtech (REQ-12-005…009). Wymaganie xTool obowiązuje tylko wtedy, gdy interfejs jest publiczny. Przyrost zacznie się od sprawdzenia, co jest udokumentowane; marka bez publicznego opisu wróci jako pytanie o odstępstwo.
-5. **M5.3** — jaki rotary ma zleceniodawca i do którego lasera.
+1. **Do domknięcia M5.1** — jaka kamera jest dostępna. REQ-12-001, 002, 015 i 018 mają status `done`: kod i testy są, ale nie sprawdzono ich na prawdziwej kamerze.
+2. **M5.3** — jaki rotary ma zleceniodawca i do którego lasera.
 
-Podjęte: pominięcie galvo (DEV-010, 2026-12-28).
+Podjęte:
+
+- pominięcie galvo (DEV-010, 2026-12-28),
+- start M5 przy otwartych M3 i M4 (DEV-011, 2026-12-29),
+- `nokhwa` do kamer USB: „Pobierz (Recommended)” (2026-12-29),
+- RTSP przez program `ffmpeg` użytkownika: „Przez ffmpeg (Recommended)” (2026-12-29),
+- pominięcie kamer wbudowanych w maszyny (DEV-012, 2026-12-29).
 
 ## Ryzyka
 
@@ -88,4 +90,5 @@ Przegląd według §21.3 w `docs/reviews/M5-review.md`, pełna macierz CI z fuzz
 
 ## Stan przyrostów
 
-Wszystkie nierozpoczęte.
+- **M5.1 Kamery** — gotowe 2026-12-29 ([ADR 0022](../adr/0022-cameras.md), [procedury](../procedures/M5-gui-checks.md)). Do sprawdzenia na sprzęcie: kamera USB i jej regulacje, RTSP, wyrównanie na wypalonym arkuszu.
+- M5.2 i M5.3 — nierozpoczęte.

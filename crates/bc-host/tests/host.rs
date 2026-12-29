@@ -831,6 +831,135 @@ fn req_01_024_image_tiles_for_window() {
     h.shutdown();
 }
 
+/// Adres „kamery”, która przyjmuje połączenie i milczy.
+fn silent_camera() -> (std::net::TcpListener, String) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/a.jpg", l.local_addr().unwrap());
+    (l, url)
+}
+
+#[test]
+fn req_12_023_camera_overlay_reaches_the_window() {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let file = std::env::temp_dir().join(format!("bc-host-cam-{}.png", std::process::id()));
+    let png = bc_image::encode(
+        &[90u8; 320 * 240],
+        320,
+        240,
+        254.0,
+        bc_image::OutFormat::Png,
+    )
+    .unwrap();
+    std::fs::write(&file, &png).unwrap();
+    let h = host();
+    let mut w = ws(&h);
+    let exec = |w: &mut Ws, id, cmd: &str, p: Value| {
+        ok(w, id, "gui.execute", json!({"id": cmd, "params": p}))
+    };
+    assert_eq!(
+        ok(&mut w, 1, "gui.scene", json!({}))["camera_overlay"],
+        Value::Null
+    );
+    exec(
+        &mut w,
+        2,
+        "camera.save",
+        json!({"name": "k", "source": {"kind": "file", "path": file}}),
+    );
+    // podgląd: kolejne klatki mają rosnące numery
+    let f = ok(
+        &mut w,
+        3,
+        "gui.camera_frame",
+        json!({"camera": "k", "max_size": 160}),
+    );
+    assert_eq!(f["size"], json!([320, 240]));
+    assert_eq!(
+        &b64.decode(f["jpeg"].as_str().unwrap()).unwrap()[..2],
+        [0xff, 0xd8]
+    );
+    let g = ok(
+        &mut w,
+        4,
+        "gui.camera_frame",
+        json!({"camera": "k", "after": f["seq"]}),
+    );
+    assert!(g["seq"].as_u64() > f["seq"].as_u64());
+    exec(
+        &mut w,
+        5,
+        "camera.align",
+        json!({"size": [320, 240], "points": [
+            {"px": [0, 0], "mm": [0, 300]}, {"px": [320, 0], "mm": [400, 300]},
+            {"px": [320, 240], "mm": [400, 0]}, {"px": [0, 240], "mm": [0, 0]}]}),
+    );
+    exec(&mut w, 6, "camera.overlay_update", json!({}));
+    let s = ok(&mut w, 7, "gui.scene", json!({}))["camera_overlay"].clone();
+    assert_eq!((&s["visible"], &s["opacity"]), (&json!(true), &json!(1.0)));
+    let o = ok(&mut w, 8, "gui.camera_overlay", json!({}));
+    assert_eq!(o["version"], s["version"]);
+    assert_eq!(
+        &b64.decode(o["png"].as_str().unwrap()).unwrap()[1..4],
+        b"PNG"
+    );
+    // drugie okno dowiaduje się o zmianie wyglądu
+    let mut w2 = ws(&h);
+    ok(&mut w2, 1, "gui.scene", json!({}));
+    exec(&mut w, 9, "camera.overlay_set", json!({"opacity": 0.5}));
+    let (_, notes) = call(&mut w2, 2, "gui.scene", json!({}));
+    let mut seen = notes.iter().any(|n| n["method"] == "doc.changed");
+    while !seen {
+        let Message::Text(t) = w2.read().unwrap() else {
+            continue;
+        };
+        seen = t.contains("doc.changed");
+    }
+    let (e, _) = call(&mut w, 10, "gui.camera_frame", json!({"camera": "brak"}));
+    assert!(e["error"]["message"].as_str().unwrap().contains("brak"));
+    h.shutdown();
+    let _ = std::fs::remove_file(&file);
+}
+
+#[test]
+fn req_16_006_silent_camera_does_not_block_other_work() {
+    let (_l, url) = silent_camera();
+    let h = host();
+    let mut w = ws(&h);
+    ok(
+        &mut w,
+        1,
+        "gui.execute",
+        json!({"id": "camera.save", "params": {"name": "k", "source": {"kind": "http", "url": url}}}),
+    );
+    let send = |w: &mut Ws, id: u64, method: &str, p: Value| {
+        w.send(Message::Text(
+            json!({"jsonrpc": "2.0", "id": id, "method": method, "params": p})
+                .to_string()
+                .into(),
+        ))
+        .unwrap();
+    };
+    // podgląd nie wstrzymuje poleceń tego samego okna
+    let t = std::time::Instant::now();
+    send(&mut w, 2, "gui.camera_frame", json!({"camera": "k"}));
+    ok(&mut w, 3, "gui.scene", json!({}));
+    assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
+    // zdjęcie w jednym oknie nie wstrzymuje drugiego
+    let mut w2 = ws(&h);
+    send(&mut w, 4, "gui.execute", json!({"id": "camera.capture"}));
+    std::thread::sleep(Duration::from_millis(200));
+    let t = std::time::Instant::now();
+    ok(
+        &mut w2,
+        1,
+        "gui.execute",
+        json!({"id": "shape.rect", "params": {"x": 0, "y": 0, "w": 1, "h": 1}}),
+    );
+    assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
+    h.shutdown();
+}
+
 fn http_get(h: &HostHandle, path: &str) -> String {
     let mut s = TcpStream::connect(h.addr).unwrap();
     write!(

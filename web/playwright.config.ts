@@ -38,6 +38,7 @@ export default defineConfig({
     stderr: "pipe",
     timeout: 60_000,
     // urządzenia fikcyjne USB (K40 bez sterownika, galvo) dla testów kreatora USB
-    env: { BURNCRAFT_FAKE_USB: "1" },
+    // i kamera USB, której obrazem jest plik zapisywany przez test
+    env: { BURNCRAFT_FAKE_USB: "1", BURNCRAFT_FAKE_CAMERA: `${OUT}/fake-camera.png` },
   },
 });
