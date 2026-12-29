@@ -324,6 +324,32 @@ impl Server {
         }
     }
 
+    /// Czynność do wykonania poza blokadą serwera przed poleceniem, które robi zdjęcie:
+    /// otwarcie kamery trwa kilka sekund (ADR 0022 §6).
+    pub fn prepare_command(&self, id: &str, params: &Value) -> Option<Box<dyn FnOnce() + Send>> {
+        let s = self.bench.active();
+        bc_commands::camera::prepare(&s.cameras, s.device.as_deref(), id, params)
+    }
+
+    /// [`Self::prepare_command`] dla wiadomości MCP.
+    pub fn prepare_camera(&self, msg: &Value) -> Option<Box<dyn FnOnce() + Send>> {
+        if msg.get("method").and_then(Value::as_str) != Some("tools/call") {
+            return None;
+        }
+        let p = msg.get("params")?;
+        let none = Value::Null;
+        let args = p.get("arguments").unwrap_or(&none);
+        match p.get("name").and_then(Value::as_str)? {
+            "camera_capture" => self.prepare_command("camera.capture", args),
+            "camera_update_overlay" => self.prepare_command("camera.overlay_update", args),
+            "execute" => self.prepare_command(
+                args.get("id").and_then(Value::as_str)?,
+                args.get("params").unwrap_or(&none),
+            ),
+            _ => None,
+        }
+    }
+
     /// Obsługuje jedną wiadomość JSON-RPC; `None` dla powiadomień.
     pub fn handle(&mut self, msg: Value) -> Option<Value> {
         self.handle_ctx(msg, &Ctx::default())
@@ -660,3 +686,5 @@ mod tests_m43;
 mod tests_m44;
 #[cfg(test)]
 mod tests_m45;
+#[cfg(test)]
+mod tests_m51;

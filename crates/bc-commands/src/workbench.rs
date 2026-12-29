@@ -139,6 +139,7 @@ impl Workbench {
         self.docs[idx].progress = self.progress.clone();
         if let Some(p) = &self.prefs {
             crate::fonts::lock(&self.docs[idx].fonts).open(&p.dir);
+            bc_camera::rig::lock(&self.docs[idx].cameras).open(&p.dir);
         }
         let r = self.execute_inner(reg, id, params);
         let fonts = self.active().fonts.clone();
@@ -149,6 +150,15 @@ impl Workbench {
                 CmdError::new("failed", format!("ustawienia fontów: {e}")),
             )),
             _ => r,
+        };
+        let cameras = self.active().cameras.clone();
+        let saved = bc_camera::rig::lock(&cameras).store();
+        let r = match saved {
+            Err(e) => r.and(Err(CmdError::new(
+                "failed",
+                format!("ustawienia kamer: {e}"),
+            ))),
+            Ok(()) => r,
         };
         for d in &mut self.docs {
             d.progress = None;

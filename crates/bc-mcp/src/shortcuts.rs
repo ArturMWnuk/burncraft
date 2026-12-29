@@ -56,6 +56,12 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
         "Dodaje kod kreskowy, kod 2D albo znacznik (symbology i data; rodzaje z przykładami podaje polecenie code.list). module = szerokość najwęższego elementu w mm, x i y = lewy dolny róg z cichą strefą. variable=true wstawia pola {nazwa} z danych zmiennych. Przeczytaj problem i warnings z wyniku.",
     ),
     (
+        "camera_update_overlay",
+        "camera.overlay_update",
+        "Aktualizuj nakładkę z kamery",
+        "Robi zdjęcia wyrównanymi kamerami i pokazuje obraz stołu pod projektem (height = grubość materiału w mm). Obraz do obejrzenia zwraca camera_capture z rectified=true.",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",
@@ -118,6 +124,18 @@ fn cmd_schema(reg: &Registry, id: &str, params: bool) -> Value {
     }
 }
 
+/// Wynik camera.capture bez pola z obrazem: obraz jest osobnym elementem odpowiedzi.
+fn capture_schema(reg: &Registry) -> Value {
+    let mut v = cmd_schema(reg, "camera.capture", false);
+    if let Some(p) = v.get_mut("properties").and_then(Value::as_object_mut) {
+        p.remove("png");
+    }
+    if let Some(r) = v.get_mut("required").and_then(Value::as_array_mut) {
+        r.retain(|k| k != "png");
+    }
+    v
+}
+
 fn layer_key_schema() -> Value {
     json!({"description": "Warstwa: indeks (0–255) albo kolor \"#rrggbb\"", "oneOf": [{"type": "integer", "minimum": 0, "maximum": 255}, {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}]})
 }
@@ -171,6 +189,9 @@ pub fn definitions(reg: &Registry) -> Vec<Value> {
                 "selection_only": {"type": "boolean", "default": false, "description": "Tylko zaznaczone obiekty"}},
                 "required": ["driver", "path"], "additionalProperties": false}),
             cmd_schema(reg, "gcode.export", false), false),
+        tool("camera_capture", "Zdjęcie z kamery",
+            "Robi zdjęcie stołu lasera i zwraca obraz PNG. rectified=true: obraz stołu w mm (bbox i px_per_mm w wyniku; y rośnie do góry), gdy kamera jest wyrównana; false: surowy. Wynik pokazuje to, co widzi kamera, i nie zastępuje człowieka pilnującego lasera.",
+            cmd_schema(reg, "camera.capture", true), capture_schema(reg), true),
     ];
     for (name, cmd, title, desc) in PASS_THROUGH {
         v.push(tool(
@@ -306,6 +327,22 @@ pub fn call(
                 p.insert("layer".into(), l.clone());
             }
             Ok(run(s, &format!("shape.{ty}"), Value::Object(p), ctx))
+        }
+        "camera_capture" => {
+            let mut o = run(s, "camera.capture", args.clone(), ctx);
+            let png = o
+                .structured
+                .as_mut()
+                .and_then(Value::as_object_mut)
+                .and_then(|v| v.remove("png"));
+            if let (Some(png), Some(v)) = (png, o.structured.take()) {
+                o = Outcome::ok(v);
+                o.content.insert(
+                    0,
+                    json!({"type": "image", "data": png, "mimeType": "image/png"}),
+                );
+            }
+            Ok(o)
         }
         "draw_path" => Ok(run(s, "shape.path", args.clone(), ctx)),
         "export_machine_file" => {

@@ -31,7 +31,8 @@ Konfiguracja klienta MCP (Claude Code / Claude Desktop): [`docs/mcp.md`](docs/mc
 | `crates/bc-sim` | podgląd PNG (później symulacja i estymacja czasu) |
 | `crates/bc-mcp` | serwer MCP, polityka bezpieczeństwa, audyt |
 | `crates/bc-cli` | `burncraft-cli` |
-| `crates/bc-{text,image,io,plan,drivers,camera,materials,script}` | szkielety modułów kolejnych etapów |
+| `crates/bc-camera` | kamery: źródła obrazu, kalibracja, wyrównanie, nakładka |
+| `crates/bc-{text,image,io,plan,drivers,materials,script}` | szkielety modułów kolejnych etapów |
 | `app/`, `web/`, `bridge/` | GUI (M1), klient webowy i Bridge (M6) |
 | `schemas/` | schemat JSON `document.json` |
 | `docs/adr/` | decyzje architektoniczne 0001–0005 |

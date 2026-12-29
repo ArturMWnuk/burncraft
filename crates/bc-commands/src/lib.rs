@@ -6,6 +6,7 @@
 //! wyłącznie [`Session::execute`] / [`Session::batch`].
 
 mod builtin;
+pub mod camera;
 mod codes;
 mod data;
 mod deform;
@@ -214,6 +215,7 @@ impl Registry {
         files::register_all(&mut r);
         images::register_all(&mut r);
         depth::register_all(&mut r);
+        camera::register_all(&mut r);
         library::register_all(&mut r);
         trace::register_all(&mut r);
         text::register_all(&mut r);
@@ -305,6 +307,8 @@ pub struct Session {
     pub machines: bc_drivers::MachinesHandle,
     /// Fonty i słowniki — współdzielone przez zakładki (ADR 0019).
     pub fonts: fonts::FontsHandle,
+    /// Kamery i nakładka — współdzielone przez zakładki (ADR 0022).
+    pub cameras: bc_camera::rig::RigHandle,
     /// Przebiegi bieżącego zadania na urządzeniu (licznik przejść, REQ-03-054).
     pub job_map: Option<machine::JobMap>,
     /// Zadanie, po którym rekord danych zmiennych ma się przesunąć (REQ-05-032).
@@ -346,16 +350,18 @@ impl Session {
             gcode: None,
             machines: bc_drivers::Machines::default().handle(),
             fonts: Default::default(),
+            cameras: Default::default(),
             job_map: None,
             pending: None,
             clock: None,
         }
     }
 
-    /// Nowa sesja dziedziczy urządzenia (połączenia i wybór) i fonty po `old`.
+    /// Nowa sesja dziedziczy urządzenia (połączenia i wybór), fonty i kamery po `old`.
     pub fn with_machines_of(mut self, old: &Session) -> Self {
         self.machines = old.machines.clone();
         self.fonts = old.fonts.clone();
+        self.cameras = old.cameras.clone();
         self.device = old.device.clone();
         self
     }
@@ -563,3 +569,5 @@ mod tests_m44;
 mod tests_m45;
 #[cfg(test)]
 mod tests_m46;
+#[cfg(test)]
+mod tests_m51;

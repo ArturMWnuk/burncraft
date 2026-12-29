@@ -162,7 +162,7 @@ struct CodeResult {
 
 /// Warstwa dla kodów: istniejąca w trybie wypełnienia albo pierwsza wolna, przestawiona na
 /// ten tryb. Warstwy z obiektami się nie zmieniają.
-fn fill_layer(doc: &mut Document) -> u8 {
+pub(crate) fn fill_layer(doc: &mut Document) -> u8 {
     let usable =
         |l: &&bc_doc::Layer| l.role == LayerRole::Cut && l.output && l.show && l.index != 0;
     if let Some(l) = doc
@@ -333,6 +333,29 @@ with_look! {
         #[serde(default)]
         layer: Option<u8>,
     }
+}
+
+/// Znacznik AprilTag 36h11 w wypełnieniu; `at` = lewy dolny róg z cichą strefą.
+pub(crate) fn add_marker(
+    s: &mut Session,
+    layer: u8,
+    number: usize,
+    module: f64,
+    at: (f64, f64),
+) -> Result<ObjectId, CmdError> {
+    let mut spec = CodeSpec::new(Symbology::AprilTag, &number.to_string());
+    spec.module = module;
+    spec.quiet = Some(1);
+    spec.validate().map_err(code_err)?;
+    let kind = Kind::Code {
+        spec: Box::new(spec),
+        d: String::new(),
+    };
+    let id = created(s, layer, kind)?["id"].as_u64().expect("id obiektu");
+    s.doc.find_mut(id).expect("utworzony").transform = Affine::translate(at).as_coeffs();
+    let now = s.now();
+    relay(&mut s.doc, id, now)?;
+    Ok(id)
 }
 
 fn code_add(s: &mut Session, p: Value) -> Result<Value, CmdError> {

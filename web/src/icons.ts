@@ -12,6 +12,8 @@ const P: Record<string, string> = {
   gcode: "M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16",
   trace: "M4 18C6 6 13 20 20 6M2.500 16.500h3v3h-3zM18.500 4.500h3v3h-3z",
   text: "M5 7V4h14v3M12 4v16M9 20h6",
+  camera: "M3 7h4l2-3h6l2 3h4v13H3zM12 9.500a3.750 3.750 0 1 0 0.001 0z",
+  overlay: "M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15.500 7a1.500 1.500 0 1 0 0.001 0z",
   library: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.500 13l3.500 7h-7z",
   code: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z",
   data: "M4 5h16v14H4zM4 10h16M4 14.500h16M10 10v9",

@@ -92,6 +92,8 @@ burncraft-cli mcp --connect 7984
 | `place_image {path, x?, y?, width?, height?, settings?}` | wstawia zdjęcie na warstwę w trybie Image; `settings` jak w `image.set`. Dane trafiają do projektu |
 | `trace_image {id? \| path, x?, y?, width?, options?, layer?, keep_image?}` | zamienia obraz na ścieżkę: obrys ciemnych pól albo linię środkową kresek (`options.centerline`) |
 | `add_text {text, x?, y?, font?, size?, align?, frame?, path_id?, …}` | edytowalny tekst; `size` to wysokość wielkiej litery w mm, `frame` zawija wiersze, `path_id` układa tekst na ścieżce. Nazwy fontów podaje `font.list` (jak `text.add`) |
+| `camera_capture {camera?, rectified?, max_size?}` | zdjęcie z kamery jako PNG; `rectified: true` daje obraz stołu w mm (`bbox`, `px_per_mm`) po wyrównaniu albo obraz bez zniekształceń po samej kalibracji |
+| `camera_update_overlay {cameras?, height?}` | robi zdjęcia wyrównanymi kamerami i pokazuje obraz stołu pod projektem; `height` = grubość materiału w mm |
 | `add_barcode {symbology, data, x?, y?, module?, variable?, …}` | kod kreskowy, kod 2D albo znacznik AprilTag/ArUco; rodzaje podaje `code.list` (jak `code.add`) |
 | `create_material_test {kind, …}` | rysuje płytkę testową; **niczego nie wypala** (jak `test.create`) |
 
@@ -153,6 +155,15 @@ Biblioteka grafik (ADR 0021 §4):
 - `text.dictionaries {folder?, languages?, add_word?, remove_word?}` — słowniki Hunspell wskazane przez użytkownika (program nie ma własnych); `text.spell {id}` podaje błędy z podpowiedziami.
 - `font.list {query?, favorites?, hidden?, category?, kind?: outline|stroke}`, `font.sample {fonts, text?}` (kontury próbek i cechy OpenType), `font.mark {family, favorite?, hidden?, categories?}`, `font.folders {add?, remove?}` (TTF, OTF, SHX, SVG), `font.embed {on}` (pomija fonty, których licencja zabrania osadzania).
 - `test.create` z `sample_ids` wypala w polach siatki własne kształty, tekst albo jeden obraz.
+
+**Kamery** (M5.1, ADR 0022; przez `execute`):
+
+- `camera.list` (poziom `read`) — kamery z kalibracją, wyrównaniem i presetami oraz stan nakładki. `camera.devices`, `camera.controls {camera?}` (poziom `read`) — kamery USB komputera, regulacje i rozdzielczości.
+- `camera.capture_save {camera?, rectified?, path}`, `camera.overlay_save {path}` — zdjęcie i obraz stołu do pliku PNG. `camera.overlay_set {visible?, opacity?, blur?}`, `camera.overlay_clear` — wygląd nakładki.
+- `camera.control_set {camera?, name, value?, auto?}`, `camera.preset_save | preset_apply | preset_remove {camera?, preset}` — regulacje i presety.
+- `camera.pattern {kind: chessboard|dots|apriltag, cols?, rows?, step?, x?, y?}` — wzorzec kalibracji, `camera.pattern_bed {margin?, marker?, layer?}` — arkusz wyrównania w projekcie. `camera.calibrate_add {camera?, kind, cols?, rows?, step?}` dodaje zdjęcie wzorca.
+- Dodawanie i usuwanie kamer, liczenie kalibracji i wyrównanie (`camera.save`, `camera.remove`, `camera.calibrate_solve`, `camera.calibrate_clear`, `camera.align`, `camera.align_auto`, `camera.align_clear`) mają poziom `config`, więc robi to użytkownik w oknie Kamera, a nie agent.
+- Bez `camera` polecenie używa jedynej kamery bieżącego urządzenia; gdy jest ich kilka, błąd podaje nazwy. Zdjęcie może pokazywać wnętrze pomieszczenia: klient MCP odpowiada za to, dokąd je wyśle.
 
 **Kody i dane zmienne** (M4.5, ADR 0020; przez `execute`):
 - `code.list` — rodzaje kodów z ustawieniami i przykładową treścią. `code.add` — jak `add_barcode`. `code.set {id, symbology?, data?, module?, height?, quiet?, invert?, compensation?, correction?, columns?, check?, family?, variable?}` zmienia podane pola. `code.info {id}` podaje rozmiar, zakodowaną treść i ostrzeżenia (`layer_mode`, `small_module`, `quiet_zone`), a `code.preview {symbology, data, …}` rysuje kod bez zmiany projektu.

@@ -25,6 +25,8 @@ import { IMAGE_EXT, ImagesDialog } from "./images";
 import { TraceDialog } from "./trace";
 import { FontManager, FontManagerHost } from "./fontmanager";
 import { CodeDialog } from "./codedialog";
+import { BedImage } from "./bedimage";
+import { CameraDialog } from "./cameradialog";
 import { LibraryDialog } from "./librarydialog";
 import { DataDialog } from "./datadialog";
 import { TextDialog } from "./textdialog";
@@ -87,6 +89,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   private renderer = createRenderer(this.canvas);
   /** Kafelki obrazów (REQ-01-024). */
   tiles = this.renderer && new ImageTiles(this.renderer.gl, (m, p) => this.rpc.call(m, p as object), () => this.redraw(), link);
+  /** Obraz stołu z kamery (REQ-03-005). */
+  bed = this.renderer && new BedImage(this.renderer.gl, (m, p) => this.rpc.call(m, p as object), () => this.redraw(), link);
   /** Punkt odniesienia i blokada proporcji: panel Właściwości i pasek numeryczny. */
   transform: TransformState = { anchor: "bl", lockAspect: true };
   private panels = new Panels($("panels"), this, this.transform);
@@ -110,6 +114,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   codes = new CodeDialog(this);
   /** Biblioteka grafik (REQ-03-044). */
   library = new LibraryDialog(this);
+  /** Kamery, kalibracja i nakładka (REQ-03-045). */
+  camera = new CameraDialog(this);
   data = new DataDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
@@ -453,6 +459,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.fontManager.retranslate();
     this.codes.retranslate();
     this.library.retranslate();
+    this.camera.retranslate();
     this.data.retranslate();
     this.buildToolbar();
     if (this.scene) {
@@ -618,6 +625,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "code.close": () => this.codes.close(),
     "library.open": () => (this.textTool.leave(), this.library.open()),
     "library.close": () => this.library.close(),
+    "camera.open": () => (this.textTool.leave(), this.camera.open()),
+    "camera.close": () => this.camera.close(),
     "data.open": () => (this.textTool.leave(), this.data.open()),
     "data.close": () => this.data.close(),
     "font.open": () => (this.textTool.leave(), this.fontManager.open()),
@@ -699,6 +708,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.text.refresh();
         this.codes.refresh();
         this.library.refresh();
+        this.camera.refresh();
         this.data.refresh();
         this.panels.update(s);
         this.renderTabs(s);
@@ -740,6 +750,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       kerf: this.kerfFlat,
       head: this.machine.head,
       tiles: this.tiles,
+      bed: this.bed,
     });
     drawRulers($("ruler-top"), $("ruler-left"), this.view, this.cursor);
     this.status();
@@ -1305,6 +1316,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("code.open", "tb-code", "code", {}, "code-btn"),
       win("data.open", "tb-data", "data", {}, "data-btn"),
       win("library.open", "tb-library", "library", {}, "library-btn"),
+      win("camera.open", "tb-camera", "camera", {}, "camera-btn"),
+      cmd("camera.overlay_update", "tb-overlay", "overlay"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

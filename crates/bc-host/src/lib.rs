@@ -236,6 +236,10 @@ impl Core {
             // wybrane urządzenie: scena niesie możliwość PWM (pole mocy, REQ-13-045)
             d.device.hash(&mut h);
         }
+        // obraz stołu i jego wygląd (REQ-12-023)
+        scene::camera_overlay(&b.active().cameras)
+            .to_string()
+            .hash(&mut h);
         h.finish()
     }
 
@@ -473,6 +477,16 @@ async fn connection(mut socket: WebSocket, sh: Arc<Shared>) {
                     }
                     continue;
                 }
+                // podgląd z kamery czeka na klatkę, więc nie może wstrzymywać poleceń z kolejki
+                if v.get("method").and_then(Value::as_str) == Some("gui.camera_frame") {
+                    let (sh, tx) = (sh.clone(), tx.clone());
+                    tokio::task::spawn_blocking(move || {
+                        if let Some(r) = handle(&sh, id, v) {
+                            let _ = tx.send(r.to_string());
+                        }
+                    });
+                    continue;
+                }
                 let _ = req_tx.send(v);
             }
         }
@@ -561,6 +575,57 @@ fn handle(sh: &Shared, client: u64, msg: Value) -> Option<Value> {
                 .and_then(|d| scene::image_tile(source, &d, n("level"), n("x"), n("y")));
             reply(r.map_err(|e| rpc_err(rid.clone(), -32000, &e, None)))
         }
+        // podgląd na żywo i obraz stołu (ADR 0022 §6); czekanie i kodowanie poza blokadą rdzenia
+        "gui.camera_frame" => {
+            let rig = sh
+                .server
+                .lock()
+                .unwrap()
+                .mcp
+                .workbench()
+                .active()
+                .cameras
+                .clone();
+            let n = |k: &str| params.get(k).and_then(Value::as_u64);
+            let r = bc_commands::camera::live(
+                &rig,
+                params.get("camera").and_then(Value::as_str).unwrap_or(""),
+                n("after"),
+                n("max_size").unwrap_or(1280).min(4096) as u32,
+                params
+                    .get("rectified")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            );
+            reply(
+                r.map(|f| {
+                    use base64::Engine;
+                    json!({"seq": f.seq, "size": f.size,
+                        "jpeg": base64::engine::general_purpose::STANDARD.encode(&f.jpeg)})
+                })
+                .map_err(|e| rpc_err(rid.clone(), -32000, &e, None)),
+            )
+        }
+        "gui.camera_overlay" => {
+            let rig = sh
+                .server
+                .lock()
+                .unwrap()
+                .mcp
+                .workbench()
+                .active()
+                .cameras
+                .clone();
+            let png = bc_commands::camera::overlay_png(&rig);
+            reply(Ok(match png {
+                None => Value::Null,
+                Some((version, png)) => {
+                    use base64::Engine;
+                    json!({"version": version,
+                        "png": base64::engine::general_purpose::STANDARD.encode(png.as_slice())})
+                }
+            }))
+        }
         // okno plików GUI; folder domyślny = folder bieżącego dokumentu
         "gui.browse" => {
             let near = {
@@ -607,6 +672,20 @@ fn handle(sh: &Shared, client: u64, msg: Value) -> Option<Value> {
             reply(Ok(json!({"commands": list})))
         }
         "gui.execute" | "gui.batch" | "mcp" => {
+            // otwarcie kamery trwa: czekamy na nią, zanim zajmiemy rdzeń
+            let wait = {
+                let core = sh.server.lock().unwrap();
+                match method {
+                    "mcp" => core.mcp.prepare_camera(&params),
+                    _ => core.mcp.prepare_command(
+                        params.get("id").and_then(Value::as_str).unwrap_or(""),
+                        params.get("params").unwrap_or(&Value::Null),
+                    ),
+                }
+            };
+            if let Some(w) = wait {
+                w();
+            }
             let mut core = sh.server.lock().unwrap();
             let core = &mut *core;
             // postęp i anulowanie długich poleceń (REQ-16-006)

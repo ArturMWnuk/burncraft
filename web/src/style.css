@@ -693,3 +693,60 @@ details.setup summary:hover { color: var(--text); }
   .img-side { overflow: visible; min-width: 0; }
   .img-preview { width: 100%; }
 }
+
+/* okno Kamera */
+.dialog.camera { width: min(1240px, 97vw); height: min(780px, 94vh); overflow: hidden; }
+.dialog.camera p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.dialog.camera .error { color: var(--error); }
+.dialog.camera .error:empty { display: none; }
+.cam-body { display: grid; grid-template-columns: 170px minmax(0, 1fr) 380px; gap: 14px; flex: 1; min-height: 0; }
+.cam-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+.dialog .cam-list button { flex-direction: column; align-items: flex-start; gap: 0; text-align: left; overflow-wrap: anywhere; }
+.dialog .cam-list button[aria-pressed="true"] { background: var(--selected); border-color: var(--accent); }
+.cam-list small { color: var(--muted); }
+.cam-stage { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 4px; background: #101214; color: #d8dce0; }
+.cam-stage.zoomed { display: block; overflow: auto; }
+.cam-stage .empty { padding: 20px; text-align: center; color: #d8dce0; }
+.cam-live { position: relative; display: flex; }
+.cam-live img { display: block; max-width: 100%; min-height: 0; }
+.cam-live.large { max-width: 100%; max-height: 100%; }
+.cam-live.large img { max-height: 620px; }
+.cam-live:not([data-live="true"]) img { display: none; }
+.cam-note { padding: 16px; color: #d8dce0; overflow-wrap: anywhere; }
+.cam-note:empty { display: none; }
+.cam-mosaic { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-content: start; overflow-y: auto; min-height: 0; }
+.cam-mosaic figure { margin: 0; background: #101214; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.cam-mosaic figcaption { padding: 4px 8px; background: var(--panel); color: var(--text); }
+.cam-dot { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #ff3bd4; outline: 1px solid #fff; pointer-events: none; }
+.cam-photo { position: relative; }
+.cam-photo img { display: block; width: 100%; cursor: crosshair; }
+.cam-mark { position: absolute; width: 1px; height: 1px; font: 600 12px/1 sans-serif; color: #fff; pointer-events: none; text-indent: 7px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.cam-mark::before, .cam-mark::after { content: ""; position: absolute; background: #ff3bd4; }
+.cam-mark::before { left: -8px; top: -1px; width: 18px; height: 2px; }
+.cam-mark::after { left: -1px; top: -8px; width: 2px; height: 18px; }
+.cam-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cam-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.dialog .cam-tabs button { padding: 0 8px; }
+.dialog .cam-tabs button[aria-selected="true"] { background: var(--selected); border-color: var(--accent); }
+.cam-panel { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; flex: 1; padding-right: 4px; }
+.cam-panel > * { flex: none; }
+.dialog .cam-panel .row { flex-wrap: wrap; }
+.cam-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cam-three input { width: 64px; }
+.cam-control { display: grid; grid-template-columns: 96px minmax(0, 1fr) 56px; gap: 4px 8px; align-items: center; }
+.cam-control input[type="range"] { width: 100%; }
+.cam-control output { text-align: right; font-variant-numeric: tabular-nums; }
+.cam-control .td-check { grid-column: 2 / -1; }
+.cam-preset { display: flex; gap: 6px; align-items: center; }
+.cam-steps { margin: 0; padding-left: 20px; line-height: 1.45; }
+.cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dialog .cam-grid button { justify-content: center; }
+.dialog .cam-grid button.set { border-color: var(--accent); }
+.dialog .cam-grid button[aria-pressed="true"] { background: var(--selected); }
+.cam-quality { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px; line-height: 1.45; }
+.cam-quality.fair, .cam-quality.poor { border-left-color: var(--warn); }
+.cam-warn { color: var(--warn); }
+@media (max-width: 1000px) {
+  .dialog.camera { overflow-y: auto; }
+  .cam-body { grid-template-columns: 1fr; }
+}

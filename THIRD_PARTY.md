@@ -43,7 +43,13 @@ Wymaganie REQ-00-019: każde źródło wiedzy i każda biblioteka. Zasada clean-
 | anymap3 1.1 | — | BlueOak-1.0.0 OR MIT OR Apache-2.0 | zależność tract |
 | walkdir 2.5, same-file 1, winapi-util 0.1 | — | Unlicense OR MIT | zależności tract |
 | ar_archive_writer 0.5 | — | Apache-2.0 WITH LLVM-exception | tylko budowanie (zależność tract) |
-| ureq 3.6, ureq-proto 0.7 | — | MIT OR Apache-2.0 | wspólna biblioteka materiałów przez HTTPS (bc-materials, ADR 0021 §5); zgoda zleceniodawcy 2026-12-28 |
+| ureq 3.6, ureq-proto 0.7 | — | MIT OR Apache-2.0 | wspólna biblioteka materiałów przez HTTPS (bc-materials, ADR 0021 §5), kamery sieciowe (bc-camera, ADR 0022); zgoda zleceniodawcy 2026-12-28 |
+| nokhwa 0.10, nokhwa-core 0.1, nokhwa-bindings-{windows,linux,macos} | — | Apache-2.0 | kamery USB (bc-camera, ADR 0022); zgoda zleceniodawcy 2026-12-29 |
+| windows, windows-core i pozostałe windows-* | 0.62 | MIT OR Apache-2.0 | regulacje kamer przez Media Foundation (bc-camera); zależność nokhwa |
+| v4l 0.14, v4l2-sys-mit 0.3 | — | MIT | kamery w Linuksie (zależności nokhwa) |
+| cocoa-foundation, core-foundation, core-graphics, core-media-sys, core-video-sys, metal 0.18, objc, objc_exception, block, malloc_buf, foreign-types | — | MIT albo MIT OR Apache-2.0 | kamery w macOS (zależności nokhwa) |
+| flume 0.11, spin 0.9, nanorand 0.7, paste 1 | — | MIT albo MIT OR Apache-2.0 (nanorand: Zlib) | zależności nokhwa |
+| bindgen 0.65, clang-sys 1.9, libloading 0.8, cexpr, nom 7, which 4, prettyplease, rustix 0.38, linux-raw-sys 0.4, lazycell, peeking_take_while, rustc-hash 1, shlex, glob, home, minimal-lexical | — | BSD-3-Clause (bindgen), Apache-2.0 (clang-sys), ISC (libloading); pozostałe MIT, Apache-2.0 albo oba (rustix i linux-raw-sys także z LLVM-exception) | tylko budowanie w Linuksie: opis V4L2 z nagłówków systemu; wymaga libclang |
 | native-tls 0.2, schannel 0.1, security-framework 3, openssl-sys 0.9 | — | MIT albo MIT OR Apache-2.0 | TLS systemu operacyjnego (zależności ureq) |
 | openssl | 0.10 | Apache-2.0 | TLS w Linuksie; używa OpenSSL z systemu |
 | webpki-root-certs | 1.0 | CDLA-Permissive-2.0 | zależność ureq; program ufa certyfikatom systemu |
@@ -124,6 +130,13 @@ Słownik ArUco MIP 36h12 jest pominięty: pochodzi z biblioteki na licencji GPL.
 | Źródło | Licencja | Wiedza | Miejsce w kodzie |
 |---|---|---|---|
 | ISO 32000 / Adobe PDF Reference 1.7 | dokument publiczny | składnia strony, kolory, fonty, obrazy (własna interpretacja) | `bc-io/src/pdf/` |
+
+## Kamery (ADR 0022)
+
+| Źródło | Licencja | Wiedza | Miejsce w kodzie |
+|---|---|---|---|
+| Z. Zhang, „A Flexible New Technique for Camera Calibration” (2000); J. Kannala, S. Brandt, model obiektywu rybie oko (2006) | publikacje | kalibracja obiektywu (własna implementacja) | `bc-camera/src/lens.rs` |
+| ffmpeg (ffmpeg.org) | LGPL-2.1 albo GPL, osobny program | odbiór RTSP; instaluje go użytkownik, BurnCraft go nie dołącza | `bc-camera/src/stream.rs` |
 
 ## Formaty fontów i słowników (ADR 0019)
 

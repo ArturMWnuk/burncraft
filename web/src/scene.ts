@@ -81,6 +81,16 @@ export interface Scene {
   history: { undo: string[]; redo: string[] };
   /** Wybrane urządzenie: sterownik, płyta K40, regulacja mocy (REQ-13-045). */
   device?: DeviceInfo | null;
+  /** Obraz stołu z kamery (REQ-03-005); `null` = nie ma. */
+  camera_overlay?: CameraOverlay | null;
+}
+
+export interface CameraOverlay {
+  /** Zmienia się z każdym nowym obrazem; sam obraz podaje `gui.camera_overlay`. */
+  version: number;
+  bbox: Rect;
+  visible: boolean;
+  opacity: number;
 }
 
 export interface DeviceInfo {

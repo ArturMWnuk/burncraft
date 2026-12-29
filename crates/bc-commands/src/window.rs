@@ -606,6 +606,20 @@ pub(crate) fn register_all(r: &mut Registry) {
     );
     add_req::<Empty, Empty>(
         r,
+        "camera.open",
+        "Kamera",
+        "Otwiera okno Kamera: podgląd na żywo, regulacje, kalibracja, wyrównanie i nakładka.",
+        &["REQ-01-029", "REQ-03-045"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "camera.close",
+        "Zamknij okno Kamera",
+        "Zamyka okno Kamera i zatrzymuje podgląd.",
+        &["REQ-01-029", "REQ-03-045"],
+    );
+    add_req::<Empty, Empty>(
+        r,
         "library.open",
         "Biblioteka grafik",
         "Otwiera okno Biblioteka grafik: miniatury, kategorie, wstawianie i zapis zaznaczenia.",

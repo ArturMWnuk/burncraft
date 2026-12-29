@@ -5,4 +5,31 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["usb"]
+# kamery USB (UVC): Media Foundation, V4L2, AVFoundation
+usb = ["dep:nokhwa", "dep:windows"]
+
 [dependencies]
+bc-codes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars = "1"
+thiserror.workspace = true
+base64.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tiff", "webp"] }
+ureq = { version = "3.3", default-features = false, features = ["native-tls"] }
+# bez `decoding`: ta opcja kompiluje mozjpeg z C; klatki dekoduje `image`
+nokhwa = { version = "0.10.11", default-features = false, features = ["input-native"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+# ta sama wersja, ktorej uzywa nokhwa: regulacje kamery (tryb automatyczny i reczny)
+windows = { version = "0.62", optional = true, features = ["Win32_Media_DirectShow", "Win32_Media_MediaFoundation", "Win32_System_Com"] }
+
+# zastepczy ffmpeg do testu kamery RTSP
+[[bin]]
+name = "bc-fake-ffmpeg"
+path = "tests/bin/fake_ffmpeg.rs"
+test = false
+bench = false
+doc = false

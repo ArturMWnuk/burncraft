@@ -548,6 +548,10 @@ async fn on_post(State(st): State<Arc<St>>, h: HeaderMap, body: Bytes) -> Respon
                 })),
                 cancel: cancel.clone(),
             };
+            let wait = st2.server.lock().expect("serwer").prepare_camera(&msg);
+            if let Some(w) = wait {
+                w();
+            }
             let reply = {
                 let mut srv = st2.server.lock().expect("serwer");
                 sref.prepare(&mut srv);
@@ -563,6 +567,10 @@ async fn on_post(State(st): State<Arc<St>>, h: HeaderMap, body: Bytes) -> Respon
 
     let st2 = st.clone();
     let reply = blocking(move || {
+        let wait = st2.server.lock().expect("serwer").prepare_camera(&msg);
+        if let Some(w) = wait {
+            w();
+        }
         let mut srv = st2.server.lock().expect("serwer");
         sref.prepare(&mut srv);
         srv.handle_ctx(

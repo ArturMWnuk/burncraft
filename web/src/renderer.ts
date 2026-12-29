@@ -3,6 +3,7 @@
 // Kafelkowanie i LOD dla dużych scen — M1.4c.
 
 import { hexToRgb, Scene, selectionBox } from "./scene";
+import type { BedImage } from "./bedimage";
 import type { ImageTiles } from "./tiles";
 import { gridStep, Rect, View } from "./view";
 
@@ -225,6 +226,8 @@ export class Renderer {
       head?: [number, number] | null;
       /** Obrazy: rysowane pod kształtami. */
       tiles?: ImageTiles | null;
+      /** Obraz stołu z kamery: pod siatką i projektem. */
+      bed?: BedImage | null;
     } = {},
   ) {
     const gl = this.gl;
@@ -248,6 +251,11 @@ export class Renderer {
 
     const [ww, wh] = scene.workspace;
     this.dyn(gl.TRIANGLE_STRIP, [0, 0, ww, 0, 0, wh, ww, wh], THEME.workspace);
+    if (opts.bed) {
+      opts.bed.draw(view, scene.camera_overlay);
+      gl.useProgram(this.prog);
+      gl.bindVertexArray(this.vao);
+    }
     // siatka tylko w obszarze maszyny; główne linie co 10 oczek
     const step = gridStep(view.scale);
     const vis = view.visible();

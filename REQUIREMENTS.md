@@ -67,7 +67,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 12 | 1 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
 | 2 | 111 | 101 | 10 | 0 | 92 | 0 | 0 | 17 | 2 |
-| 3 | 83 | 83 | 0 | 0 | 56 | 0 | 0 | 27 | 0 |
+| 3 | 83 | 83 | 0 | 0 | 58 | 0 | 0 | 25 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 86 | 0 | 0 | 31 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 58 | 0 | 0 | 0 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 42 | 0 | 0 | 0 | 0 |
@@ -76,17 +76,17 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 5 | 2 |
 | 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 29 | 8 |
-| 12 | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 |
+| 12 | 26 | 26 | 0 | 0 | 12 | 4 | 0 | 5 | 5 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 52 | 51 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 86 | 0 | 0 | 22 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 88 | 0 | 0 | 20 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 11 | 2 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 14 | 5 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 740 | 0 | 4 | 301 | 103 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 756 | 4 | 4 | 276 | 108 |
 
 ### Etapy
 
@@ -97,7 +97,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
 | M4 | 170 | 166 | in_progress |
-| M5 | 108 | 56 | planned |
+| M5 | 108 | 77 | planned |
 | M6 | 166 | 5 | planned |
 | M7 | 87 | 7 | planned |
 | LATER | 4 | 0 | planned |
@@ -303,7 +303,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-002 | 3 | MUST | M1 | manual | verified | Obszar roboczy: linijki |
 | REQ-03-003 | 3 | MUST | M1 | manual | verified | Obszar roboczy: obszar maszyny |
 | REQ-03-004 | 3 | MUST | M2 | manual | verified | Obszar roboczy: widoczne polozenie glowicy |
-| REQ-03-005 | 3 | MUST | M5 | manual | todo | Obszar roboczy: nakladka obrazu z kamery |
+| REQ-03-005 | 3 | MUST | M5 | manual | verified | Obszar roboczy: nakladka obrazu z kamery |
 | REQ-03-006 | 3 | MUST | M1 | manual | verified | Przyciaganie do siatki |
 | REQ-03-007 | 3 | MUST | M1 | manual | verified | Przyciaganie do obiektow |
 | REQ-03-008 | 3 | MUST | M1 | manual | verified | Przyciaganie do wezlow |
@@ -343,7 +343,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-042 | 3 | MUST | M3 | manual | verified | Okno Lista plikow na sterowniku |
 | REQ-03-043 | 3 | MUST | M4 | manual | verified | Okno Biblioteka materialow |
 | REQ-03-044 | 3 | MUST | M4 | manual | verified | Okno Biblioteka grafik |
-| REQ-03-045 | 3 | MUST | M5 | manual | todo | Okno Kamera |
+| REQ-03-045 | 3 | MUST | M5 | manual | verified | Okno Kamera |
 | REQ-03-046 | 3 | MUST | M2 | manual | verified | Okno Podglad |
 | REQ-03-047 | 3 | MUST | M1 | manual | verified | Okno Wlasciwosci ksztaltu |
 | REQ-03-048 | 3 | MUST | M1 | manual | verified | Okno Historia cofania z podgladem stanow i skokiem |
@@ -850,29 +850,29 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 
 | ID | § | Pri | Etap | Weryf. | Status | Wymaganie |
 |---|---|---|---|---|---|---|
-| REQ-12-001 | 12 | MUST | M5 | manual | todo | Kamery USB (UVC) |
-| REQ-12-002 | 12 | MUST | M5 | manual | todo | Kamery sieciowe RTSP |
-| REQ-12-003 | 12 | MUST | M5 | manual | todo | Kamery sieciowe MJPEG |
-| REQ-12-004 | 12 | MUST | M5 | manual | todo | Kamery sieciowe HTTP snapshot |
-| REQ-12-005 | 12 | MUST | M5 | manual | todo | Kamera wbudowana xTool (jesli API publiczne/dokumentowalne) |
-| REQ-12-006 | 12 | MUST | M5 | manual | todo | Kamera wbudowana Thunder |
-| REQ-12-007 | 12 | MUST | M5 | manual | todo | Kamera wbudowana WeCreat |
-| REQ-12-008 | 12 | MUST | M5 | manual | todo | Kamera wbudowana Gweike |
-| REQ-12-009 | 12 | MUST | M5 | manual | todo | Kamera wbudowana Omtech |
+| REQ-12-001 | 12 | MUST | M5 | manual | done | Kamery USB (UVC) |
+| REQ-12-002 | 12 | MUST | M5 | manual | done | Kamery sieciowe RTSP |
+| REQ-12-003 | 12 | MUST | M5 | manual | verified | Kamery sieciowe MJPEG |
+| REQ-12-004 | 12 | MUST | M5 | manual | verified | Kamery sieciowe HTTP snapshot |
+| REQ-12-005 | 12 | MUST | M5 | manual | deviation | Kamera wbudowana xTool (jesli API publiczne/dokumentowalne) |
+| REQ-12-006 | 12 | MUST | M5 | manual | deviation | Kamera wbudowana Thunder |
+| REQ-12-007 | 12 | MUST | M5 | manual | deviation | Kamera wbudowana WeCreat |
+| REQ-12-008 | 12 | MUST | M5 | manual | deviation | Kamera wbudowana Gweike |
+| REQ-12-009 | 12 | MUST | M5 | manual | deviation | Kamera wbudowana Omtech |
 | REQ-12-010 | 12 | MUST | M6 | manual | todo | Kamery USB podlaczone do Bridge [POSTULAT 19] |
-| REQ-12-011 | 12 | MUST | M5 | manual | todo | Dwie i wiecej kamer: widok mozaiki i zszywanie |
-| REQ-12-012 | 12 | MUST | M5 | auto | todo | Kalibracja obiektywu: szachownica |
-| REQ-12-013 | 12 | MUST | M5 | auto | todo | Kalibracja obiektywu: kropki |
-| REQ-12-014 | 12 | MUST | M5 | auto | todo | Kalibracja obiektywu: AprilTag z wynikiem jakosci |
-| REQ-12-015 | 12 | MUST | M5 | manual | todo | Wyrownanie kamery do obszaru lasera: wzorzec wypalony + klikniecia |
-| REQ-12-016 | 12 | MUST | M5 | auto | todo | Wyrownanie kamery automatycznie przez znaczniki |
+| REQ-12-011 | 12 | MUST | M5 | manual | verified | Dwie i wiecej kamer: widok mozaiki i zszywanie |
+| REQ-12-012 | 12 | MUST | M5 | auto | verified | Kalibracja obiektywu: szachownica |
+| REQ-12-013 | 12 | MUST | M5 | auto | verified | Kalibracja obiektywu: kropki |
+| REQ-12-014 | 12 | MUST | M5 | auto | verified | Kalibracja obiektywu: AprilTag z wynikiem jakosci |
+| REQ-12-015 | 12 | MUST | M5 | manual | done | Wyrownanie kamery do obszaru lasera: wzorzec wypalony + klikniecia |
+| REQ-12-016 | 12 | MUST | M5 | auto | verified | Wyrownanie kamery automatycznie przez znaczniki |
 | REQ-12-017 | 12 | MUST | M5 | manual | todo | Kamera na glowicy: skanowanie i skladanie obrazu calego stolu |
-| REQ-12-018 | 12 | MUST | M5 | manual | todo | Ustawienia ekspozycji, balansu bieli i ostrosci |
-| REQ-12-019 | 12 | MUST | M5 | manual | todo | Presety kamery |
-| REQ-12-020 | 12 | MUST | M5 | manual | todo | Zapis tla |
-| REQ-12-021 | 12 | MUST | M5 | manual | todo | Rozmycie tla |
-| REQ-12-022 | 12 | MUST | M5 | manual | todo | Przechwycenie surowe i zrektyfikowane |
-| REQ-12-023 | 12 | MUST | M5 | manual | todo | Aktualizacja nakladki |
+| REQ-12-018 | 12 | MUST | M5 | manual | done | Ustawienia ekspozycji, balansu bieli i ostrosci |
+| REQ-12-019 | 12 | MUST | M5 | manual | verified | Presety kamery |
+| REQ-12-020 | 12 | MUST | M5 | manual | verified | Zapis tla |
+| REQ-12-021 | 12 | MUST | M5 | manual | verified | Rozmycie tla |
+| REQ-12-022 | 12 | MUST | M5 | manual | verified | Przechwycenie surowe i zrektyfikowane |
+| REQ-12-023 | 12 | MUST | M5 | manual | verified | Aktualizacja nakladki |
 | REQ-12-024 | 12 | MUST | M5 | manual | todo | Sledzenie pozycji materialu (krawedzie, obrot) z automatycznym dopasowaniem projektu |
 | REQ-12-025 | 12 | MUST | M5 | auto | todo | Rozpoznawanie znacznikow do print&cut |
 | REQ-12-026 | 12 | MUST | M5 | manual | todo | Wykrywanie wczesniej wycietych obszarow (resztki) |
@@ -1196,8 +1196,8 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-072 | 15.2 | MUST | M2 | emu | verified | Narzedzie stop_job — zawsze dozwolone, bez potwierdzen |
 | REQ-15-073 | 15.2 | MUST | M2 | auto | verified | Narzedzie read_machine_settings |
 | REQ-15-074 | 15.2 | MUST | M6 | auto | todo | Narzedzie write_machine_settings {changes, confirm_token} (tier config, kopia + diff) |
-| REQ-15-075 | 15.2 | MUST | M5 | auto | todo | Narzedzie camera_capture {camera?, rectified} -> PNG |
-| REQ-15-076 | 15.2 | MUST | M5 | auto | todo | Narzedzie camera_update_overlay |
+| REQ-15-075 | 15.2 | MUST | M5 | auto | verified | Narzedzie camera_capture {camera?, rectified} -> PNG |
+| REQ-15-076 | 15.2 | MUST | M5 | auto | verified | Narzedzie camera_update_overlay |
 | REQ-15-077 | 15.2 | MUST | M5 | auto | todo | Narzedzie detect_material_outline |
 | REQ-15-078 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://document |
 | REQ-15-079 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://object/{id} |

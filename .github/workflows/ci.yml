@@ -75,9 +75,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml
-      # serialport (transport serial, ADR 0010) wymaga libudev na Linuksie
+      # serialport (transport serial, ADR 0010) wymaga libudev na Linuksie,
+      # a kamery USB (v4l2-sys-mit przez bindgen, ADR 0022) — libclang
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev libssl-dev libclang-dev
       # REQ-13-021: składnia reguł udev dla laserów USB (systemd >= 254: udevadm verify)
       - if: runner.os == 'Linux'
         run: udevadm verify --no-style packaging/linux/99-burncraft.rules
@@ -149,7 +150,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev libudev-dev xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev libudev-dev libclang-dev xvfb
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -180,7 +181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import, pdf_import]
+        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import, pdf_import, camera_stream]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly

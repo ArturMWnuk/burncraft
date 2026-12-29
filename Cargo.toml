@@ -85,6 +85,7 @@ debug = "line-tables-only"
 "*" = { debug = false }
 bc-image = { opt-level = 3 }
 bc-sim = { opt-level = 3 }
+bc-camera = { opt-level = 3 }
 tract-core = { opt-level = 3 }
 tract-linalg = { opt-level = 3 }
 tract-data = { opt-level = 3 }

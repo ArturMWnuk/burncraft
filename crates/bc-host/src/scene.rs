@@ -325,10 +325,22 @@ pub fn build(
             .collect::<Vec<_>>(),
         "docs": docs,
         "device": device_info(s),
+        "camera_overlay": camera_overlay(&s.cameras),
         "active": bench.active,
         "history": {
             "undo": s.history.undo_labels(),
             "redo": s.history.redo_labels(),
         },
     })
+}
+
+/// Obraz stołu pod projektem: numer wersji (sam obraz podaje `gui.camera_overlay`), obszar i
+/// wygląd; `null` = nie ma obrazu.
+pub(crate) fn camera_overlay(rig: &bc_commands::camera::RigHandle) -> Value {
+    match bc_commands::camera::overlay_state(rig) {
+        None => Value::Null,
+        Some(o) => {
+            json!({"version": o.version, "bbox": o.bbox, "visible": o.visible, "opacity": o.opacity})
+        }
+    }
 }
