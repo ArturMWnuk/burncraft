@@ -131,7 +131,7 @@ fn integral(img: &Gray) -> Vec<u32> {
 }
 
 /// Ciemne piksele względem średniej okolicy.
-fn dark_mask(img: &Gray, radius: usize) -> Vec<bool> {
+pub(crate) fn dark_mask(img: &Gray, radius: usize) -> Vec<bool> {
     let s = integral(img);
     let w = img.w + 1;
     let mut out = vec![false; img.w * img.h];
@@ -151,7 +151,7 @@ fn dark_mask(img: &Gray, radius: usize) -> Vec<bool> {
 }
 
 /// Spójne plamy (8 sąsiadów): listy indeksów pikseli.
-fn blobs(mask: &mut [bool], w: usize, h: usize, min: usize) -> Vec<Vec<u32>> {
+pub(crate) fn blobs(mask: &mut [bool], w: usize, h: usize, min: usize) -> Vec<Vec<u32>> {
     let mut out = Vec::new();
     for start in 0..mask.len() {
         if !mask[start] {
@@ -181,19 +181,23 @@ fn blobs(mask: &mut [bool], w: usize, h: usize, min: usize) -> Vec<Vec<u32>> {
     out
 }
 
-fn bounds(b: &[u32], w: usize) -> [usize; 4] {
+pub(crate) fn bounds(b: &[u32], w: usize) -> [usize; 4] {
     b.iter().fold([usize::MAX, usize::MAX, 0, 0], |r, i| {
         let (x, y) = (*i as usize % w, *i as usize / w);
         [r[0].min(x), r[1].min(y), r[2].max(x), r[3].max(y)]
     })
 }
 
-fn window(img: &Gray) -> usize {
+pub(crate) fn window(img: &Gray) -> usize {
     (img.w.max(img.h) / 40).max(8)
 }
 
-/// Środki ciemnych, okrągłych plam.
 fn dots(img: &Gray) -> Vec<P2> {
+    round_blobs(img).into_iter().map(|d| d.0).collect()
+}
+
+/// Ciemne, okrągłe plamy: środek, średnica i odległość najdalszego piksela od środka.
+pub(crate) fn round_blobs(img: &Gray) -> Vec<(P2, f64, f64)> {
     let mut mask = dark_mask(img, window(img));
     let mut out = Vec::new();
     for b in blobs(&mut mask, img.w, img.h, 12) {
@@ -238,7 +242,12 @@ fn dots(img: &Gray) -> Vec<P2> {
             }
         }
         if ws > 0.0 {
-            out.push([wx / ws + 0.5, wy / ws + 0.5]);
+            let size = 2.0 * (n / std::f64::consts::PI).sqrt();
+            let far = b.iter().fold(0.0f64, |m, i| {
+                let (x, y) = ((*i as usize % img.w) as f64, (*i as usize / img.w) as f64);
+                m.max((x - mx).hypot(y - my))
+            });
+            out.push(([wx / ws + 0.5, wy / ws + 0.5], size, far));
         }
     }
     out

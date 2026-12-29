@@ -36,6 +36,7 @@ interface Camera {
   source: Source;
   device: string | null;
   in_overlay: boolean;
+  on_head: boolean;
   presets: Record<string, unknown>;
   lens: { model: string; quality: Quality | null } | null;
   alignment: { method: string; points: number; rms: number | null; max: number | null } | null;
@@ -92,7 +93,7 @@ export class CameraDialog extends ToolDialog {
   private message = "";
   private lives = new Map<string, Live>();
   private opened = 0;
-  private edit = { name: "", kind: "usb" as Kind, device: "", url: "", auth: "", path: "", only: false, overlay: true, size: "" };
+  private edit = { name: "", kind: "usb" as Kind, device: "", url: "", auth: "", path: "", only: false, overlay: true, head: false, size: "" };
   private devices: { id: string; name: string }[] = [];
   private controls: Control[] | null = null;
   /** Rośnie przy każdej zmianie regulacji: spóźniony odczyt nie nadpisuje nowszej wartości. */
@@ -109,6 +110,7 @@ export class CameraDialog extends ToolDialog {
   private current = 0;
   private zoom = 1;
   private height = "";
+  private scanning = false;
 
   constructor(host: ToolDialogHost) {
     super(host, "cam", "camera", "camera.close");
@@ -165,7 +167,7 @@ export class CameraDialog extends ToolDialog {
     const s = c?.source;
     this.edit = {
       name: c?.name ?? "", kind: s?.kind ?? "usb", device: s?.device ?? "", url: s?.url ?? "", auth: s?.auth_env ?? "", path: s?.path ?? "",
-      only: !!c?.device, overlay: c?.in_overlay ?? true, size: s?.size ? s.size.join("x") : "",
+      only: !!c?.device, overlay: c?.in_overlay ?? true, head: c?.on_head ?? false, size: s?.size ? s.size.join("x") : "",
     };
     if (c && this.tab === "picture") void this.loadControls();
     if (s?.kind === "usb") void this.findDevices();
@@ -277,7 +279,7 @@ export class CameraDialog extends ToolDialog {
     const old = this.name;
     const r = await this.call<{ name: string }>("camera.save", {
       name: e.name.trim(), ...(old === null ? {} : { old }), source: this.source(),
-      device: e.only ? (this.host.scene?.device?.name ?? this.cam()?.device ?? null) : null, in_overlay: e.overlay });
+      device: e.only ? (this.host.scene?.device?.name ?? this.cam()?.device ?? null) : null, in_overlay: e.overlay, on_head: e.head });
     if (r) {
       this.lives.delete(old ?? "");
       this.lives.delete(r.name);
@@ -419,6 +421,58 @@ export class CameraDialog extends ToolDialog {
     void this.act("camera.overlay_set", p);
   }
 
+  /** Skanowanie stołu kamerą na głowicy: przejazd, postój, zdjęcie. */
+  private async scan(camera: string) {
+    const height = this.number("height", this.height);
+    const n = this.opened;
+    const go = () => this.scanning && n === this.opened;
+    this.scanning = true;
+    this.message = this.error = "";
+    this.render();
+    try {
+      const plan = await this.read<{ positions: Point[]; whole: boolean }>("camera.scan_start", { camera, ...(height === null ? {} : { height }) });
+      for (const [i, [x, y]] of plan.positions.entries()) {
+        if (!go()) break;
+        this.message = t("cam-scan-step", { n: i + 1, all: plan.positions.length });
+        this.render();
+        await this.read("device.set_position", { x, y });
+        await this.arrive([x, y], go);
+        // obraz bez drgań po zatrzymaniu
+        await wait(300);
+        if (go()) await this.read("camera.scan_shot", {});
+      }
+      if (go()) {
+        await this.read("camera.scan_finish", {});
+        this.message = t(plan.whole ? "cam-scan-done" : "cam-scan-partial");
+        await this.host.refresh();
+      } else this.message = t("cam-scan-stopped");
+    } catch (e) {
+      this.message = "";
+      this.error = String((e as Error).message ?? e);
+    }
+    this.scanning = false;
+    const keep = this.error;
+    if (n === this.opened) await this.load();
+    this.error = keep;
+    this.render();
+  }
+
+  private async arrive(to: Point, go: () => boolean) {
+    const end = Date.now() + 120_000;
+    while (go()) {
+      const s = await this.host.rpc.execute<{ state: { state: string }; head: Point | null }>("machine.status", {});
+      if (s.state.state === "alarm") throw new Error(t("cam-scan-alarm"));
+      if (s.state.state === "idle" && s.head && Math.hypot(s.head[0] - to[0], s.head[1] - to[1]) < 0.1) return;
+      if (Date.now() > end) throw new Error(t("cam-scan-timeout"));
+      await wait(100);
+    }
+  }
+
+  private async stopScan() {
+    this.scanning = false;
+    await this.read("device.jog_cancel", {}).catch(() => undefined);
+  }
+
   // ---------- widok ----------
 
   private stage(): HTMLElement {
@@ -493,6 +547,7 @@ export class CameraDialog extends ToolDialog {
             e.kind === "rtsp" ? h("p", { class: "muted" }, t("cam-rtsp-hint")) : null]),
       dev ? this.check("only", "camera.save", e.only, (v) => (e.only = v)) : null,
       this.check("in-overlay", "camera.save", e.overlay, (v) => (e.overlay = v)),
+      this.check("on-head", "camera.save", e.head, (v) => (e.head = v)),
       h("div", { class: "row" }, this.cam() ? this.button("remove", "camera.remove", () => void this.remove()) : null, this.button("save", "camera.save", () => void this.save(), { cls: "primary", key: this.cam() ? "save" : "add" })),
     ];
   }
@@ -615,6 +670,7 @@ export class CameraDialog extends ToolDialog {
 
   private overlayTab(): (Node | null)[] {
     const o = this.data.overlay;
+    const head = this.data.cameras.find((c) => c.active && c.on_head && c.alignment);
     const ready = this.data.cameras.filter((c) => c.active && c.in_overlay && c.alignment);
     return [
       h("p", { class: "muted", "data-testid": "cam-overlay-state" }, o.present ? t("cam-overlay-from", { names: o.cameras.join(", ") }) : t(ready.length ? "cam-overlay-ready" : "cam-overlay-need")),
@@ -623,6 +679,15 @@ export class CameraDialog extends ToolDialog {
         const height = this.number("height", this.height);
         void this.act("camera.overlay_update", height === null ? {} : { height }, () => t("cam-overlay-done"));
       }), { cls: "primary", disabled: !ready.length })),
+      ...(head
+        ? [h("p", { class: "muted" }, t("cam-scan-hint")),
+          h("div", { class: "row" },
+            this.button("scan", "camera.scan_start", () => this.guard(() => {
+              this.number("height", this.height);
+              void this.scan(head.name);
+            }), { disabled: this.scanning }),
+            this.button("scan-stop", "device.jog_cancel", () => void this.stopScan(), { disabled: !this.scanning }))]
+        : []),
       this.check("visible", "camera.overlay_set", o.visible, (v) => this.look({ visible: v })),
       this.slider("opacity", o.opacity, 1, 0.05, (v) => `${Math.round(v * 100)}%`, (v) => this.look({ opacity: v })),
       this.slider("blur", o.blur, 10, 0.5, (v) => `${local(v, 1)} mm`, (v) => this.look({ blur: v })),

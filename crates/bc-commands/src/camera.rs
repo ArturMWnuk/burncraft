@@ -6,13 +6,13 @@
 use std::collections::BTreeMap;
 
 use base64::Engine;
-use bc_camera::align::{undistort, AlignMethod, Alignment, Bed, Look};
+use bc_camera::align::{undistort, AlignMethod, Alignment, Bed, Mosaic, Rgba};
 use bc_camera::config::{Camera, Control, Marker, OverlayLook, Setting, Settings, Source, Targets};
 use bc_camera::detect::{find_pattern, tags, Pattern, PatternKind, FAMILY};
 use bc_camera::frame::Frame;
 use bc_camera::lens::{calibrate, Lens, LensModel, Quality};
-use bc_camera::rig::lock;
 pub use bc_camera::rig::RigHandle;
+use bc_camera::rig::{lock, Scan};
 use bc_camera::stream::FIRST_FRAME;
 use bc_camera::usb::UsbCamera;
 use bc_camera::CameraError;
@@ -98,6 +98,97 @@ fn overlay_names(s: &RigHandle, device: Option<&str>, names: Option<&[String]>) 
     }
 }
 
+/// Skąd wziąć obraz stołu.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TableSource {
+    /// Nowe zdjęcie.
+    #[default]
+    Camera,
+    /// Obraz stołu, który już jest pod projektem.
+    Overlay,
+}
+
+/// Pozycja głowicy, jeśli któraś z kamer jeździ razem z nią.
+fn head_for(s: &Session, names: &[String]) -> Result<Option<[f64; 2]>, CmdError> {
+    let on_head = {
+        let r = lock(&s.cameras);
+        names.iter().any(|n| r.camera(n).is_ok_and(|c| c.on_head))
+    };
+    on_head
+        .then(|| crate::machine::head_position(s))
+        .transpose()
+}
+
+/// Kamery wyrównane do stołu: wskazana albo wszystkie z nakładki.
+fn aligned(s: &Session, name: Option<&str>) -> Result<Vec<String>, CmdError> {
+    let one = name.map(|n| vec![n.to_string()]);
+    let names = overlay_names(&s.cameras, s.device.as_deref(), one.as_deref());
+    ready(s, &names)?;
+    Ok(names)
+}
+
+/// Brak wyrównania wychodzi na jaw przed czekaniem na obraz.
+fn ready(s: &Session, names: &[String]) -> Result<(), CmdError> {
+    if names.is_empty() {
+        return Err(CmdError::new(
+            "invalid_state",
+            "żadna kamera nie jest wyrównana do stołu — zrób to w oknie Kamera",
+        ));
+    }
+    let r = lock(&s.cameras);
+    for n in names {
+        if r.camera(n)?.alignment.is_none() {
+            return Err(CmdError::new(
+                "invalid_state",
+                format!("kamera „{n}” nie jest wyrównana do stołu"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Obraz stołu w mm: nowe zdjęcie albo obraz spod projektu.
+pub(crate) fn table(
+    s: &Session,
+    name: Option<&str>,
+    source: TableSource,
+    height: f64,
+) -> Result<(std::sync::Arc<Rgba>, Bed), CmdError> {
+    if !(0.0..=300.0).contains(&height) {
+        return Err(invalid("height: 0–300 mm"));
+    }
+    if source == TableSource::Overlay {
+        let r = lock(&s.cameras);
+        return r.overlay().map(|o| (o.image(), o.bed)).ok_or_else(|| {
+            CmdError::new(
+                "invalid_state",
+                "nie ma obrazu stołu — zrób go poleceniem camera.overlay_update albo skanowaniem",
+            )
+        });
+    }
+    let names = aligned(s, name)?;
+    let head = head_for(s, &names)?;
+    let f = frames(s, &names)?;
+    let (img, bed) = lock(&s.cameras).table(&f, table_box(&s.doc), height, head)?;
+    Ok((std::sync::Arc::new(img), bed))
+}
+
+/// Obraz pustego stołu, jeśli zrobiono go dla tego samego obszaru.
+pub(crate) fn empty_bed(s: &Session) -> Option<std::sync::Arc<Rgba>> {
+    let area = table_box(&s.doc);
+    let r = lock(&s.cameras);
+    r.empty
+        .as_ref()
+        .filter(|e| e.0 == area)
+        .map(|e| e.1.clone())
+}
+
+pub(crate) fn remember_empty(s: &Session, img: Option<std::sync::Arc<Rgba>>) {
+    let area = table_box(&s.doc);
+    lock(&s.cameras).empty = img.map(|i| (area, i));
+}
+
 /// Otwarcie kamer, których użyje polecenie `id`, przed zajęciem rdzenia: pierwsza klatka może
 /// potrwać kilka sekund i nie może w tym czasie wstrzymywać innych poleceń. `None` = nic do
 /// zrobienia. Błąd kamery zgłosi samo polecenie.
@@ -114,6 +205,18 @@ pub fn prepare(
                 .and_then(|v| serde_json::from_value(v.clone()).ok());
             overlay_names(rig, device, n.as_deref())
         }
+        "pnc.detect" | "stock.detect" | "stock.follow" | "stock.empty" => {
+            let set = |k: &str, v: Value| params.get(k) == Some(&v);
+            if set("source", "overlay".into()) || set("clear", true.into()) {
+                return None;
+            }
+            let n = params
+                .get("camera")
+                .and_then(Value::as_str)
+                .map(|n| vec![n.to_string()]);
+            overlay_names(rig, device, n.as_deref())
+        }
+        "camera.scan_shot" => vec![lock(rig).scan.as_ref()?.camera.clone()],
         "camera.capture"
         | "camera.capture_save"
         | "camera.controls"
@@ -332,6 +435,9 @@ struct SaveParams {
     /// Czy kamera wchodzi do nakładki.
     #[serde(default)]
     in_overlay: Option<bool>,
+    /// Kamera przymocowana do głowicy (zmiana usuwa wyrównanie).
+    #[serde(default)]
+    on_head: Option<bool>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -372,12 +478,18 @@ fn camera_save(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             presets: BTreeMap::new(),
             lens: None,
             alignment: None,
+            on_head: false,
+            aligned_at: None,
         },
         (None, None) => return Err(invalid("source: podaj źródło obrazu nowej kamery")),
     };
     c.name = p.name.trim().to_string();
     c.device = p.device.unwrap_or(c.device);
     c.in_overlay = p.in_overlay.unwrap_or(c.in_overlay);
+    if let Some(h) = p.on_head.filter(|h| *h != c.on_head) {
+        c.on_head = h;
+        (c.alignment, c.aligned_at) = (None, None);
+    }
     r.put(p.old.as_deref(), c.clone())?;
     ok(NameResult { name: c.name })
 }
@@ -403,6 +515,8 @@ fn blank(name: &str, source: Source, old: &Camera) -> Camera {
         },
         lens: old.lens.clone().filter(|_| same),
         alignment: old.alignment.clone().filter(|_| same),
+        on_head: old.on_head,
+        aligned_at: old.aligned_at.filter(|_| same),
     }
 }
 
@@ -470,14 +584,11 @@ fn shoot(
     let (kind, bed, png, size) = if !rectified {
         let f = f.shrink(side.unwrap_or(u32::MAX));
         ("raw", None, f.png()?, [f.w, f.h])
-    } else if let Some(a) = &c.alignment {
+    } else if c.alignment.is_some() {
         let bed = Bed::fit(table_box(&s.doc), side.unwrap_or(bc_camera::rig::BED_SIDE))?;
-        let look = Look {
-            frame: &f,
-            lens: c.lens.as_ref(),
-            alignment: a,
-        };
-        let i = bc_camera::align::bed_image(&[look], bed, 0.0)?;
+        let head = head_for(s, std::slice::from_ref(&c.name))?;
+        let r = lock(&s.cameras);
+        let i = bc_camera::align::bed_image(&[r.look(&c.name, &f, head)?], bed, 0.0)?;
         ("bed", Some(bed), i.png()?, [i.w, i.h])
     } else if let Some(l) = &c.lens {
         let i = flat(undistort(&f, l)?).shrink(side.unwrap_or(u32::MAX));
@@ -584,27 +695,206 @@ fn overlay_update(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let mut names = overlay_names(&s.cameras, s.device.as_deref(), p.cameras.as_deref());
     let mut seen = std::collections::HashSet::new();
     names.retain(|n| seen.insert(n.clone()));
-    if names.is_empty() {
-        return Err(CmdError::new(
-            "invalid_state",
-            "żadna kamera nie jest wyrównana do stołu — zrób to w oknie Kamera",
-        ));
-    }
-    {
-        // brak wyrównania wychodzi na jaw przed czekaniem na obraz
-        let r = lock(&s.cameras);
-        for n in &names {
-            if r.camera(n)?.alignment.is_none() {
-                return Err(CmdError::new(
-                    "invalid_state",
-                    format!("kamera „{n}” nie jest wyrównana do stołu"),
-                ));
-            }
-        }
-    }
+    ready(s, &names)?;
+    let head = head_for(s, &names)?;
     let f = frames(s, &names)?;
     let bbox = table_box(&s.doc);
-    lock(&s.cameras).set_overlay(&f, bbox, p.height)?;
+    {
+        let mut r = lock(&s.cameras);
+        let (img, bed) = r.table(&f, bbox, p.height, head)?;
+        r.show(img, bed, names)?;
+    }
+    ok(overlay_info(s))
+}
+
+// ---------- skanowanie kamerą na głowicy ----------
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ScanParams {
+    /// Kamera na głowicy; brak = jedyna taka kamera.
+    #[serde(default)]
+    camera: Option<String>,
+    /// Część wspólna sąsiednich zdjęć (0,1–0,8; domyślnie 0,3).
+    #[serde(default)]
+    overlap: Option<f64>,
+    /// Obszar [x0, y0, x1, y1], mm; brak = cały obszar roboczy.
+    #[serde(default)]
+    area: Option<[f64; 4]>,
+    /// Grubość materiału na stole, mm (0–300); wymaga kalibracji obiektywu.
+    #[serde(default)]
+    height: f64,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct ScanPlan {
+    camera: String,
+    /// Kolejne położenia głowicy [x, y], mm. Po dojechaniu do każdego zrób zdjęcie poleceniem camera.scan_shot.
+    positions: Vec<[f64; 2]>,
+    /// Pole widzenia jednego zdjęcia [szerokość, wysokość], mm.
+    view: [f64; 2],
+    /// Czy głowica sięga tak, żeby kamera zobaczyła cały obszar.
+    whole: bool,
+}
+
+const MAX_SHOTS: usize = 400;
+
+fn scan_start(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let p: ScanParams = parse(p)?;
+    let overlap = p.overlap.unwrap_or(0.3);
+    if !(0.1..=0.8).contains(&overlap) {
+        return Err(invalid("overlap: 0,1–0,8"));
+    }
+    if !(0.0..=300.0).contains(&p.height) {
+        return Err(invalid("height: 0–300 mm"));
+    }
+    crate::pnc::check_start(s)?;
+    let bed = table_box(&s.doc);
+    let area = p.area.unwrap_or(bed);
+    if !(area[0] < area[2] && area[1] < area[3]) || area.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("area: [x0, y0, x1, y1] w mm"));
+    }
+    let c = match &p.camera {
+        Some(n) => pick(s, Some(n))?,
+        None => {
+            let r = lock(&s.cameras);
+            let all: Vec<_> = r
+                .of_device(s.device.as_deref())
+                .into_iter()
+                .filter(|c| c.on_head)
+                .cloned()
+                .collect();
+            match <[Camera; 1]>::try_from(all) {
+                Ok([c]) => c,
+                Err(v) if v.is_empty() => {
+                    return Err(CmdError::new(
+                        "invalid_state",
+                        "żadna kamera nie jest oznaczona jako kamera na głowicy",
+                    ))
+                }
+                Err(_) => return Err(invalid("camera: wybierz jedną z kamer na głowicy")),
+            }
+        }
+    };
+    let (Some(a), Some(at), true) = (&c.alignment, c.aligned_at, c.on_head) else {
+        return Err(CmdError::new(
+            "invalid_state",
+            format!(
+                "kamera „{}” musi być oznaczona jako kamera na głowicy i wyrównana do stołu",
+                c.name
+            ),
+        ));
+    };
+    let [x, y, w, h] = a.view(c.lens.as_ref(), p.height).ok_or_else(|| {
+        CmdError::new(
+            "failed",
+            "nie można wyznaczyć pola widzenia — wyrównaj kamerę ponownie",
+        )
+    })?;
+    // kamera widzi stół obok głowicy
+    let off = [x - at[0], y - at[1]];
+    let axis = |i: usize, view: f64| -> (Vec<f64>, bool) {
+        let (lo, hi) = (area[i] + view / 2.0, area[i + 2] - view / 2.0);
+        let centers = if hi <= lo {
+            vec![(area[i] + area[i + 2]) / 2.0]
+        } else {
+            let n = ((hi - lo) / (view * (1.0 - overlap))).ceil().max(1.0);
+            (0..=n as usize)
+                .map(|k| lo + (hi - lo) * k as f64 / n)
+                .collect()
+        };
+        let mut whole = true;
+        let mut out: Vec<f64> = centers
+            .into_iter()
+            .map(|v| {
+                let v = v - off[i];
+                let k = v.clamp(0.0, bed[i + 2]);
+                whole &= (v - k).abs() < 0.5;
+                k
+            })
+            .collect();
+        out.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+        (out, whole)
+    };
+    let ((xs, wx), (ys, wy)) = (axis(0, w), axis(1, h));
+    if xs.len() * ys.len() > MAX_SHOTS {
+        return Err(invalid(format!(
+            "skanowanie wymagałoby {} zdjęć, a może mieć najwyżej {MAX_SHOTS} — zmniejsz obszar albo część wspólną",
+            xs.len() * ys.len()
+        )));
+    }
+    let mut positions = Vec::new();
+    for (i, y) in ys.iter().enumerate() {
+        let row = xs.iter().map(|x| [*x, *y]);
+        if i % 2 == 0 {
+            positions.extend(row);
+        } else {
+            positions.extend(row.rev());
+        }
+    }
+    let mosaic = Mosaic::new(Bed::fit(bed, bc_camera::rig::BED_SIDE)?, p.height);
+    lock(&s.cameras).scan = Some(Scan {
+        camera: c.name.clone(),
+        mosaic,
+        shots: 0,
+    });
+    ok(ScanPlan {
+        camera: c.name,
+        positions,
+        view: [w, h],
+        whole: wx && wy,
+    })
+}
+
+#[derive(Serialize, JsonSchema)]
+struct ScanShot {
+    /// Pozycja głowicy przy zdjęciu, mm.
+    head: [f64; 2],
+    /// Liczba zdjęć w tym skanowaniu.
+    shots: usize,
+}
+
+fn no_scan() -> CmdError {
+    CmdError::new(
+        "invalid_state",
+        "skanowanie nie jest rozpoczęte (camera.scan_start)",
+    )
+}
+
+fn scan_shot(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let NoParams {} = parse(p)?;
+    let name = {
+        let r = lock(&s.cameras);
+        r.scan.as_ref().ok_or_else(no_scan)?.camera.clone()
+    };
+    let head = crate::machine::head_position(s)?;
+    let f = frames(s, std::slice::from_ref(&name))?.remove(0).1;
+    let mut r = lock(&s.cameras);
+    let mut scan = r.scan.take().ok_or_else(no_scan)?;
+    let done = match r.look(&name, &f, Some(head)) {
+        Ok(k) => scan.mosaic.add(&k),
+        Err(e) => Err(e),
+    };
+    scan.shots += usize::from(done.is_ok());
+    let shots = scan.shots;
+    r.scan = Some(scan);
+    done?;
+    ok(ScanShot { head, shots })
+}
+
+fn scan_finish(s: &mut Session, p: Value) -> Result<Value, CmdError> {
+    let NoParams {} = parse(p)?;
+    {
+        let mut r = lock(&s.cameras);
+        let k = r.scan.take().ok_or_else(no_scan)?;
+        if k.shots == 0 {
+            return Err(CmdError::new(
+                "invalid_state",
+                "nie zrobiono żadnego zdjęcia",
+            ));
+        }
+        r.show(k.mosaic.image(), k.mosaic.bed, vec![k.camera])?;
+    }
     ok(overlay_info(s))
 }
 
@@ -1167,7 +1457,12 @@ fn store(s: &Session, c: &Camera, a: Alignment, markers: Vec<usize>) -> Result<V
         Some(m) if m > 2.0 => warnings.push("large_error"),
         Some(_) => {}
     }
-    lock(&s.cameras).camera_mut(&c.name)?.alignment = Some(a.clone());
+    let head = head_for(s, std::slice::from_ref(&c.name))?;
+    {
+        let mut r = lock(&s.cameras);
+        let k = r.camera_mut(&c.name)?;
+        (k.alignment, k.aligned_at) = (Some(a.clone()), head);
+    }
     ok(AlignResult {
         camera: c.name.clone(),
         alignment: a,
@@ -1211,7 +1506,7 @@ struct AutoParams {
 }
 
 /// Znaczniki z projektu z rogami w mm.
-fn document_markers(doc: &Document) -> Vec<Marker> {
+pub(crate) fn document_markers(doc: &Document) -> Vec<(ObjectId, Marker)> {
     let mut out = Vec::new();
     for o in doc.all_objects() {
         let Kind::Code { spec, .. } = &o.kind else {
@@ -1242,11 +1537,12 @@ fn document_markers(doc: &Document) -> Vec<Marker> {
             let p = t * Point::new(x, y);
             [p.x, p.y]
         };
-        out.push(Marker {
+        let m = Marker {
             family,
             id,
             corners: [at(a, b), at(b, b), at(b, a), at(a, a)],
-        });
+        };
+        out.push((o.id, m));
     }
     out
 }
@@ -1255,7 +1551,9 @@ fn align_auto(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: AutoParams = parse(p)?;
     let sheet = lock(&s.cameras).config().targets.clone();
     let markers = match (p.from, sheet) {
-        (Some(MarkerSource::Document), _) | (None, None) => document_markers(&s.doc),
+        (Some(MarkerSource::Document), _) | (None, None) => {
+            document_markers(&s.doc).into_iter().map(|m| m.1).collect()
+        }
         (_, Some(t)) => t.markers,
         (Some(MarkerSource::Sheet), None) => Vec::new(),
     };
@@ -1351,6 +1649,27 @@ pub(crate) fn register_all(r: &mut Registry) {
     );
     add::<CaptureSaveParams, FileResult>(r, "camera.capture_save", "Zapisz zdjęcie z kamery", "Robi zdjęcie, surowe albo zrektyfikowane, i zapisuje je w pełnej rozdzielczości do pliku PNG.", Design, false, &["REQ-12-022"], camera_capture_save);
     add::<UpdateParams, OverlayInfo>(r, "camera.overlay_update", "Aktualizuj nakładkę", "Robi zdjęcia wyrównanymi kamerami i pokazuje obraz stołu pod projektem. Kilka kamer jest zszywanych w jeden obraz.", Design, false, &["REQ-03-005", "REQ-12-011", "REQ-12-023", "REQ-15-076"], overlay_update);
+    add::<ScanParams, ScanPlan>(r, "camera.scan_start", "Rozpocznij skanowanie stołu", "Kamera na głowicy: podaje położenia głowicy, z których zdjęcia pokryją cały stół. Głowicę przesuwa device.set_position, a zdjęcia dokłada camera.scan_shot.", Design, false, &["REQ-12-017"], scan_start);
+    add::<NoParams, ScanShot>(
+        r,
+        "camera.scan_shot",
+        "Zdjęcie do skanowania",
+        "Dokłada do skanowania zdjęcie zrobione w bieżącej pozycji głowicy. Głowica musi stać.",
+        Design,
+        false,
+        &["REQ-12-017"],
+        scan_shot,
+    );
+    add::<NoParams, OverlayInfo>(
+        r,
+        "camera.scan_finish",
+        "Zakończ skanowanie stołu",
+        "Składa zdjęcia w jeden obraz stołu i pokazuje go pod projektem.",
+        Design,
+        false,
+        &["REQ-12-017"],
+        scan_finish,
+    );
     add::<LookParams, OverlayInfo>(
         r,
         "camera.overlay_set",

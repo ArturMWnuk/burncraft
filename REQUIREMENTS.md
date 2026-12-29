@@ -75,18 +75,18 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
 | 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 5 | 2 |
-| 11 | 42 | 35 | 7 | 0 | 5 | 0 | 0 | 29 | 8 |
-| 12 | 26 | 26 | 0 | 0 | 12 | 4 | 0 | 5 | 5 |
+| 11 | 42 | 35 | 7 | 0 | 9 | 0 | 0 | 25 | 8 |
+| 12 | 26 | 26 | 0 | 0 | 13 | 7 | 0 | 1 | 5 |
 | 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 52 | 51 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
-| 15 | 108 | 108 | 0 | 0 | 88 | 0 | 0 | 20 | 0 |
+| 15 | 108 | 108 | 0 | 0 | 89 | 0 | 0 | 19 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
 | 17 | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 7 | 0 |
 | 18 | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 11 | 2 |
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 14 | 5 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 756 | 4 | 4 | 276 | 108 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 762 | 7 | 4 | 267 | 108 |
 
 ### Etapy
 
@@ -97,7 +97,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
 | M4 | 170 | 166 | in_progress |
-| M5 | 108 | 77 | planned |
+| M5 | 108 | 83 | planned |
 | M6 | 166 | 5 | planned |
 | M7 | 87 | 7 | planned |
 | LATER | 4 | 0 | planned |
@@ -814,10 +814,10 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-11-009 | 11 | MUST | M5 | emu | deviation | Galvo rotary marking z podzialem na plastry |
 | REQ-11-010 | 11 | MUST | M5 | emu | deviation | Galvo rotary: wizualnie edytowalny srodek wyjsciowy |
 | REQ-11-011 | 11 | MUST | M5 | auto | todo | Zmienna srednicy w custom G-code |
-| REQ-11-012 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja dwoma znacznikami |
-| REQ-11-013 | 11 | MUST | M5 | emu | todo | Print & Cut: 3/4 znaczniki z korekcja skosu i skali [POSTULAT 17] ⚠ konflikt priorytetu |
-| REQ-11-014 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja kamera |
-| REQ-11-015 | 11 | MUST | M5 | emu | todo | Print & Cut: rejestracja czerwonym punktem |
+| REQ-11-012 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja dwoma znacznikami |
+| REQ-11-013 | 11 | MUST | M5 | emu | verified | Print & Cut: 3/4 znaczniki z korekcja skosu i skali [POSTULAT 17] ⚠ konflikt priorytetu |
+| REQ-11-014 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja kamera |
+| REQ-11-015 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja czerwonym punktem |
 | REQ-11-016 | 11 | MUST | M5 | emu | deviation | Repeat marking (galvo) |
 | REQ-11-017 | 11 | MUST | M5 | emu | deviation | Split marking z przesuwem liniowym/obrotowym (galvo) |
 | REQ-11-018 | 11 | MUST | M5 | emu | todo | Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu) |
@@ -866,16 +866,16 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-12-014 | 12 | MUST | M5 | auto | verified | Kalibracja obiektywu: AprilTag z wynikiem jakosci |
 | REQ-12-015 | 12 | MUST | M5 | manual | done | Wyrownanie kamery do obszaru lasera: wzorzec wypalony + klikniecia |
 | REQ-12-016 | 12 | MUST | M5 | auto | verified | Wyrownanie kamery automatycznie przez znaczniki |
-| REQ-12-017 | 12 | MUST | M5 | manual | todo | Kamera na glowicy: skanowanie i skladanie obrazu calego stolu |
+| REQ-12-017 | 12 | MUST | M5 | manual | done | Kamera na glowicy: skanowanie i skladanie obrazu calego stolu |
 | REQ-12-018 | 12 | MUST | M5 | manual | done | Ustawienia ekspozycji, balansu bieli i ostrosci |
 | REQ-12-019 | 12 | MUST | M5 | manual | verified | Presety kamery |
 | REQ-12-020 | 12 | MUST | M5 | manual | verified | Zapis tla |
 | REQ-12-021 | 12 | MUST | M5 | manual | verified | Rozmycie tla |
 | REQ-12-022 | 12 | MUST | M5 | manual | verified | Przechwycenie surowe i zrektyfikowane |
 | REQ-12-023 | 12 | MUST | M5 | manual | verified | Aktualizacja nakladki |
-| REQ-12-024 | 12 | MUST | M5 | manual | todo | Sledzenie pozycji materialu (krawedzie, obrot) z automatycznym dopasowaniem projektu |
-| REQ-12-025 | 12 | MUST | M5 | auto | todo | Rozpoznawanie znacznikow do print&cut |
-| REQ-12-026 | 12 | MUST | M5 | manual | todo | Wykrywanie wczesniej wycietych obszarow (resztki) |
+| REQ-12-024 | 12 | MUST | M5 | manual | done | Sledzenie pozycji materialu (krawedzie, obrot) z automatycznym dopasowaniem projektu |
+| REQ-12-025 | 12 | MUST | M5 | auto | verified | Rozpoznawanie znacznikow do print&cut |
+| REQ-12-026 | 12 | MUST | M5 | manual | done | Wykrywanie wczesniej wycietych obszarow (resztki) |
 
 #### Sekcja 13
 
@@ -1198,7 +1198,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-15-074 | 15.2 | MUST | M6 | auto | todo | Narzedzie write_machine_settings {changes, confirm_token} (tier config, kopia + diff) |
 | REQ-15-075 | 15.2 | MUST | M5 | auto | verified | Narzedzie camera_capture {camera?, rectified} -> PNG |
 | REQ-15-076 | 15.2 | MUST | M5 | auto | verified | Narzedzie camera_update_overlay |
-| REQ-15-077 | 15.2 | MUST | M5 | auto | todo | Narzedzie detect_material_outline |
+| REQ-15-077 | 15.2 | MUST | M5 | auto | verified | Narzedzie detect_material_outline |
 | REQ-15-078 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://document |
 | REQ-15-079 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://object/{id} |
 | REQ-15-080 | 15.3 | MUST | M0 | auto | verified | Zasob burncraft://layer/{color} |

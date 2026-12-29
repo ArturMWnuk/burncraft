@@ -24,8 +24,10 @@ mod nodes;
 mod panels;
 mod pcb;
 mod plan;
+pub mod pnc;
 pub mod prefs;
 mod shaping;
+mod stock;
 mod structure;
 mod text;
 mod trace;
@@ -216,6 +218,8 @@ impl Registry {
         images::register_all(&mut r);
         depth::register_all(&mut r);
         camera::register_all(&mut r);
+        pnc::register_all(&mut r);
+        stock::register_all(&mut r);
         library::register_all(&mut r);
         trace::register_all(&mut r);
         text::register_all(&mut r);
@@ -309,6 +313,8 @@ pub struct Session {
     pub fonts: fonts::FontsHandle,
     /// Kamery i nakładka — współdzielone przez zakładki (ADR 0022).
     pub cameras: bc_camera::rig::RigHandle,
+    /// Print & Cut i materiał na stole: korekta położenia zadania (ADR 0023).
+    pub pnc: pnc::State,
     /// Przebiegi bieżącego zadania na urządzeniu (licznik przejść, REQ-03-054).
     pub job_map: Option<machine::JobMap>,
     /// Zadanie, po którym rekord danych zmiennych ma się przesunąć (REQ-05-032).
@@ -351,6 +357,7 @@ impl Session {
             machines: bc_drivers::Machines::default().handle(),
             fonts: Default::default(),
             cameras: Default::default(),
+            pnc: Default::default(),
             job_map: None,
             pending: None,
             clock: None,
@@ -364,6 +371,22 @@ impl Session {
         self.cameras = old.cameras.clone();
         self.device = old.device.clone();
         self
+    }
+
+    /// Opcje planu z czynną korektą położenia: każdy plan zadania musi z nich korzystać.
+    pub fn plan_options(&self) -> bc_plan::PlanOptions {
+        bc_plan::PlanOptions {
+            transform: self.pnc.active.as_ref().map(|r| r.matrix),
+            ..Default::default()
+        }
+    }
+
+    /// Czynna korekta położenia zadania dla okna: skąd jest i macierz jak w SVG.
+    pub fn correction(&self) -> Value {
+        self.pnc.active.as_ref().map_or(
+            Value::Null,
+            |r| serde_json::json!({ "origin": r.origin, "matrix": r.matrix.as_coeffs() }),
+        )
     }
 
     /// Krok długiej operacji: zgłasza postęp `done / total` (co 64 kroki) i przerywa
@@ -571,3 +594,5 @@ mod tests_m45;
 mod tests_m46;
 #[cfg(test)]
 mod tests_m51;
+#[cfg(test)]
+mod tests_m52;

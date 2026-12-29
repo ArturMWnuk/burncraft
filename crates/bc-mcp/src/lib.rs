@@ -342,6 +342,7 @@ impl Server {
         match p.get("name").and_then(Value::as_str)? {
             "camera_capture" => self.prepare_command("camera.capture", args),
             "camera_update_overlay" => self.prepare_command("camera.overlay_update", args),
+            "detect_material_outline" => self.prepare_command("stock.detect", args),
             "execute" => self.prepare_command(
                 args.get("id").and_then(Value::as_str)?,
                 args.get("params").unwrap_or(&none),
@@ -688,3 +689,5 @@ mod tests_m44;
 mod tests_m45;
 #[cfg(test)]
 mod tests_m51;
+#[cfg(test)]
+mod tests_m52;

@@ -575,6 +575,12 @@ impl Machines {
                 p.name
             ));
         }
+        if let Some(c) = self.connected_profiles.get_mut(&p.name) {
+            // czerwony punkt działa od razu, bez ponownego łączenia
+            c.pointer_offset = p.pointer_offset;
+            c.pointer_on.clone_from(&p.pointer_on);
+            c.pointer_off.clone_from(&p.pointer_off);
+        }
         match self.profiles.iter_mut().find(|q| q.name == p.name) {
             Some(q) => *q = p,
             None => self.profiles.push(p),

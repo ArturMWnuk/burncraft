@@ -27,6 +27,8 @@ import { FontManager, FontManagerHost } from "./fontmanager";
 import { CodeDialog } from "./codedialog";
 import { BedImage } from "./bedimage";
 import { CameraDialog } from "./cameradialog";
+import { PncDialog } from "./pncdialog";
+import { StockDialog } from "./stockdialog";
 import { LibraryDialog } from "./librarydialog";
 import { DataDialog } from "./datadialog";
 import { TextDialog } from "./textdialog";
@@ -116,6 +118,9 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   library = new LibraryDialog(this);
   /** Kamery, kalibracja i nakładka (REQ-03-045). */
   camera = new CameraDialog(this);
+  /** Print & Cut i materiał na stole (M5.2). */
+  pnc = new PncDialog(this);
+  stock = new StockDialog(this);
   data = new DataDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
   kerf: { layer: number; object: number; closed: boolean; points: [number, number][] }[] = [];
@@ -460,6 +465,9 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.codes.retranslate();
     this.library.retranslate();
     this.camera.retranslate();
+    this.pnc.retranslate();
+    this.stock.retranslate();
+    this.renderCorrection();
     this.data.retranslate();
     this.buildToolbar();
     if (this.scene) {
@@ -627,6 +635,10 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "library.close": () => this.library.close(),
     "camera.open": () => (this.textTool.leave(), this.camera.open()),
     "camera.close": () => this.camera.close(),
+    "pnc.open": () => (this.textTool.leave(), this.pnc.open()),
+    "pnc.close": () => this.pnc.close(),
+    "stock.open": () => (this.textTool.leave(), this.stock.open()),
+    "stock.close": () => this.stock.close(),
     "data.open": () => (this.textTool.leave(), this.data.open()),
     "data.close": () => this.data.close(),
     "font.open": () => (this.textTool.leave(), this.fontManager.open()),
@@ -709,6 +721,9 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.codes.refresh();
         this.library.refresh();
         this.camera.refresh();
+        this.pnc.refresh();
+        this.stock.refresh();
+        this.renderCorrection();
         this.data.refresh();
         this.panels.update(s);
         this.renderTabs(s);
@@ -754,6 +769,19 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     });
     drawRulers($("ruler-top"), $("ruler-left"), this.view, this.cursor);
     this.status();
+  }
+
+  /** Stały wskaźnik, że zadanie jest przesunięte względem projektu. */
+  private renderCorrection() {
+    const box = $("correction");
+    const c = this.scene?.correction;
+    box.hidden = !c;
+    if (!c) return box.replaceChildren();
+    const win = c.origin === "marks" ? "pnc.open" : "stock.open";
+    box.replaceChildren(
+      h("span", {}, t(`correction-${c.origin}`)),
+      h("button", { type: "button", "data-testid": "correction-open", "data-command": win, title: t("correction-open.title"), onclick: () => this.exec(win) }, t("correction-open")),
+      h("button", { type: "button", "data-testid": "correction-clear", "data-command": "pnc.clear", title: t("correction-clear.title"), onclick: () => void this.run("pnc.clear") }, t("correction-clear")));
   }
 
   /** Aktualny rozmiar kanwy (ResizeObserver zgłasza zmianę dopiero w następnej klatce). */
@@ -1318,6 +1346,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("library.open", "tb-library", "library", {}, "library-btn"),
       win("camera.open", "tb-camera", "camera", {}, "camera-btn"),
       cmd("camera.overlay_update", "tb-overlay", "overlay"),
+      win("pnc.open", "tb-pnc", "pnc", {}, "pnc-btn"),
+      win("stock.open", "tb-stock", "stock", {}, "stock-btn"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),
       sep(),

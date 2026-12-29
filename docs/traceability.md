@@ -652,10 +652,10 @@
 | REQ-11-009 | M5 | deviation |  |  |
 | REQ-11-010 | M5 | deviation |  |  |
 | REQ-11-011 | M5 | todo |  |  |
-| REQ-11-012 | M5 | todo |  |  |
-| REQ-11-013 | M5 | todo |  |  |
-| REQ-11-014 | M5 | todo |  |  |
-| REQ-11-015 | M5 | todo |  |  |
+| REQ-11-012 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_012_two_marks_measured_by_head`<br>`crates/bc-commands/src/tests_m52.rs::req_11_012_bad_measurements_are_refused`<br>`crates/bc-commands/src/tests_m52.rs::req_11_012_own_marks_and_printable_file`<br>`crates/bc-geom/tests/register.rs::req_11_012_two_marks_give_rotation_shift_and_scale`<br>`web/e2e/pnc.spec.ts::req_11_012_req_11_015_marks_measured_with_head_and_pointer` |  |
+| REQ-11-013 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_013_correction_reaches_plan_preview_and_export`<br>`crates/bc-commands/src/tests_m52.rs::req_11_013_images_follow_the_correction`<br>`crates/bc-geom/tests/register.rs::req_11_013_three_and_four_marks_correct_skew_and_scale`<br>`crates/bc-geom/tests/register.rs::req_11_013_useless_points_are_refused`<br>`web/e2e/pnc.spec.ts::req_11_013_req_11_014_req_12_025_camera_and_placed_outline` |  |
+| REQ-11-014 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_014_req_12_025_camera_finds_printed_marks`<br>`web/e2e/pnc.spec.ts::req_11_013_req_11_014_req_12_025_camera_and_placed_outline` |  |
+| REQ-11-015 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_015_red_pointer_offset_is_used`<br>`web/e2e/pnc.spec.ts::req_11_012_req_11_015_marks_measured_with_head_and_pointer` |  |
 | REQ-11-016 | M5 | deviation |  |  |
 | REQ-11-017 | M5 | deviation |  |  |
 | REQ-11-018 | M5 | todo |  |  |
@@ -699,16 +699,16 @@
 | REQ-12-014 | M5 | verified | `crates/bc-camera/tests/calibration.rs::req_12_014_apriltag_grid_recovers_the_lens_and_reports_quality`<br>`crates/bc-commands/src/tests_m51.rs::req_12_014_lens_calibration_by_command` |  |
 | REQ-12-015 | M5 | done | `crates/bc-camera/tests/calibration.rs::req_12_015_clicks_place_the_camera_over_the_bed`<br>`crates/bc-commands/src/tests_m51.rs::req_12_015_alignment_from_clicks`<br>`web/e2e/camera.spec.ts::req_12_015_alignment_by_clicking_crosses` | docs/procedures/M5-gui-checks.md |
 | REQ-12-016 | M5 | verified | `crates/bc-camera/tests/calibration.rs::req_12_016_tags_are_read_in_every_orientation_and_in_negative`<br>`crates/bc-commands/src/tests_m51.rs::req_12_016_auto_alignment_and_overlay_end_to_end`<br>`web/e2e/camera.spec.ts::req_12_016_req_03_005_auto_alignment_and_overlay_on_canvas` |  |
-| REQ-12-017 | M5 | todo |  |  |
+| REQ-12-017 | M5 | done | `crates/bc-camera/tests/table.rs::req_12_017_head_camera_builds_the_whole_bed`<br>`crates/bc-commands/src/tests_m52.rs::req_12_017_head_camera_scans_the_bed`<br>`web/e2e/pnc.spec.ts::req_12_017_scan_with_camera_on_head` | docs/procedures/M5-gui-checks.md |
 | REQ-12-018 | M5 | done | `crates/bc-commands/src/tests_m51.rs::req_12_018_controls_and_presets`<br>`web/e2e/camera.spec.ts::req_12_018_late_answer_does_not_undo_a_change`<br>`web/e2e/camera.spec.ts::req_12_018_req_12_019_usb_controls_and_presets` | docs/procedures/M5-gui-checks.md |
 | REQ-12-019 | M5 | verified | `crates/bc-camera/tests/sources.rs::req_12_019_settings_survive_a_restart_and_a_broken_file_is_kept`<br>`web/e2e/camera.spec.ts::req_12_018_req_12_019_usb_controls_and_presets` | docs/procedures/M5-gui-checks.md |
 | REQ-12-020 | M5 | verified |  | docs/procedures/M5-gui-checks.md |
 | REQ-12-021 | M5 | verified | `crates/bc-camera/tests/calibration.rs::req_12_021_blur_smooths_and_keeps_transparency` | docs/procedures/M5-gui-checks.md |
 | REQ-12-022 | M5 | verified | `crates/bc-camera/tests/calibration.rs::req_12_022_rectified_picture_shows_the_bed_in_millimetres`<br>`crates/bc-camera/tests/sources.rs::req_12_022_picture_from_disk_is_read_again_every_time`<br>`crates/bc-commands/src/tests_m51.rs::req_12_022_capture_raw_and_rectified`<br>`web/e2e/camera.spec.ts::req_03_045_req_12_022_camera_window` | docs/procedures/M5-gui-checks.md |
 | REQ-12-023 | M5 | verified | `crates/bc-camera/tests/calibration.rs::req_12_023_material_height_moves_the_picture`<br>`crates/bc-host/tests/host.rs::req_12_023_camera_overlay_reaches_the_window` | docs/procedures/M5-gui-checks.md |
-| REQ-12-024 | M5 | todo |  |  |
-| REQ-12-025 | M5 | todo |  |  |
-| REQ-12-026 | M5 | todo |  |  |
+| REQ-12-024 | M5 | done | `crates/bc-camera/tests/table.rs::req_12_024_moved_sheet_is_tracked`<br>`crates/bc-commands/src/tests_m52.rs::req_12_024_req_12_026_material_on_the_bed`<br>`web/e2e/pnc.spec.ts::req_12_024_req_12_026_material_window` | docs/procedures/M5-gui-checks.md |
+| REQ-12-025 | M5 | verified | `crates/bc-camera/tests/table.rs::req_12_025_crosses_and_dots_are_found_to_a_tenth_of_a_mm`<br>`crates/bc-commands/src/tests_m52.rs::req_11_014_req_12_025_camera_finds_printed_marks`<br>`crates/bc-geom/tests/register.rs::req_12_025_unnumbered_marks_are_matched`<br>`web/e2e/pnc.spec.ts::req_11_013_req_11_014_req_12_025_camera_and_placed_outline` |  |
+| REQ-12-026 | M5 | done | `crates/bc-camera/tests/table.rs::req_12_026_cut_out_places_are_holes`<br>`crates/bc-commands/src/tests_m52.rs::req_12_024_req_12_026_material_on_the_bed`<br>`web/e2e/pnc.spec.ts::req_12_024_req_12_026_material_window` | docs/procedures/M5-gui-checks.md |
 | REQ-13-001 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_001_002_003_077_connect_capabilities_status` |  |
 | REQ-13-002 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_001_002_003_077_connect_capabilities_status`<br>`crates/bc-drivers/tests/hardware_m25.rs::req_13_002_detect_two_trees_from_machine_line` |  |
 | REQ-13-003 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_13_001_002_003_077_connect_capabilities_status`<br>`crates/bc-drivers/tests/driver_grbl.rs::req_13_003_parse_status_formats`<br>`crates/bc-drivers/tests/hardware_m25.rs::req_13_003_alarm_cleared_after_unlock_from_console`<br>`crates/bc-drivers/tests/hardware_m25.rs::req_13_003_alarm_cleared_after_homing` |  |
@@ -1016,7 +1016,7 @@
 | REQ-15-074 | M6 | todo |  |  |
 | REQ-15-075 | M5 | verified | `crates/bc-mcp/src/tests_m51.rs::req_15_075_req_15_076_camera_tools` |  |
 | REQ-15-076 | M5 | verified | `crates/bc-mcp/src/tests_m51.rs::req_15_075_req_15_076_camera_tools` |  |
-| REQ-15-077 | M5 | todo |  |  |
+| REQ-15-077 | M5 | verified | `crates/bc-camera/tests/table.rs::req_15_077_outline_and_angle_of_a_sheet`<br>`crates/bc-camera/tests/table.rs::req_15_077_empty_bed_picture_helps_with_uneven_light`<br>`crates/bc-camera/tests/table.rs::req_15_077_several_sheets_and_a_sheet_past_the_edge`<br>`crates/bc-mcp/src/tests_m52.rs::req_15_077_detect_material_outline` |  |
 | REQ-15-078 | M0 | verified | `crates/bc-mcp/src/tests.rs::req_15_078_to_082_resources` |  |
 | REQ-15-079 | M0 | verified | `crates/bc-mcp/src/tests.rs::req_15_078_to_082_resources` |  |
 | REQ-15-080 | M0 | verified | `crates/bc-mcp/src/tests.rs::req_15_078_to_082_resources` |  |

@@ -4,6 +4,7 @@
 //! * [`frame`] — klatki i kodeki,
 //! * [`detect`] — wzorce kalibracji i znaczniki,
 //! * [`lens`], [`align`] — obiektyw, wyrównanie do stołu, obraz stołu i zszywanie,
+//! * [`marks`], [`stock`] — znaczniki Print & Cut i arkusz materiału na obrazie stołu,
 //! * [`rig`] — kamery z ustawieniami, współdzielone przez zakładki programu.
 
 pub mod align;
@@ -11,9 +12,11 @@ pub mod config;
 pub mod detect;
 pub mod frame;
 pub mod lens;
+pub mod marks;
 pub mod math;
 pub mod mjpeg;
 pub mod rig;
+pub mod stock;
 pub mod stream;
 pub mod usb;
 

@@ -362,11 +362,24 @@ pub(crate) fn run_plan(s: &mut Session, p: &PlanJobParams) -> Result<bc_plan::Jo
             return Err(invalid("power_limit: 0–100"));
         }
     }
+    if let Some(r) = &s.pnc.active {
+        crate::pnc::check_start(s)?;
+        if p.selection_origin {
+            return Err(CmdError::new(
+                "invalid_state",
+                format!(
+                    "zadanie ma stałe położenie na stole ({}) — wyłącz korektę (pnc.clear), żeby liczyć od rogu zaznaczenia",
+                    r.origin.name()
+                ),
+            ));
+        }
+    }
     let opts = bc_plan::PlanOptions {
         selection,
         selection_origin: p.selection_origin,
         threads: p.threads.unwrap_or(0),
         power_limit: p.power_limit,
+        ..s.plan_options()
     };
     let mut planner = std::mem::take(&mut s.planner);
     let res = {
@@ -382,10 +395,24 @@ pub(crate) fn run_plan(s: &mut Session, p: &PlanJobParams) -> Result<bc_plan::Jo
         })
     };
     s.planner = planner;
-    res.map_err(|e| match e {
+    let mut job = res.map_err(|e| match e {
         bc_plan::PlanError::Cancelled => CmdError::new("cancelled", "anulowano"),
         bc_plan::PlanError::Invalid(m) => CmdError::new("failed", m),
-    })
+    })?;
+    if let Some(r) = &s.pnc.active {
+        let k = bc_geom::register::parts(r.matrix);
+        job.warnings.push(bc_plan::Warning::new(
+            "position_correction",
+            format!(
+                "zadanie jest przesunięte i obrócone o {:.2}° ({}) — wyłącz korektę, jeśli arkusz się zmienił",
+                k.rotation,
+                r.origin.name()
+            ),
+            None,
+            Vec::new(),
+        ));
+    }
+    Ok(job)
 }
 
 /// Raport planu (wspólny dla polecenia `plan.job`, CLI i MCP `plan_job`).

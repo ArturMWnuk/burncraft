@@ -62,6 +62,12 @@ const PASS_THROUGH: &[(&str, &str, &str, &str)] = &[
         "Robi zdjęcia wyrównanymi kamerami i pokazuje obraz stołu pod projektem (height = grubość materiału w mm). Obraz do obejrzenia zwraca camera_capture z rectified=true.",
     ),
     (
+        "detect_material_outline",
+        "stock.detect",
+        "Znajdź obrys materiału",
+        "Rozpoznaje arkusze na zdjęciu stołu z wyrównanej kamery: obrys, prostokąt z obrotem, wielkość i wcześniej wycięte miejsca, wszystko w mm w układzie projektu. source=overlay używa obrazu, który już jest pod projektem.",
+    ),
+    (
         "transform",
         "object.transform",
         "Transformacja",

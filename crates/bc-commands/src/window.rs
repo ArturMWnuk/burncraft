@@ -620,6 +620,34 @@ pub(crate) fn register_all(r: &mut Registry) {
     );
     add_req::<Empty, Empty>(
         r,
+        "pnc.open",
+        "Print & Cut",
+        "Otwiera okno Print & Cut: znaczniki, pomiar głowicą, czerwonym punktem albo kamerą i korekta położenia zadania.",
+        &["REQ-01-029", "REQ-11-012", "REQ-11-013"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "pnc.close",
+        "Zamknij okno Print & Cut",
+        "Zamyka okno Print & Cut. Czynna korekta zostaje.",
+        &["REQ-01-029", "REQ-11-012", "REQ-11-013"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "stock.open",
+        "Materiał",
+        "Otwiera okno Materiał: arkusze na stole, wycięte miejsca i dopasowanie zadania do materiału.",
+        &["REQ-01-029", "REQ-12-024", "REQ-12-026"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "stock.close",
+        "Zamknij okno Materiał",
+        "Zamyka okno Materiał i kończy śledzenie. Czynna korekta zostaje.",
+        &["REQ-01-029", "REQ-12-024", "REQ-12-026"],
+    );
+    add_req::<Empty, Empty>(
+        r,
         "library.open",
         "Biblioteka grafik",
         "Otwiera okno Biblioteka grafik: miniatury, kategorie, wstawianie i zapis zaznaczenia.",

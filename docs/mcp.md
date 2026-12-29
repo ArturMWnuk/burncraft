@@ -94,6 +94,7 @@ burncraft-cli mcp --connect 7984
 | `add_text {text, x?, y?, font?, size?, align?, frame?, path_id?, …}` | edytowalny tekst; `size` to wysokość wielkiej litery w mm, `frame` zawija wiersze, `path_id` układa tekst na ścieżce. Nazwy fontów podaje `font.list` (jak `text.add`) |
 | `camera_capture {camera?, rectified?, max_size?}` | zdjęcie z kamery jako PNG; `rectified: true` daje obraz stołu w mm (`bbox`, `px_per_mm`) po wyrównaniu albo obraz bez zniekształceń po samej kalibracji |
 | `camera_update_overlay {cameras?, height?}` | robi zdjęcia wyrównanymi kamerami i pokazuje obraz stołu pod projektem; `height` = grubość materiału w mm |
+| `detect_material_outline {camera?, source?, height?, min_area?, min_hole?, smooth?}` | arkusze na zdjęciu stołu z wyrównanej kamery: obrys, prostokąt z obrotem i wycięte miejsca w mm (jak `stock.detect`); `source: overlay` bierze obraz spod projektu |
 | `add_barcode {symbology, data, x?, y?, module?, variable?, …}` | kod kreskowy, kod 2D albo znacznik AprilTag/ArUco; rodzaje podaje `code.list` (jak `code.add`) |
 | `create_material_test {kind, …}` | rysuje płytkę testową; **niczego nie wypala** (jak `test.create`) |
 
@@ -163,6 +164,16 @@ Biblioteka grafik (ADR 0021 §4):
 - `camera.control_set {camera?, name, value?, auto?}`, `camera.preset_save | preset_apply | preset_remove {camera?, preset}` — regulacje i presety.
 - `camera.pattern {kind: chessboard|dots|apriltag, cols?, rows?, step?, x?, y?}` — wzorzec kalibracji, `camera.pattern_bed {margin?, marker?, layer?}` — arkusz wyrównania w projekcie. `camera.calibrate_add {camera?, kind, cols?, rows?, step?}` dodaje zdjęcie wzorca.
 - Dodawanie i usuwanie kamer, liczenie kalibracji i wyrównanie (`camera.save`, `camera.remove`, `camera.calibrate_solve`, `camera.calibrate_clear`, `camera.align`, `camera.align_auto`, `camera.align_clear`) mają poziom `config`, więc robi to użytkownik w oknie Kamera, a nie agent.
+- `camera.scan_start {camera?, overlap?, area?, height?}` podaje pozycje głowicy, `camera.scan_shot` dokłada zdjęcie z bieżącej pozycji, `camera.scan_finish` pokazuje złożony obraz. Głowicę przesuwa `device.set_position`.
+
+**Print & cut i materiał** (M5.2, ADR 0023; przez `execute`):
+- `pnc.status` (poziom `read`) — znaczniki z pomiarami i czynna korekta: obrót, skala, skos, błąd w mm, ostrzeżenia.
+- `pnc.marks_add {count?: 2–4, kind?: tag|cross|dot, size?, margin?}`, `pnc.mark_use {ids?, on?}`, `pnc.marks_save {path}` — znaczniki wokół projektu, własne obiekty jako znaczniki, plik SVG do druku.
+- `pnc.measure {mark, from: head|pointer|point, at?}`, `pnc.forget {mark?}`, `pnc.detect {camera?, source?, height?}` — położenie znaczników na stole.
+- `pnc.apply {mode?: auto|rigid|similarity|affine}`, `pnc.clear` — korekta całego zadania. Projekt się nie zmienia, a plan ma ostrzeżenie `position_correction`.
+- `pnc.go {mark, pointer?}`, `pnc.pointer {on}` — ruch głowicy i czerwony punkt (poziom `motion`).
+- `stock.detect` (poziom `read`), `stock.check` (poziom `read`; obiekty poza materiałem), `stock.add` (obrys na warstwie pomocniczej), `stock.empty {clear?}` (obraz pustego stołu do porównania).
+- `stock.reference {clear?}`, `stock.follow {to: reference|corner}` — zadanie idzie za zapamiętanym arkuszem albo staje w rogu arkusza prostokątnego.
 - Bez `camera` polecenie używa jedynej kamery bieżącego urządzenia; gdy jest ich kilka, błąd podaje nazwy. Zdjęcie może pokazywać wnętrze pomieszczenia: klient MCP odpowiada za to, dokąd je wyśle.
 
 **Kody i dane zmienne** (M4.5, ADR 0020; przez `execute`):

@@ -39,6 +39,8 @@ const DARK = {
   kerf: [0.25, 0.9, 0.95, 0.85] as Rgba,
   /** Położenie głowicy lasera (REQ-03-004). */
   head: [1, 0.25, 0.25, 1] as Rgba,
+  /** Miejsce zadania po korekcie położenia (Print & Cut). */
+  placed: [1, 0.45, 0.85, 1] as Rgba,
   /** Linijki (CSS): tło, podziałka, opisy, znacznik kursora. */
   ruler: { bg: "#26282c", tick: "#6b7078", text: "#a9adb4", cursor: "#5aa7ff" },
 };
@@ -56,6 +58,7 @@ const LIGHT: typeof DARK = {
   node: [0.15, 0.16, 0.18, 1],
   kerf: [0, 0.55, 0.65, 0.9],
   head: [0.85, 0.05, 0.05, 1],
+  placed: [0.8, 0, 0.55, 1],
   ruler: { bg: "#eceef1", tick: "#8a9099", text: "#4b5059", cursor: "#1f6fd1" },
 };
 
@@ -122,6 +125,10 @@ export class Renderer {
   private ranges = new Map<number, [number, number]>();
   private vertexCount = 0;
   private moveKey = "";
+  /** Obrys zadania po korekcie: bufor, liczba wierzchołków i macierz, dla której powstał. */
+  private placedBuf: WebGLBuffer;
+  private placedCount = 0;
+  private placedKey = "";
 
   constructor(private canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true, alpha: false, stencil: true });
@@ -137,6 +144,7 @@ export class Renderer {
     this.colorBuf = gl.createBuffer()!;
     this.moveBuf = gl.createBuffer()!;
     this.dynBuf = gl.createBuffer()!;
+    this.placedBuf = gl.createBuffer()!;
     this.vao = gl.createVertexArray()!;
     this.sceneVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.sceneVao);
@@ -190,6 +198,7 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, pos.subarray(0, v * 2), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.colorBuf);
     gl.bufferData(gl.ARRAY_BUFFER, col.subarray(0, v * 4), gl.STATIC_DRAW);
+    this.placedKey = "";
     this.moveKey = "\u0000"; // flagi przesuwania do przeliczenia
   }
 
@@ -291,6 +300,7 @@ export class Renderer {
       gl.bindVertexArray(this.vao);
     }
 
+    this.placed(scene);
     // ramka zaznaczenia (z marginesem 3 px)
     const sb = selectionBox(scene);
     if (sb) {
@@ -337,6 +347,34 @@ export class Renderer {
       const m = 4 / view.scale;
       this.dyn(gl.LINE_LOOP, [x - m, y - m, x + m, y - m, x + m, y + m, x - m, y + m], THEME.snap);
     }
+  }
+
+  /** Obrys tego, co zostanie wypalone, w miejscu po korekcie położenia. */
+  private placed(scene: Scene) {
+    const m = scene.correction?.matrix;
+    if (!m) return;
+    const gl = this.gl;
+    const key = m.join(",");
+    if (key !== this.placedKey) {
+      const off = new Set(scene.layers.filter((l) => !l.output || !l.show).map((l) => l.index));
+      const pts: number[] = [];
+      for (const o of scene.objects) {
+        if (!o.visible || o.helper) continue;
+        o.polylines.forEach((p, i) => {
+          if (off.has(o.polyline_layers[i] ?? o.layer)) return;
+          for (let k = 0; k + 3 < p.length; k += 2)
+            for (const j of [k, k + 2]) pts.push(m[0] * p[j] + m[2] * p[j + 1] + m[4], m[1] * p[j] + m[3] * p[j + 1] + m[5]);
+        });
+      }
+      this.placedKey = key;
+      this.placedCount = pts.length / 2;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.placedBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+    }
+    if (!this.placedCount) return;
+    this.bindAttr(this.placedBuf);
+    gl.uniform4fv(this.loc.color, THEME.placed);
+    gl.drawArrays(gl.LINES, 0, this.placedCount);
   }
 
   private bindAttr(buf: WebGLBuffer) {

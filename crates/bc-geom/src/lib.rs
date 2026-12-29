@@ -9,6 +9,7 @@ pub mod cut;
 pub mod nodes;
 pub mod ops;
 pub mod pcb;
+pub mod register;
 pub mod shaping;
 
 pub use kurbo::{Affine, BezPath, ParamCurve, ParamCurveNearest, PathEl, Point, Rect, Shape, Vec2};

@@ -1,6 +1,6 @@
 # Procedury ręczne GUI — etap M5
 
-Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/camera.spec.ts`. Zrzuty (2026-12-29) robi `web/e2e/procedures-m5.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
+Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/camera.spec.ts` i `web/e2e/pnc.spec.ts`. Zrzuty (2026-12-29) robi `web/e2e/procedures-m5.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
 
 ```bash
 BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m5
@@ -42,9 +42,50 @@ Obejmuje też REQ-12-001, REQ-12-002, REQ-12-003 i REQ-12-004 (źródła), REQ-1
 
 Wynik (2026-12-29): **zgodne** na obrazach wygenerowanych. Zrzuty obejrzano. Przegląd wykrył dwie usterki, poprawione przed zatwierdzeniem: wskazane krzyżyki były prawie niewidoczne, a przy „Wszystkie naraz” nie było wiadomo, której kamery dotyczą ustawienia.
 
+## REQ-11-012 — okno Print & Cut
+
+Obejmuje też REQ-11-013 (3 i 4 znaczniki), REQ-11-014 (kamera), REQ-11-015 (czerwony punkt) i REQ-12-025 (rozpoznawanie znaczników).
+
+1. Na pasku głównym wybierz „Print & Cut”, a potem „Dodaj znaczniki”. Znaczniki pojawiają się wokół projektu. „Zapisz do druku…” zapisuje je do SVG w skali 1:1.
+2. Wydrukuj grafikę ze znacznikami w skali 100% i połóż arkusz na stole.
+3. Zmierz znaczniki. Głowicą: „Jedź”, popraw strzałkami, „Tu jest”. Czerwonym punktem: „Jedź punktem”, popraw, „Tu świeci”. Kamerą: „Znajdź kamerą”.
+4. Wybierz „Zastosuj”. Okno podaje obrót, przesunięcie, skalę, skos i błąd w mm.
+5. Zamknij okno. Na kanwie jest pasek z informacją o korekcie i różowy obrys w miejscu, w którym pójdzie laser. „Wyłącz” przywraca położenie z projektu.
+
+| Stan | Zrzut |
+|---|---|
+| znaczniki znalezione kamerą i czynna korekta | ![print & cut](img/m5/pnc.png) |
+| wersja angielska | ![print & cut, angielski](img/m5/pnc-en.png) |
+| kanwa: wydruk na nakładce i różowy obrys zadania | ![kanwa](img/m5/pnc-canvas.png) |
+
+## REQ-12-024 i REQ-12-026 — okno Materiał
+
+1. Na pasku głównym wybierz „Materiał”, a potem „Zrób zdjęcie i znajdź”. Rysunek pokazuje arkusz, wycięte miejsca i projekt.
+2. Obiekty poza arkuszem albo na wyciętym miejscu są czerwone, a okno podaje ich liczbę.
+3. Wybierz „Zapamiętaj arkusz”, przesuń i obróć materiał, potem wybierz „Dopasuj teraz”. Projekt na rysunku leży na arkuszu tak samo jak przedtem.
+4. „Śledź arkusz na bieżąco” powtarza dopasowanie, dopóki okno jest otwarte.
+5. „Zero projektu w rogu arkusza” ustawia punkt 0, 0 projektu w lewym dolnym rogu arkusza prostokątnego.
+
+| Stan | Zrzut |
+|---|---|
+| resztka z wyciętym miejscem i obiekt, który w nie wchodzi | ![materiał](img/m5/stock.png) |
+| zadanie dopasowane do obróconego arkusza | ![dopasowanie](img/m5/stock-follow.png) |
+
+## REQ-12-017 — kamera na głowicy
+
+1. W oknie Kamera zaznacz „Kamera na głowicy”, zapisz i wyrównaj kamerę do stołu.
+2. Zakładka „Nakładka”: usuń przeszkody ze stołu i wybierz „Skanuj cały stół”. Głowica jedzie po kolejnych pozycjach, a okno liczy zdjęcia. „Przerwij skanowanie” zatrzymuje ruch.
+3. Pod projektem pojawia się obraz całego stołu.
+
+| Stan | Zrzut |
+|---|---|
+| obraz złożony na emulatorze maszyny | ![skanowanie](img/m5/scan.png) |
+
+Wynik (2026-12-29): **zgodne** na emulatorze GRBL i obrazach wygenerowanych. Zrzuty obejrzano. Przegląd wykrył usterki poprawione przed zatwierdzeniem: wynik korekty był poza widoczną częścią okna, przesunięcie dotyczyło punktu 0, 0 zamiast środka projektu, a program nie korzystał z wyciętych miejsc przy wyborze obrotu.
+
 ## Do sprawdzenia na prawdziwej kamerze
 
-Te kroki wykonuje zleceniodawca. Do tego czasu REQ-12-001, 002, 015 i 018 mają status `done`, a nie `verified`.
+Te kroki wykonuje zleceniodawca. Do tego czasu REQ-12-001, 002, 015, 017, 018, 024 i 026 mają status `done`, a nie `verified`.
 
 | Krok | Oczekiwany wynik | Wynik |
 |---|---|---|
@@ -56,5 +97,10 @@ Te kroki wykonuje zleceniodawca. Do tego czasu REQ-12-001, 002, 015 i 018 mają 
 | Wypal arkusz wyrównania i wyrównaj kamerę | okno podaje błąd w mm | — |
 | Połóż materiał, zaktualizuj nakładkę, narysuj kształt na jego krawędzi i uruchom ramkę | ramka idzie po krawędzi; zapisz odchyłkę w mm | — |
 | Kamera sieciowa, jeśli jest: MJPEG, HTTP albo RTSP | obraz jest na żywo | — |
+| Wydrukuj projekt z 4 znacznikami, połóż krzywo, znajdź znaczniki kamerą i uruchom ramkę | ramka idzie po wydruku; zapisz odchyłkę w mm | — |
+| To samo głowicą albo czerwonym punktem | jak wyżej | — |
+| Połóż resztkę materiału i wybierz „Zrób zdjęcie i znajdź” | obrys i wycięte miejsca zgadzają się z arkuszem | — |
+| Zapamiętaj arkusz, obróć go o około 10° i wybierz „Dopasuj teraz” | ramka leży na arkuszu tak samo jak przedtem; zapisz odchyłkę w mm | — |
+| Kamera na głowicy, jeśli jest: przeskanuj stół | na łączeniach zdjęć nie widać przesunięć | — |
 
 Przy wypalaniu i ramce obowiązują zwykłe zasady: okulary dobrane do lasera, wentylacja i człowiek przy maszynie przez cały czas.

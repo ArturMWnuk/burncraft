@@ -130,6 +130,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "bc-codes",
+ "bc-geom",
  "image",
  "schemars",
  "serde",

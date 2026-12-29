@@ -44,7 +44,7 @@ fn device_name(s: &Session, d: &Option<String>) -> Result<String, CmdError> {
 }
 
 /// Wykonuje operację na podłączonym urządzeniu.
-fn with<T>(
+pub(crate) fn with<T>(
     s: &Session,
     d: &Option<String>,
     f: impl FnOnce(&mut Box<dyn bc_drivers::Driver>) -> Result<T, DriverError>,
@@ -91,7 +91,7 @@ pub(crate) fn context_of(s: &Session) -> Context {
     c
 }
 
-fn profile_of(s: &Session, d: &Option<String>) -> Result<DeviceProfile, CmdError> {
+pub(crate) fn profile_of(s: &Session, d: &Option<String>) -> Result<DeviceProfile, CmdError> {
     let name = device_name(s, d)?;
     let m = s.machines.lock().expect("urządzenia");
     m.connected_profile(&name)
@@ -332,6 +332,19 @@ struct StatusResult {
     /// Położenie głowicy w układzie dokumentu (obszar roboczy, mm) wg ustawień startu;
     /// `null` przy starcie od bieżącej pozycji (REQ-03-004).
     head: Option<[f64; 2]>,
+}
+
+/// Pozycja stojącej głowicy w układzie dokumentu (start od współrzędnych bezwzględnych).
+pub(crate) fn head_position(s: &Session) -> Result<[f64; 2], CmdError> {
+    crate::pnc::check_start(s)?;
+    let st = with(s, &None, |d| Ok(d.status()))?;
+    if st.state != bc_drivers::driver::RunState::Idle {
+        return Err(CmdError::new(
+            "invalid_state",
+            "głowica musi stać w miejscu — poczekaj na koniec ruchu",
+        ));
+    }
+    Ok([st.wpos[0], st.wpos[1]])
 }
 
 /// Pozycja robocza maszyny → punkt dokumentu (odwrotność [`to_job_coords`]).
@@ -575,7 +588,12 @@ fn device_move_to_selection(s: &mut Session, p: Value) -> Result<Value, CmdError
     }
     let [x0, y0, x1, y1] = b.ok_or_else(|| invalid("zaznaczenie bez geometrii"))?;
     let (fx, fy) = p.anchor.unwrap_or(JobOrigin::Center).fractions();
-    let [x, y] = to_job_coords(s, x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy)?;
+    let mut at = bc_geom::Point::new(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy);
+    if let Some(r) = &s.pnc.active {
+        // tam, gdzie zaznaczenie zostanie wypalone
+        at = r.matrix * at;
+    }
+    let [x, y] = to_job_coords(s, at.x, at.y)?;
     with(s, &p.device, |d| d.move_to(Some(x), Some(y), None, None))?;
     ok(json!({ "x": x, "y": y }))
 }
@@ -1338,7 +1356,7 @@ fn macro_run(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 // ---------- rejestracja ----------
 
 #[allow(clippy::too_many_arguments)]
-fn reg(
+pub(crate) fn reg(
     r: &mut Registry,
     id: &'static str,
     title: &'static str,

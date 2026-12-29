@@ -7,11 +7,12 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use crate::align::{bed_image, Bed, Look, Rgba};
+use crate::align::{bed_image, Bed, Look, Mosaic, Rgba};
 use crate::config::{Camera, Config, OverlayLook, MAX_CAMERAS};
 use crate::detect::Pattern;
 use crate::frame::Frame;
 use crate::lens::{View, MAX_VIEWS};
+use crate::math::P2;
 use crate::stream::{Grab, Hub};
 use crate::CameraError;
 
@@ -41,6 +42,13 @@ pub struct Overlay {
     pub cameras: Vec<String>,
 }
 
+impl Overlay {
+    /// Obraz bez rozmycia.
+    pub fn image(&self) -> Arc<Rgba> {
+        self.image.clone()
+    }
+}
+
 #[derive(Default)]
 pub struct Rig {
     cfg: Config,
@@ -50,6 +58,17 @@ pub struct Rig {
     views: BTreeMap<String, Views>,
     overlay: Option<Overlay>,
     version: u64,
+    /// Trwające skanowanie stołu kamerą na głowicy.
+    pub scan: Option<Scan>,
+    /// Pusty stół do porównania przy szukaniu materiału: obszar i obraz.
+    pub empty: Option<([f64; 4], Arc<Rgba>)>,
+}
+
+/// Skanowanie stołu: zdjęcia z kolejnych położeń głowicy składane w jeden obraz.
+pub struct Scan {
+    pub camera: String,
+    pub mosaic: Mosaic,
+    pub shots: usize,
 }
 
 /// Blokada odporna na przerwane polecenie.
@@ -246,26 +265,60 @@ impl Rig {
         self.overlay.as_ref()
     }
 
-    /// Składa nakładkę z klatek kamer wyrównanych do stołu.
-    pub fn set_overlay(
-        &mut self,
+    /// Klatka kamery z jej obiektywem i położeniem. `head` = bieżąca pozycja głowicy, potrzebna
+    /// tylko kamerze na głowicy.
+    pub fn look<'a>(
+        &'a self,
+        name: &str,
+        frame: &'a Frame,
+        head: Option<P2>,
+    ) -> Result<Look<'a>, CameraError> {
+        let c = self.camera(name)?;
+        let alignment = c.alignment.as_ref().ok_or_else(|| {
+            CameraError::Invalid(format!("kamera „{name}” nie jest wyrównana do stołu"))
+        })?;
+        let offset = if c.on_head {
+            let (Some(now), Some(then)) = (head, c.aligned_at) else {
+                return Err(CameraError::Invalid(format!(
+                    "kamera „{name}” jest na głowicy: potrzebna jest pozycja głowicy — podłącz laser i wyrównaj kamerę ponownie"
+                )));
+            };
+            [now[0] - then[0], now[1] - then[1]]
+        } else {
+            [0.0; 2]
+        };
+        Ok(Look {
+            frame,
+            lens: c.lens.as_ref(),
+            alignment,
+            offset,
+        })
+    }
+
+    /// Obraz stołu z klatek wyrównanych kamer.
+    pub fn table(
+        &self,
         frames: &[(String, Frame)],
         bbox: [f64; 4],
         height: f64,
-    ) -> Result<&Overlay, CameraError> {
-        let mut looks = Vec::new();
-        for (n, f) in frames {
-            let c = self.camera(n)?;
-            looks.push(Look {
-                frame: f,
-                lens: c.lens.as_ref(),
-                alignment: c.alignment.as_ref().ok_or_else(|| {
-                    CameraError::Invalid(format!("kamera „{n}” nie jest wyrównana do stołu"))
-                })?,
-            });
-        }
+        head: Option<P2>,
+    ) -> Result<(Rgba, Bed), CameraError> {
+        let looks = frames
+            .iter()
+            .map(|(n, f)| self.look(n, f, head))
+            .collect::<Result<Vec<_>, _>>()?;
         let bed = Bed::fit(bbox, BED_SIDE)?;
-        let image = Arc::new(bed_image(&looks, bed, height)?);
+        Ok((bed_image(&looks, bed, height)?, bed))
+    }
+
+    /// Pokazuje obraz stołu pod projektem.
+    pub fn show(
+        &mut self,
+        image: Rgba,
+        bed: Bed,
+        cameras: Vec<String>,
+    ) -> Result<&Overlay, CameraError> {
+        let image = Arc::new(image);
         let png = Arc::new(blurred(&image, bed, self.cfg.overlay.blur)?);
         self.version += 1;
         Ok(self.overlay.insert(Overlay {
@@ -273,7 +326,7 @@ impl Rig {
             png,
             bed,
             version: self.version,
-            cameras: frames.iter().map(|f| f.0.clone()).collect(),
+            cameras,
         }))
     }
 

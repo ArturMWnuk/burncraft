@@ -166,6 +166,12 @@ pub struct Camera {
     pub lens: Option<Lens>,
     #[serde(default)]
     pub alignment: Option<Alignment>,
+    /// Kamera jest przymocowana do głowicy i jeździ razem z nią.
+    #[serde(default)]
+    pub on_head: bool,
+    /// Pozycja głowicy podczas wyrównania, mm (tylko kamera na głowicy).
+    #[serde(default)]
+    pub aligned_at: Option<P2>,
 }
 
 fn yes() -> bool {

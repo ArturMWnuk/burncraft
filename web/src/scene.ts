@@ -83,6 +83,8 @@ export interface Scene {
   device?: DeviceInfo | null;
   /** Obraz stołu z kamery (REQ-03-005); `null` = nie ma. */
   camera_overlay?: CameraOverlay | null;
+  /** Czynna korekta położenia zadania (Print & Cut, dopasowanie do materiału). */
+  correction?: { origin: "marks" | "material"; matrix: [number, number, number, number, number, number] } | null;
 }
 
 export interface CameraOverlay {

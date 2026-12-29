@@ -326,6 +326,8 @@ pub fn build(
         "docs": docs,
         "device": device_info(s),
         "camera_overlay": camera_overlay(&s.cameras),
+        // czynna korekta położenia zadania albo null
+        "correction": s.correction(),
         "active": bench.active,
         "history": {
             "undo": s.history.undo_labels(),

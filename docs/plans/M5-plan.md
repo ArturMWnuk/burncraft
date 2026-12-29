@@ -66,7 +66,7 @@ Bez nowych bibliotek: STL i OBJ, MJPEG i HTTP, model obiektywu, wykrywanie szach
 
 Do podjęcia przed danym przyrostem:
 
-1. **Do domknięcia M5.1** — jaka kamera jest dostępna. REQ-12-001, 002, 015 i 018 mają status `done`: kod i testy są, ale nie sprawdzono ich na prawdziwej kamerze.
+1. **Do domknięcia M5.1** — jaka kamera jest dostępna. REQ-12-001, 002, 015, 018 oraz z M5.2 REQ-12-017, 024 i 026 mają status `done`: kod i testy są, ale nie sprawdzono ich na prawdziwej kamerze.
 2. **M5.3** — jaki rotary ma zleceniodawca i do którego lasera.
 
 Podjęte:
@@ -91,4 +91,5 @@ Przegląd według §21.3 w `docs/reviews/M5-review.md`, pełna macierz CI z fuzz
 ## Stan przyrostów
 
 - **M5.1 Kamery** — gotowe 2026-12-29 ([ADR 0022](../adr/0022-cameras.md), [procedury](../procedures/M5-gui-checks.md)). Do sprawdzenia na sprzęcie: kamera USB i jej regulacje, RTSP, wyrównanie na wypalonym arkuszu.
-- M5.2 i M5.3 — nierozpoczęte.
+- **M5.2 Print & cut i rozpoznawanie materiału** — gotowe 2026-12-29 ([ADR 0023](../adr/0023-print-and-cut.md), [procedury](../procedures/M5-gui-checks.md)). Do sprawdzenia na sprzęcie: dokładność cięcia po wydruku, rozpoznawanie prawdziwych resztek, kamera na głowicy.
+- M5.3 — nierozpoczęte.

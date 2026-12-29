@@ -110,6 +110,44 @@ impl Alignment {
         })
     }
 
+    /// Pole widzenia na stole: środek kadru i największy prostokąt wokół niego o bokach
+    /// wzdłuż osi stołu [x, y, szerokość, wysokość], mm.
+    pub fn view(&self, lens: Option<&Lens>, z: f64) -> Option<[f64; 4]> {
+        let l = lens_for(lens, self.size).ok()?;
+        let m = self.at_height(lens, z).ok()?;
+        let back = inverse(&m)?;
+        let (w, h) = (f64::from(self.size[0]), f64::from(self.size[1]));
+        let at = |x: f64, y: f64| apply(&back, l.unproject([x * w, y * h])?);
+        let c = at(0.5, 0.5)?;
+        let half = |p: P2, q: P2| [(p[0] - q[0]).abs() / 2.0, (p[1] - q[1]).abs() / 2.0];
+        let (a, b) = (
+            half(at(0.0, 0.5)?, at(1.0, 0.5)?),
+            half(at(0.5, 0.0)?, at(0.5, 1.0)?),
+        );
+        let (hw, hh) = (a[0].max(b[0]), a[1].max(b[1]));
+        let seen = |p: P2| {
+            m[6] * p[0] + m[7] * p[1] + m[8] > 0.0
+                && apply(&m, p).is_some_and(|n| {
+                    let q = l.project(n);
+                    n[0].hypot(n[1]) <= l.limit()
+                        && (0.0..=w).contains(&q[0])
+                        && (0.0..=h).contains(&q[1])
+                })
+        };
+        (20..=100)
+            .rev()
+            .map(|k| f64::from(k) / 100.0)
+            .find_map(|k| {
+                let inside = (0..=8).all(|i| {
+                    let t = f64::from(i) / 4.0 - 1.0;
+                    [[t, -1.0], [t, 1.0], [-1.0, t], [1.0, t]]
+                        .iter()
+                        .all(|e| seen([c[0] + e[0] * hw * k, c[1] + e[1] * hh * k]))
+                });
+                inside.then_some([c[0], c[1], 2.0 * hw * k, 2.0 * hh * k])
+            })
+    }
+
     /// Homografia dla płaszczyzny `z` mm nad stołem: grubszy materiał leży bliżej kamery.
     pub fn at_height(&self, lens: Option<&Lens>, z: f64) -> Result<M3, CameraError> {
         if z == 0.0 {
@@ -174,57 +212,130 @@ pub struct Look<'a> {
     pub frame: &'a Frame,
     pub lens: Option<&'a Lens>,
     pub alignment: &'a Alignment,
+    /// Przesunięcie kamery od chwili wyrównania, mm (kamera na głowicy).
+    pub offset: P2,
 }
 
-/// Obraz stołu z jednej albo kilku kamer; w częściach wspólnych obrazy przechodzą płynnie
-/// jeden w drugi. Górny wiersz obrazu to największe y.
-pub fn bed_image(looks: &[Look], bed: Bed, height: f64) -> Result<Rgba, CameraError> {
-    let [w, h] = bed.size();
-    let mut sum = vec![[0f32; 4]; w as usize * h as usize];
-    for k in looks {
-        let size = [k.frame.w, k.frame.h];
-        let lens = lens_for(k.lens, size)?;
-        let m = k.alignment.at_height(k.lens, height)?;
-        let limit = lens.limit().powi(2);
-        let (fw, fh) = (f64::from(size[0]), f64::from(size[1]));
-        for (i, s) in sum.iter_mut().enumerate() {
-            let (x, y) = (i % w as usize, i / w as usize);
-            let p = [
-                bed.bbox[0] + (x as f64 + 0.5) / bed.px_per_mm,
-                bed.bbox[3] - (y as f64 + 0.5) / bed.px_per_mm,
-            ];
-            if m[6] * p[0] + m[7] * p[1] + m[8] <= 0.0 {
-                continue;
+impl Look<'_> {
+    /// Prostokąt stołu widziany na klatce; `None`, gdy brzeg kadru nie trafia w stół.
+    fn reach(&self, lens: &Lens, m: &M3) -> Option<[f64; 4]> {
+        let (w, h) = (f64::from(self.frame.w), f64::from(self.frame.h));
+        let back = inverse(m)?;
+        let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for i in 0..=16 {
+            let t = f64::from(i) / 16.0;
+            for q in [[w * t, 0.0], [w * t, h], [0.0, h * t], [w, h * t]] {
+                let p = apply(&back, lens.unproject(q)?)?;
+                if m[6] * p[0] + m[7] * p[1] + m[8] <= 0.0 {
+                    return None;
+                }
+                let p = [p[0] + self.offset[0], p[1] + self.offset[1]];
+                b = [
+                    b[0].min(p[0]),
+                    b[1].min(p[1]),
+                    b[2].max(p[0]),
+                    b[3].max(p[1]),
+                ];
             }
-            let Some(n) = apply(&m, p) else { continue };
-            if n[0] * n[0] + n[1] * n[1] > limit {
-                continue;
-            }
-            let q = lens.project(n);
-            let Some(c) = k.frame.sample(q[0], q[1]) else {
-                continue;
-            };
-            // waga maleje do brzegu kadru, więc szwy nie są widoczne
-            let edge = (q[0].min(fw - q[0]) / fw).min(q[1].min(fh - q[1]) / fh);
-            let v = (edge.max(0.0) as f32).powi(2) + 1e-6;
-            for j in 0..3 {
-                s[j] += c[j] * v;
-            }
-            s[3] += v;
+        }
+        // brzeg kadru jest lekko wypukły między próbkami
+        let k = 0.02 * (b[2] - b[0]).max(b[3] - b[1]);
+        Some([b[0] - k, b[1] - k, b[2] + k, b[3] + k])
+    }
+}
+
+/// Obraz stołu składany z kolejnych klatek; w częściach wspólnych przechodzą płynnie jedna w
+/// drugą. Górny wiersz obrazu to największe y.
+#[derive(Debug, Clone)]
+pub struct Mosaic {
+    pub bed: Bed,
+    height: f64,
+    sum: Vec<[f32; 4]>,
+}
+
+impl Mosaic {
+    pub fn new(bed: Bed, height: f64) -> Mosaic {
+        let [w, h] = bed.size();
+        Mosaic {
+            bed,
+            height,
+            sum: vec![[0.0; 4]; w as usize * h as usize],
         }
     }
-    let data = sum
-        .iter()
-        .flat_map(|s| {
-            if s[3] > 0.0 {
-                let c = |v: f32| (v / s[3]).round().clamp(0.0, 255.0) as u8;
-                [c(s[0]), c(s[1]), c(s[2]), 255]
-            } else {
-                [0; 4]
+
+    pub fn add(&mut self, k: &Look) -> Result<(), CameraError> {
+        let [w, h] = self.bed.size();
+        let bed = self.bed;
+        let size = [k.frame.w, k.frame.h];
+        let lens = lens_for(k.lens, size)?;
+        let m = k.alignment.at_height(k.lens, self.height)?;
+        let limit = lens.limit().powi(2);
+        let (fw, fh) = (f64::from(size[0]), f64::from(size[1]));
+        let r = k.reach(&lens, &m).unwrap_or(bed.bbox);
+        let clip = |v: f64, max: u32| (v * bed.px_per_mm).clamp(0.0, f64::from(max)) as u32;
+        let (x0, x1) = (
+            clip(r[0] - bed.bbox[0], w),
+            clip(r[2] - bed.bbox[0] + 1.0, w),
+        );
+        let (y0, y1) = (
+            clip(bed.bbox[3] - r[3], h),
+            clip(bed.bbox[3] - r[1] + 1.0, h),
+        );
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let p = [
+                    bed.bbox[0] + (f64::from(x) + 0.5) / bed.px_per_mm - k.offset[0],
+                    bed.bbox[3] - (f64::from(y) + 0.5) / bed.px_per_mm - k.offset[1],
+                ];
+                if m[6] * p[0] + m[7] * p[1] + m[8] <= 0.0 {
+                    continue;
+                }
+                let Some(n) = apply(&m, p) else { continue };
+                if n[0] * n[0] + n[1] * n[1] > limit {
+                    continue;
+                }
+                let q = lens.project(n);
+                let Some(c) = k.frame.sample(q[0], q[1]) else {
+                    continue;
+                };
+                // waga maleje do brzegu kadru, więc szwy nie są widoczne
+                let edge = (q[0].min(fw - q[0]) / fw).min(q[1].min(fh - q[1]) / fh);
+                let v = (edge.max(0.0) as f32).powi(2) + 1e-6;
+                let s = &mut self.sum[(y * w + x) as usize];
+                for j in 0..3 {
+                    s[j] += c[j] * v;
+                }
+                s[3] += v;
             }
-        })
-        .collect();
-    Ok(Rgba { w, h, data })
+        }
+        Ok(())
+    }
+
+    pub fn image(&self) -> Rgba {
+        let [w, h] = self.bed.size();
+        let data = self
+            .sum
+            .iter()
+            .flat_map(|s| {
+                if s[3] > 0.0 {
+                    let c = |v: f32| (v / s[3]).round().clamp(0.0, 255.0) as u8;
+                    [c(s[0]), c(s[1]), c(s[2]), 255]
+                } else {
+                    [0; 4]
+                }
+            })
+            .collect();
+        Rgba { w, h, data }
+    }
+}
+
+/// Obraz stołu z jednej albo kilku kamer.
+pub fn bed_image(looks: &[Look], bed: Bed, height: f64) -> Result<Rgba, CameraError> {
+    let mut m = Mosaic::new(bed, height);
+    for k in looks {
+        m.add(k)?;
+    }
+    Ok(m.image())
 }
 
 /// Obraz bez zniekształceń obiektywu, w tej samej rozdzielczości.

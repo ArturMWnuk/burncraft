@@ -374,6 +374,8 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
             .unwrap_or(true),
     };
     let doc = &s.bench.active().doc;
+    // ta sama korekta położenia co w zadaniu
+    let fix = s.bench.active().plan_options();
     let source = arg_str(args, "source").unwrap_or("document");
     let mut burn = None;
     let rendered = if mode == "toolpath" && source == "gcode" {
@@ -408,7 +410,7 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
                 )
             }
         };
-        match bc_plan::plan(doc, &bc_plan::PlanOptions::default()) {
+        match bc_plan::plan(doc, &fix) {
             Ok(job) => bc_sim::render_burn(doc, &job, &opt, &laser).map(|(p, s)| {
                 burn = Some(s);
                 p
@@ -418,7 +420,7 @@ fn render_preview(s: &Server, args: &Value) -> Outcome {
             }
         }
     } else if mode == "toolpath" {
-        match bc_plan::plan(doc, &bc_plan::PlanOptions::default()) {
+        match bc_plan::plan(doc, &fix) {
             Ok(job) => bc_sim::render_toolpath(doc, &job, &opt),
             Err(e) => {
                 return Outcome::cmd_error(CmdError::new("failed", e.to_string()), None);

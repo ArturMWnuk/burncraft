@@ -676,8 +676,14 @@ pub(crate) fn plan_images(s: &Session, selection_only: bool) -> Result<Vec<PlanI
     } else {
         s.doc.world_leaves()?
     };
+    // te same miejsca co w planie zadania
+    let fix = s
+        .plan_options()
+        .transform
+        .unwrap_or(bc_geom::Affine::IDENTITY);
     let mut out = Vec::new();
     for (o, a) in leaves {
+        let a = fix * a;
         let Kind::Image {
             source,
             w,

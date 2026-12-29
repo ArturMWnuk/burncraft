@@ -48,6 +48,8 @@ struct Ctx<'a> {
 pub(crate) fn collect(
     doc: &Document,
     selection: Option<&BTreeSet<ObjectId>>,
+    // korekta położenia całego zadania
+    transform: Affine,
 ) -> Result<Vec<Item>, PlanError> {
     let mut cx = Ctx {
         doc,
@@ -59,7 +61,7 @@ pub(crate) fn collect(
         walk(
             &mut cx,
             top,
-            Affine::IDENTITY,
+            transform,
             0,
             gi,
             top,

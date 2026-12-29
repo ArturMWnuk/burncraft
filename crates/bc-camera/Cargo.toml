@@ -12,6 +12,7 @@ usb = ["dep:nokhwa", "dep:windows"]
 
 [dependencies]
 bc-codes.workspace = true
+bc-geom.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars = "1"

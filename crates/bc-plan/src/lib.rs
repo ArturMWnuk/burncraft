@@ -25,7 +25,7 @@ use std::sync::Arc;
 use bc_doc::{
     CutOverride, Document, ImageMode, Layer, LayerMode, LayerRole, ObjectId, PlanSettings, Tab,
 };
-use bc_geom::Point;
+use bc_geom::{Affine, Point};
 use sha2::{Digest, Sha256};
 
 pub use job::{Job, Move, Op, OpKind, OpSettings, Seg, SegKind, Stats, Warning};
@@ -65,6 +65,8 @@ pub struct PlanOptions {
     pub threads: usize,
     /// Limit mocy (%) do ostrzeżeń (REQ-15-056).
     pub power_limit: Option<f64>,
+    /// Korekta położenia całego zadania (Print & Cut, dopasowanie do materiału).
+    pub transform: Option<Affine>,
 }
 
 /// Postęp planowania: (zrobione, razem) → `Err(Cancelled)` przerywa.
@@ -120,7 +122,7 @@ pub fn kerf_outlines(doc: &Document) -> Result<Vec<KerfOutline>, PlanError> {
     if layers.is_empty() {
         return Ok(out);
     }
-    let mut items = collect::collect(doc, None)?;
+    let mut items = collect::collect(doc, None, Affine::IDENTITY)?;
     items.retain(|i| i.image.is_none());
     for (l, items) in split_by_cut(&layers, &items) {
         let (kx, ky) = kerf(&l);
@@ -207,7 +209,11 @@ impl Planner {
         }
         let selection: Option<BTreeSet<ObjectId>> =
             opts.selection.as_ref().map(|v| v.iter().copied().collect());
-        let items = collect::collect(doc, selection.as_ref())?;
+        let items = collect::collect(
+            doc,
+            selection.as_ref(),
+            opts.transform.unwrap_or(Affine::IDENTITY),
+        )?;
         let doc_layers: Vec<&Layer> = doc
             .layers
             .iter()
@@ -993,7 +999,7 @@ pub fn tabs_wizard(
     }
     let sel: BTreeSet<ObjectId> = ids.iter().copied().collect();
     let shapes = |sel: Option<&BTreeSet<ObjectId>>| {
-        let mut v = collect::collect(doc, sel)?;
+        let mut v = collect::collect(doc, sel, Affine::IDENTITY)?;
         v.retain(|i| i.image.is_none());
         Ok::<_, PlanError>(v)
     };
