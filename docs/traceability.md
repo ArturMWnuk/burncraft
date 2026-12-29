@@ -170,7 +170,7 @@
 | REQ-02-102 | M4 | verified | `crates/bc-image/tests/formats.rs::req_02_102_import_webp` |  |
 | REQ-02-103 | M4 | verified | `crates/bc-image/tests/heic.rs::req_02_103_heic_is_recognized_and_errors_are_clear`<br>`crates/bc-image/tests/heic.rs::req_02_103_heic_imports_with_system_codec` |  |
 | REQ-02-104 | M4 | verified | `crates/bc-commands/src/tests_m42.rs::req_06_041_req_02_104_export_processed_bitmap`<br>`crates/bc-image/tests/formats.rs::req_02_104_encode_png_jpg_bmp_tiff` |  |
-| REQ-02-105 | M5 | todo |  |  |
+| REQ-02-105 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_02_105_model_through_file_import`<br>`crates/bc-io/tests/mesh3d.rs::req_02_105_three_formats_give_the_same_relief`<br>`crates/bc-io/tests/mesh3d.rs::req_02_105_file_becomes_a_16_bit_depth_image`<br>`crates/bc-io/tests/mesh3d.rs::req_02_105_part_outside_the_model_is_reported`<br>`crates/bc-io/tests/mesh3d.rs::req_02_105_broken_models_are_refused`<br>`web/e2e/rotary.spec.ts::req_02_105_model_imported_as_depth_map` |  |
 | REQ-02-106 | M6 | todo |  |  |
 | REQ-02-107 | M6 | todo |  |  |
 | REQ-02-108 | M7 | todo |  |  |
@@ -212,7 +212,7 @@
 | REQ-03-033 | M2 | verified | `web/e2e/machine.spec.ts::req_03_033_laser_window_start_pause_resume_stop`<br>`web/e2e/machine.spec.ts::req_03_033_laser_window_frame_start_point_and_job_position`<br>`web/e2e/ux.spec.ts::req_03_033_start_and_stop_stay_visible_on_every_panel_tab`<br>`web/e2e/ux.spec.ts::req_03_033_laser_buttons_follow_device_state` | docs/procedures/M2-gui-checks.md |
 | REQ-03-034 | M2 | verified | `web/e2e/machine.spec.ts::req_03_034_037_038_move_window_jog_xy_steps_and_speeds` | docs/procedures/M2-gui-checks.md |
 | REQ-03-035 | M2 | verified | `web/e2e/machine.spec.ts::req_03_035_move_window_jog_z` | docs/procedures/M2-gui-checks.md |
-| REQ-03-036 | M5 | todo |  |  |
+| REQ-03-036 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_03_036_jog_by_angle_and_distance`<br>`web/e2e/rotary.spec.ts::req_03_036_jog_in_move_panel_follows_the_mode` | docs/procedures/M5-gui-checks.md |
 | REQ-03-037 | M2 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_046_037_038_window_commands_of_machine_windows`<br>`web/e2e/machine.spec.ts::req_03_034_037_038_move_window_jog_xy_steps_and_speeds` | docs/procedures/M2-gui-checks.md |
 | REQ-03-038 | M2 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_046_037_038_window_commands_of_machine_windows`<br>`web/e2e/machine.spec.ts::req_03_034_037_038_move_window_jog_xy_steps_and_speeds` | docs/procedures/M2-gui-checks.md |
 | REQ-03-039 | M2 | verified | `crates/bc-commands/tests/m25_commands.rs::req_03_039_saved_named_positions`<br>`web/e2e/machine.spec.ts::req_03_039_move_window_saved_positions` | docs/procedures/M2-gui-checks.md |
@@ -627,7 +627,7 @@
 | REQ-10-008 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_007_008_010_frames` |  |
 | REQ-10-009 | M5 | deviation |  |  |
 | REQ-10-010 | M2 | verified | `crates/bc-commands/tests/machine_commands.rs::req_10_007_010_frame_command_with_pointer`<br>`crates/bc-drivers/tests/driver_jobs.rs::req_10_007_008_010_frames` |  |
-| REQ-10-011 | M5 | todo |  |  |
+| REQ-10-011 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_10_011_alternating_frames_run_like_a_job`<br>`crates/bc-commands/src/tests_m53.rs::req_10_011_frames_on_rotary_and_k40`<br>`web/e2e/rotary.spec.ts::req_10_011_alternating_frame_until_stopped` |  |
 | REQ-10-012 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_10_003_012_start_from_user_origin` |  |
 | REQ-10-013 | M2 | verified | `crates/bc-commands/tests/machine_commands.rs::req_10_013_015_016_job_start_moves_and_positions` |  |
 | REQ-10-014 | M2 | verified | `crates/bc-drivers/tests/driver_grbl.rs::req_10_014_home_sets_machine_zero` |  |
@@ -641,37 +641,37 @@
 | REQ-10-022 | M6 | todo |  |  |
 | REQ-10-023 | M6 | todo |  |  |
 | REQ-10-024 | M6 | todo |  |  |
-| REQ-11-001 | M5 | todo |  |  |
-| REQ-11-002 | M5 | todo |  |  |
-| REQ-11-003 | M5 | todo |  |  |
-| REQ-11-004 | M5 | todo |  |  |
-| REQ-11-005 | M5 | todo |  |  |
-| REQ-11-006 | M5 | todo |  |  |
-| REQ-11-007 | M5 | todo |  |  |
-| REQ-11-008 | M5 | todo |  |  |
+| REQ-11-001 | M5 | verified | `crates/bc-doc/src/bcraft.rs::req_11_001_rotary_in_file_and_migration_from_schema_11`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_005_roller_uses_roller_diameter`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_002_k40_board_turns_y`<br>`web/e2e/rotary.spec.ts::req_11_001_req_11_005_req_11_006_rotary_settings_and_products` |  |
+| REQ-11-002 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_002_004_005_chuck_axis_moves_and_surface_speed`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_002_k40_board_turns_y` |  |
+| REQ-11-003 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_003_job_on_axis_a_needs_axis_a`<br>`crates/bc-drivers/tests/rotary.rs::req_11_003_req_13_091_axis_a_and_direction`<br>`crates/bc-drivers/tests/rotary.rs::req_11_003_axis_a_state_jog_zero_and_frame` |  |
+| REQ-11-004 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_004_005_settings_change_partially_and_undo`<br>`crates/bc-drivers/tests/rotary.rs::req_11_002_004_005_chuck_axis_moves_and_surface_speed` |  |
+| REQ-11-005 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_004_005_settings_change_partially_and_undo`<br>`crates/bc-drivers/tests/rotary.rs::req_11_002_004_005_chuck_axis_moves_and_surface_speed`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_005_roller_uses_roller_diameter`<br>`crates/bc-plan/tests/sections.rs::req_11_005_design_longer_than_the_circumference_overlaps`<br>`web/e2e/rotary.spec.ts::req_11_001_req_11_005_req_11_006_rotary_settings_and_products` |  |
+| REQ-11-006 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_006_presets_survive_restart`<br>`web/e2e/rotary.spec.ts::req_11_001_req_11_005_req_11_006_rotary_settings_and_products` |  |
+| REQ-11-007 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_007_sections_finish_one_by_one`<br>`crates/bc-plan/tests/sections.rs::req_11_007_sections_keep_every_burned_millimetre`<br>`crates/bc-plan/tests/sections.rs::req_11_007_pause_only_once` |  |
+| REQ-11-008 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_008_rotation_only_on_travel`<br>`crates/bc-plan/tests/sections.rs::req_11_008_settings_that_cannot_work_are_refused` |  |
 | REQ-11-009 | M5 | deviation |  |  |
 | REQ-11-010 | M5 | deviation |  |  |
-| REQ-11-011 | M5 | todo |  |  |
+| REQ-11-011 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_011_diameter_variables_in_custom_gcode` |  |
 | REQ-11-012 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_012_two_marks_measured_by_head`<br>`crates/bc-commands/src/tests_m52.rs::req_11_012_bad_measurements_are_refused`<br>`crates/bc-commands/src/tests_m52.rs::req_11_012_own_marks_and_printable_file`<br>`crates/bc-geom/tests/register.rs::req_11_012_two_marks_give_rotation_shift_and_scale`<br>`web/e2e/pnc.spec.ts::req_11_012_req_11_015_marks_measured_with_head_and_pointer` |  |
 | REQ-11-013 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_013_correction_reaches_plan_preview_and_export`<br>`crates/bc-commands/src/tests_m52.rs::req_11_013_images_follow_the_correction`<br>`crates/bc-geom/tests/register.rs::req_11_013_three_and_four_marks_correct_skew_and_scale`<br>`crates/bc-geom/tests/register.rs::req_11_013_useless_points_are_refused`<br>`web/e2e/pnc.spec.ts::req_11_013_req_11_014_req_12_025_camera_and_placed_outline` |  |
 | REQ-11-014 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_014_req_12_025_camera_finds_printed_marks`<br>`web/e2e/pnc.spec.ts::req_11_013_req_11_014_req_12_025_camera_and_placed_outline` |  |
 | REQ-11-015 | M5 | verified | `crates/bc-commands/src/tests_m52.rs::req_11_015_red_pointer_offset_is_used`<br>`web/e2e/pnc.spec.ts::req_11_012_req_11_015_marks_measured_with_head_and_pointer` |  |
 | REQ-11-016 | M5 | deviation |  |  |
 | REQ-11-017 | M5 | deviation |  |  |
-| REQ-11-018 | M5 | todo |  |  |
-| REQ-11-019 | M5 | todo |  |  |
+| REQ-11-018 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_018_feeder_head_and_moves`<br>`crates/bc-drivers/tests/rotary.rs::req_11_018_feeder_burns_long_design_in_sections`<br>`crates/bc-plan/tests/sections.rs::req_11_018_only_x_is_limited_by_the_bed`<br>`crates/bc-plan/tests/sections.rs::req_11_018_manual_feeder_stages`<br>`web/e2e/rotary.spec.ts::req_11_018_req_11_024_feeder_and_laser_names` |  |
+| REQ-11-019 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_019_center_from_points`<br>`web/e2e/rotary.spec.ts::req_11_019_center_of_a_round_object` |  |
 | REQ-11-020 | M5 | deviation |  |  |
-| REQ-11-021 | M5 | todo |  |  |
+| REQ-11-021 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_021_taper_keeps_lengths_on_the_cone` |  |
 | REQ-11-022 | M5 | deviation |  |  |
 | REQ-11-023 | M5 | deviation |  |  |
-| REQ-11-024 | M5 | todo |  |  |
+| REQ-11-024 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_024_source_names_in_settings`<br>`crates/bc-drivers/tests/rotary.rs::req_11_024_two_named_sources`<br>`web/e2e/rotary.spec.ts::req_11_018_req_11_024_feeder_and_laser_names` |  |
 | REQ-11-025 | M6 | todo |  |  |
 | REQ-11-026 | M6 | todo |  |  |
 | REQ-11-027 | M6 | todo |  |  |
 | REQ-11-028 | M2 | verified | `crates/bc-drivers/tests/driver_jobs.rs::req_11_028_probe_z_g38` |  |
 | REQ-11-029 | M3 | deviation |  |  |
 | REQ-11-030 | M6 | todo |  |  |
-| REQ-11-031 | M5 | todo |  |  |
+| REQ-11-031 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_031_probed_surface_corrects_the_job`<br>`crates/bc-commands/src/tests_m53.rs::req_11_031_probe_errors_stop_the_measurement`<br>`crates/bc-drivers/tests/rotary.rs::req_11_031_height_map_corrects_z_along_moves`<br>`crates/bc-drivers/tests/rotary.rs::req_11_031_probe_follows_tilted_surface`<br>`web/e2e/rotary.spec.ts::req_11_031_height_map_measured_and_stopped` |  |
 | REQ-11-032 | M7 | todo |  |  |
 | REQ-11-033 | M7 | todo |  |  |
 | REQ-11-034 | M7 | todo |  |  |
@@ -799,7 +799,7 @@
 | REQ-13-088 | M2 | verified | `crates/bc-drivers/tests/compile.rs::req_13_088_m73_progress` |  |
 | REQ-13-089 | M2 | verified | `crates/bc-drivers/tests/compile.rs::req_13_089_two_lasers` |  |
 | REQ-13-090 | M2 | verified | `crates/bc-drivers/tests/compile.rs::req_13_090_air_assist` |  |
-| REQ-13-091 | M5 | todo |  |  |
+| REQ-13-091 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_003_req_13_091_axis_a_and_direction` |  |
 | REQ-13-092 | M6 | todo |  |  |
 | REQ-13-093 | M6 | todo |  |  |
 | REQ-13-094 | M6 | todo |  |  |

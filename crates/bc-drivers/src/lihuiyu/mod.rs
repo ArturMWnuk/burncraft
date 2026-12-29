@@ -914,7 +914,7 @@ impl Driver for LihuiyuDriver {
     fn capabilities(&self) -> Caps {
         Caps {
             axes: vec!["x".into(), "y".into()],
-            rotary: false,
+            rotary: true,
             z: false,
             native_raster: true,
             files: false,
@@ -968,6 +968,7 @@ impl Driver for LihuiyuDriver {
             Axis::X => bc_geom::Point::new(p.x + distance, p.y),
             Axis::Y => bc_geom::Point::new(p.x, p.y + distance),
             Axis::Z => return Err(DriverError::Unsupported("K40: brak osi Z".into())),
+            Axis::A => return Err(crate::driver::no_a()),
         };
         let mut e = Egv::new(self.cur_steps());
         e.rapid(self.steps().of(to));

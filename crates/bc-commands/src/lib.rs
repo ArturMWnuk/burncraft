@@ -26,6 +26,7 @@ mod pcb;
 mod plan;
 pub mod pnc;
 pub mod prefs;
+pub mod rotary;
 mod shaping;
 mod stock;
 mod structure;
@@ -220,6 +221,7 @@ impl Registry {
         camera::register_all(&mut r);
         pnc::register_all(&mut r);
         stock::register_all(&mut r);
+        rotary::register_all(&mut r);
         library::register_all(&mut r);
         trace::register_all(&mut r);
         text::register_all(&mut r);
@@ -315,6 +317,8 @@ pub struct Session {
     pub cameras: bc_camera::rig::RigHandle,
     /// Print & Cut i materiał na stole: korekta położenia zadania (ADR 0023).
     pub pnc: pnc::State,
+    /// Mapa wysokości powierzchni z sondy (ADR 0024 §5).
+    pub height: rotary::Heights,
     /// Przebiegi bieżącego zadania na urządzeniu (licznik przejść, REQ-03-054).
     pub job_map: Option<machine::JobMap>,
     /// Zadanie, po którym rekord danych zmiennych ma się przesunąć (REQ-05-032).
@@ -358,6 +362,7 @@ impl Session {
             fonts: Default::default(),
             cameras: Default::default(),
             pnc: Default::default(),
+            height: Default::default(),
             job_map: None,
             pending: None,
             clock: None,
@@ -596,3 +601,5 @@ mod tests_m46;
 mod tests_m51;
 #[cfg(test)]
 mod tests_m52;
+#[cfg(test)]
+mod tests_m53;

@@ -5,11 +5,13 @@
 //! wynik (`MachineFile`) to zarówno plik do zapisu, jak i strumień wierszy do maszyny.
 //! Trait `Driver`, transporty i emulator GRBL dochodzą w M2.3 (ADR 0010).
 
+pub mod axes;
 pub mod ch341;
 pub mod driver;
 pub mod emu;
 pub mod gcode;
 pub mod grbl;
+pub mod height;
 pub mod lihuiyu;
 pub mod machines;
 pub(crate) mod md5;
@@ -23,7 +25,7 @@ pub use machines::{DeviceProfile, Machines, MachinesHandle};
 
 use std::collections::BTreeMap;
 
-use bc_doc::{Document, GcodeSettings, Kinematics, StartSettings};
+use bc_doc::{Document, FeederSettings, GcodeSettings, Kinematics, RotarySettings, StartSettings};
 use bc_plan::Job;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -45,7 +47,7 @@ pub const PLANNED_DRIVERS: &[(&str, &str)] = &[
 /// Ostrzeżenie kompilatora.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CompileWarning {
-    /// laser2_disabled, z_ignored, unknown_placeholder
+    /// laser2_disabled, z_ignored, unknown_placeholder, height_outside
     pub code: String,
     pub message: String,
 }
@@ -165,6 +167,11 @@ pub struct Context {
     pub k40: lihuiyu::K40Settings,
     /// Obszar roboczy maszyny [szerokość, wysokość], mm — K40 bazuje w lewym górnym rogu.
     pub bed: [f64; 2],
+    /// Obrotnica i podajnik (ADR 0024).
+    pub rotary: RotarySettings,
+    pub feeder: FeederSettings,
+    /// Mapa wysokości powierzchni: poprawka Z w każdym ruchu (REQ-11-031).
+    pub height: Option<height::HeightMap>,
 }
 
 impl Default for Context {
@@ -177,6 +184,9 @@ impl Default for Context {
             layer_macros: BTreeMap::new(),
             k40: lihuiyu::K40Settings::default(),
             bed: lihuiyu::BED,
+            rotary: RotarySettings::default(),
+            feeder: FeederSettings::default(),
+            height: None,
         }
     }
 }
@@ -186,6 +196,9 @@ impl Context {
         Context {
             k40: lihuiyu::K40Settings::default(),
             bed: [doc.workspace.width, doc.workspace.height],
+            rotary: doc.rotary.clone(),
+            feeder: doc.feeder.clone(),
+            height: None,
             name: doc.name.clone(),
             settings: doc.gcode.clone(),
             start: doc.start,
@@ -252,5 +265,17 @@ pub fn compile_with_progress(
     progress: &mut ProgressFn,
 ) -> Result<MachineFile, CompileError> {
     ctx.settings.validate().map_err(CompileError::Invalid)?;
-    compiler(driver)?.compile(job, ctx, progress)
+    let c = compiler(driver)?;
+    // G-code przelicza osie sam, bo może mieć osobną oś A; płyty K40 dostają gotowe Y
+    if matches!(driver, "lihuiyu" | "moshi") {
+        if ctx.height.is_some() {
+            return Err(CompileError::Invalid(
+                "mapa wysokości wymaga osi Z, której płyta K40 nie ma".into(),
+            ));
+        }
+        if let Some(m) = axes::map(job, ctx, Some(ctx.bed[1]))? {
+            return c.compile(&m.job, ctx, progress);
+        }
+    }
+    c.compile(job, ctx, progress)
 }

@@ -901,6 +901,23 @@ pub struct Laser2Settings {
     /// Położenie plamki lasera 2 względem lasera 1, mm.
     #[serde(default)]
     pub offset: [f64; 2],
+    /// Nazwy źródeł, np. „Dioda 20 W” i „IR 2 W” (REQ-11-024); puste = laser 1, laser 2.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name1: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name2: String,
+}
+
+impl Laser2Settings {
+    /// Nazwa źródła 0 albo 1.
+    pub fn source(&self, i: usize) -> &str {
+        match (i, self.name1.trim(), self.name2.trim()) {
+            (0, "", _) => "laser 1",
+            (0, n, _) => n,
+            (_, _, "") => "laser 2",
+            (_, _, n) => n,
+        }
+    }
 }
 
 impl Default for Laser2Settings {
@@ -915,7 +932,8 @@ impl Default for Laser2Settings {
 #[serde(deny_unknown_fields)]
 pub struct GcodeSettings {
     /// Szablon nagłówka (REQ-13-105): `{name}`, `{driver}`, `{time}`, `{time_s}`, `{units}`,
-    /// `{s_max}`, `{passes}`, `{x0}`, `{y0}`, `{x1}`, `{y1}`.
+    /// `{s_max}`, `{passes}`, `{x0}`, `{y0}`, `{x1}`, `{y1}`, a przy włączonej obrotnicy także
+    /// `{diameter}`, `{circumference}`, `{mm_per_rev}` (REQ-11-011).
     #[serde(default = "d_header")]
     pub header: String,
     /// Szablon stopki (REQ-13-105), te same pola.
@@ -978,6 +996,14 @@ impl GcodeSettings {
         }
         if !self.laser2.offset.iter().all(|v| v.is_finite()) {
             return Err("laser2.offset: liczby skończone".into());
+        }
+        for (n, v) in [
+            ("laser2.name1", &self.laser2.name1),
+            ("laser2.name2", &self.laser2.name2),
+        ] {
+            if v.chars().count() > 60 || v.chars().any(char::is_control) {
+                return Err(format!("{n}: do 60 znaków, jeden wiersz"));
+            }
         }
         for (n, w) in [
             ("laser2.select1", &self.laser2.select1),

@@ -80,6 +80,8 @@ impl DeviceProfile {
             transport: TransportSpec::Emulator {
                 variant: "grbl11".into(),
                 speed: Some(1.0),
+                axis_a: false,
+                probe: None,
             },
             workspace: d_area(),
             stream: StreamMode::CharacterCounting,
@@ -101,6 +103,8 @@ impl DeviceProfile {
             transport: TransportSpec::Emulator {
                 variant: "lihuiyu".into(),
                 speed: Some(1.0),
+                axis_a: false,
+                probe: None,
             },
             workspace: crate::lihuiyu::BED,
             k40: Some(crate::lihuiyu::K40Settings::default()),
@@ -117,6 +121,8 @@ impl DeviceProfile {
             transport: TransportSpec::Emulator {
                 variant: "moshi".into(),
                 speed: Some(1.0),
+                axis_a: false,
+                probe: None,
             },
             workspace: crate::moshi::BED,
             k40: Some(crate::lihuiyu::K40Settings::default()),
@@ -186,7 +192,16 @@ impl DeviceProfile {
         if !(self.frame_speed > 0.0 && self.frame_speed.is_finite()) {
             return Err("frame_speed: > 0".into());
         }
-        if let TransportSpec::Emulator { variant, speed } = &self.transport {
+        if let TransportSpec::Emulator {
+            variant,
+            speed,
+            probe,
+            ..
+        } = &self.transport
+        {
+            if probe.is_some_and(|p| !p.iter().all(|v| v.is_finite())) {
+                return Err("transport.probe: liczby skończone".into());
+            }
             if !self.is_k40() && crate::grbl::codes::variant(variant).is_none() {
                 return Err(format!("transport.variant {variant}: nieznana odmiana"));
             }
@@ -256,9 +271,19 @@ impl Opener for SystemOpener {
                     "emulator {variant}: nie jest odmianą GRBL"
                 )))
             }
-            TransportSpec::Emulator { variant, speed } => {
+            TransportSpec::Emulator {
+                variant,
+                speed,
+                axis_a,
+                probe,
+            } => {
                 let mut cfg = EmuConfig::variant(variant);
                 cfg.speed = speed.unwrap_or(f64::INFINITY);
+                cfg.axis_a = *axis_a;
+                if let Some([z, dx, dy]) = probe {
+                    cfg.probe_z = Some(*z);
+                    cfg.probe_tilt = [*dx, *dy];
+                }
                 Box::new(EmuTransport::new(Arc::new(Mutex::new(GrblEmulator::new(
                     cfg,
                 )))))
@@ -354,6 +379,23 @@ impl SavedPosition {
     }
 }
 
+/// Konfiguracja obrotnicy zapisana dla produktu (REQ-11-006).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RotaryPreset {
+    pub name: String,
+    pub settings: bc_doc::RotarySettings,
+}
+
+impl RotaryPreset {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.name.trim().is_empty() || self.name.chars().count() > 80 {
+            return Err("name: 1–80 znaków".into());
+        }
+        self.settings.validate()
+    }
+}
+
 /// Wynik kreatora „Znajdź mój laser” (REQ-13-192).
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Found {
@@ -385,6 +427,7 @@ pub struct Machines {
     opener: Arc<dyn Opener>,
     macros: Vec<Macro>,
     positions: Vec<SavedPosition>,
+    rotaries: Vec<RotaryPreset>,
     /// Kinematyka podłączonych maszyn z `$110/$111/$120/$121/$11` (REQ-09-008).
     kinematics: BTreeMap<String, Kinematics>,
 }
@@ -435,6 +478,7 @@ impl Machines {
             opener,
             macros: Vec::new(),
             positions: Vec::new(),
+            rotaries: Vec::new(),
             kinematics: BTreeMap::new(),
         }
     }
@@ -469,6 +513,14 @@ impl Machines {
         } else {
             Vec::new()
         };
+        let rp = dir.join("rotary.json");
+        self.rotaries = if rp.exists() {
+            let text =
+                std::fs::read_to_string(&rp).map_err(|e| format!("{}: {e}", rp.display()))?;
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", rp.display()))?
+        } else {
+            Vec::new()
+        };
         self.store = Some(dir);
         Ok(())
     }
@@ -492,6 +544,29 @@ impl Machines {
         let n = self.positions.len();
         self.positions.retain(|p| p.name != name);
         let r = self.positions.len() != n;
+        self.save()?;
+        Ok(r)
+    }
+
+    /// Konfiguracje obrotnicy (`rotary.json` w katalogu preferencji).
+    pub fn rotaries(&self) -> &[RotaryPreset] {
+        &self.rotaries
+    }
+
+    /// Dodaje albo zastępuje konfigurację o tej samej nazwie.
+    pub fn save_rotary(&mut self, p: RotaryPreset) -> Result<(), String> {
+        p.validate()?;
+        match self.rotaries.iter_mut().find(|x| x.name == p.name) {
+            Some(x) => *x = p,
+            None => self.rotaries.push(p),
+        }
+        self.save()
+    }
+
+    pub fn delete_rotary(&mut self, name: &str) -> Result<bool, String> {
+        let n = self.rotaries.len();
+        self.rotaries.retain(|p| p.name != name);
+        let r = self.rotaries.len() != n;
         self.save()?;
         Ok(r)
     }
@@ -542,6 +617,12 @@ impl Machines {
                 serde_json::to_vec_pretty(&self.positions).unwrap_or_default(),
             )
             .map_err(|e| format!("{}: {e}", pp.display()))?;
+            let rp = dir.join("rotary.json");
+            std::fs::write(
+                &rp,
+                serde_json::to_vec_pretty(&self.rotaries).unwrap_or_default(),
+            )
+            .map_err(|e| format!("{}: {e}", rp.display()))?;
         }
         Ok(())
     }
@@ -673,7 +754,7 @@ impl Machines {
             TransportSpec::Ch341Dll { index } => {
                 Box::new(crate::ch341::Ch341Dll::open(*index).map_err(tr)?)
             }
-            TransportSpec::Emulator { variant, speed } if variant == "lihuiyu" => Box::new(
+            TransportSpec::Emulator { variant, speed, .. } if variant == "lihuiyu" => Box::new(
                 crate::lihuiyu::emu::LihuiyuEmulator::new(crate::lihuiyu::emu::EmuConfig {
                     board: k.board,
                     serial: k.board_id.clone(),
@@ -681,7 +762,7 @@ impl Machines {
                     ..Default::default()
                 }),
             ),
-            TransportSpec::Emulator { variant, speed } if variant == "moshi" => Box::new(
+            TransportSpec::Emulator { variant, speed, .. } if variant == "moshi" => Box::new(
                 crate::moshi::emu::MoshiEmulator::new(crate::moshi::emu::EmuConfig {
                     speed: speed.unwrap_or(f64::INFINITY),
                 }),

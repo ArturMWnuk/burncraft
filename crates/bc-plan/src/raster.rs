@@ -160,6 +160,7 @@ pub fn bitmap_op(layer: u8, label: &str, b: &Bitmap, p: &RasterParams, dynamic_p
         pause: None,
         delay_s: 0.0,
         z: 0.0,
+        stage: None,
         objects: Vec::new(),
         moves: bitmap_moves(b, p),
     }

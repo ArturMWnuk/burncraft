@@ -89,6 +89,33 @@ fn parse3(s: &str) -> Option<[f64; 3]> {
     }
 }
 
+/// Wiersz G-code ze słowem A (bez komentarzy i poleceń `$`).
+fn moves_a(line: &[u8]) -> bool {
+    if line.first() == Some(&b'$') {
+        return false;
+    }
+    let mut paren = false;
+    for (i, b) in line.iter().enumerate() {
+        match b {
+            b';' => return false,
+            b'(' => paren = true,
+            b')' => paren = false,
+            b'A' | b'a' if !paren => {
+                return line
+                    .get(i + 1)
+                    .is_some_and(|c| c.is_ascii_digit() || matches!(c, b'-' | b'.'))
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Czwarta liczba raportu: oś A.
+fn fourth(s: &str) -> Option<f64> {
+    s.split(',').nth(3)?.trim().parse().ok()
+}
+
 /// Raport stanu GRBL 1.1 (`<Idle|MPos:…|…>`) albo 0.9 (`<Idle,MPos:…,WPos:…>`).
 pub fn parse_status(line: &str, st: &mut MachineState) -> bool {
     let Some(body) = line.strip_prefix('<').and_then(|l| l.strip_suffix('>')) else {
@@ -129,15 +156,17 @@ pub fn parse_status(line: &str, st: &mut MachineState) -> bool {
     };
     let mut mpos = None;
     let mut wpos = None;
+    let (mut ma, mut wa) = (None, None);
     st.lid_open = Some(name == "Door");
     for f in &rest {
         let (k, v) = f.split_once(':').unwrap_or((f.as_str(), ""));
         match k {
-            "MPos" => mpos = parse3(v),
-            "WPos" => wpos = parse3(v),
+            "MPos" => (mpos, ma) = (parse3(v), fourth(v)),
+            "WPos" => (wpos, wa) = (parse3(v), fourth(v)),
             "WCO" => {
                 if let Some(w) = parse3(v) {
-                    st.wco = w
+                    st.wco = w;
+                    st.a_wco = fourth(v).unwrap_or(0.0);
                 }
             }
             "Bf" => {
@@ -164,6 +193,12 @@ pub fn parse_status(line: &str, st: &mut MachineState) -> bool {
             "Pn" => st.lid_open = Some(v.contains('D') || name == "Door"),
             _ => {}
         }
+    }
+    if let (Some(m), Some(w)) = (ma, wa) {
+        st.a_wco = m - w;
+    }
+    if let Some(a) = wa.or(ma.map(|m| m - st.a_wco)) {
+        st.a = Some(a);
     }
     match (mpos, wpos) {
         (Some(m), Some(w)) => {
@@ -901,6 +936,58 @@ impl GrblDriver {
             std::thread::sleep(Duration::from_millis(5));
         }
     }
+
+    /// Bez osi A sterownik odrzuciłby tylko część wierszy, a resztę wypalił — program nie rusza.
+    fn check_axes(&self, file: &MachineFile) -> Result<(), DriverError> {
+        if self.status().a.is_none() && file.bytes.split(|b| *b == b'\n').any(moves_a) {
+            return Err(no_a());
+        }
+        Ok(())
+    }
+
+    fn frame_on(
+        &mut self,
+        letter: char,
+        points: &[[f64; 2]],
+        speed: f64,
+        pointer: Option<(&str, &str, [f64; 2])>,
+    ) -> Result<(), DriverError> {
+        if points.is_empty() {
+            return Err(DriverError::Invalid("ramka: brak punktów".into()));
+        }
+        self.not_alarm()?;
+        let off = pointer.map(|p| p.2).unwrap_or([0.0, 0.0]);
+        let mut lines = vec!["M5".to_string(), "G90 G21".to_string()];
+        if let Some((on, _, _)) = pointer {
+            lines.extend(
+                on.lines()
+                    .filter(|l| !l.trim().is_empty())
+                    .map(str::to_string),
+            );
+        }
+        let pt = |p: [f64; 2]| {
+            format!(
+                "X{} {letter}{}",
+                Self::f(p[0] - off[0]),
+                Self::f(p[1] - off[1])
+            )
+        };
+        lines.push(format!("G0 {}", pt(points[0])));
+        for p in points.iter().skip(1).chain(std::iter::once(&points[0])) {
+            lines.push(format!("G1 {} F{} S0", pt(*p), Self::f(speed * 60.0)));
+        }
+        if let Some((_, offc, _)) = pointer {
+            lines.extend(
+                offc.lines()
+                    .filter(|l| !l.trim().is_empty())
+                    .map(str::to_string),
+            );
+        }
+        for l in lines {
+            self.cmd(&l)?;
+        }
+        Ok(())
+    }
 }
 
 impl Drop for GrblDriver {
@@ -916,9 +1003,13 @@ impl Driver for GrblDriver {
 
     fn capabilities(&self) -> Caps {
         let v = self.variant;
+        let mut axes: Vec<String> = vec!["x".into(), "y".into(), "z".into()];
+        if self.status().a.is_some() {
+            axes.push("a".into());
+        }
         Caps {
-            axes: vec!["x".into(), "y".into(), "z".into()],
-            rotary: false,
+            axes,
+            rotary: true,
             z: true,
             native_raster: false,
             files: v.sd,
@@ -971,6 +1062,9 @@ impl Driver for GrblDriver {
             ));
         }
         self.not_alarm()?;
+        if axis == Axis::A && self.status().a.is_none() {
+            return Err(no_a());
+        }
         let a = axis.letter();
         if self.variant.jog {
             self.cmd(&format!(
@@ -1035,41 +1129,55 @@ impl Driver for GrblDriver {
         self.cmd(&l).map(|_| ())
     }
 
+    fn move_a(&mut self, x: Option<f64>, a: f64, speed: Option<f64>) -> Result<(), DriverError> {
+        self.not_alarm()?;
+        if self.status().a.is_none() {
+            return Err(no_a());
+        }
+        if !(a.is_finite() && x.is_none_or(f64::is_finite)) {
+            return Err(DriverError::Invalid("oś A: liczby skończone".into()));
+        }
+        let mut l = String::from(if speed.is_some() {
+            "G90 G21 G1"
+        } else {
+            "G90 G21 G0"
+        });
+        if let Some(x) = x {
+            l.push_str(&format!(" X{}", Self::f(x)));
+        }
+        l.push_str(&format!(" A{}", Self::f(a)));
+        if let Some(s) = speed {
+            l.push_str(&format!(" F{}", Self::f(s * 60.0)));
+        }
+        self.cmd(&l).map(|_| ())
+    }
+
+    fn zero_a(&mut self) -> Result<(), DriverError> {
+        if self.status().a.is_none() {
+            return Err(no_a());
+        }
+        self.cmd("G10 L20 P1 A0").map(|_| ())
+    }
+
     fn frame(
         &mut self,
         points: &[[f64; 2]],
         speed: f64,
         pointer: Option<(&str, &str, [f64; 2])>,
     ) -> Result<(), DriverError> {
-        if points.is_empty() {
-            return Err(DriverError::Invalid("ramka: brak punktów".into()));
+        self.frame_on('Y', points, speed, pointer)
+    }
+
+    fn frame_a(
+        &mut self,
+        points: &[[f64; 2]],
+        speed: f64,
+        pointer: Option<(&str, &str, [f64; 2])>,
+    ) -> Result<(), DriverError> {
+        if self.status().a.is_none() {
+            return Err(no_a());
         }
-        self.not_alarm()?;
-        let off = pointer.map(|p| p.2).unwrap_or([0.0, 0.0]);
-        let mut lines = vec!["M5".to_string(), "G90 G21".to_string()];
-        if let Some((on, _, _)) = pointer {
-            lines.extend(
-                on.lines()
-                    .filter(|l| !l.trim().is_empty())
-                    .map(str::to_string),
-            );
-        }
-        let pt = |p: [f64; 2]| format!("X{} Y{}", Self::f(p[0] - off[0]), Self::f(p[1] - off[1]));
-        lines.push(format!("G0 {}", pt(points[0])));
-        for p in points.iter().skip(1).chain(std::iter::once(&points[0])) {
-            lines.push(format!("G1 {} F{} S0", pt(*p), Self::f(speed * 60.0)));
-        }
-        if let Some((_, offc, _)) = pointer {
-            lines.extend(
-                offc.lines()
-                    .filter(|l| !l.trim().is_empty())
-                    .map(str::to_string),
-            );
-        }
-        for l in lines {
-            self.cmd(&l)?;
-        }
-        Ok(())
+        self.frame_on('A', points, speed, pointer)
     }
 
     fn test_fire(&mut self, power_pct: f64, ms: u32) -> Result<(), DriverError> {
@@ -1095,6 +1203,7 @@ impl Driver for GrblDriver {
         if matches!(self.job().status, JobStatus::Running | JobStatus::Paused) {
             return Err(DriverError::Busy("zadanie w toku".into()));
         }
+        self.check_axes(file)?;
         let lines = Arc::new(job_lines(file));
         let id = self.shared.next_id.fetch_add(1, Ordering::SeqCst);
         {
@@ -1118,6 +1227,7 @@ impl Driver for GrblDriver {
 
     fn queue_job(&mut self, file: &MachineFile, opts: JobOptions) -> Result<usize, DriverError> {
         self.alive()?;
+        self.check_axes(file)?;
         if !matches!(self.job().status, JobStatus::Running | JobStatus::Paused) {
             self.send_job(file, opts)?;
             return Ok(0);
@@ -1327,11 +1437,10 @@ impl Driver for GrblDriver {
             return Err(DriverError::Invalid("sonda: odległość i posuw > 0".into()));
         }
         self.not_alarm()?;
-        let lines = self.cmd(&format!(
-            "G38.2 Z-{} F{}",
-            Self::f(distance),
-            Self::f(feed * 60.0)
-        ));
+        // odpowiedź przychodzi dopiero po zetknięciu
+        let line = format!("G38.2 Z-{} F{}", Self::f(distance), Self::f(feed * 60.0));
+        let wait = self.opts.reply_timeout + Duration::from_secs_f64((distance / feed).min(600.0));
+        let lines = self.cmd_t(&line, wait, false);
         let lines = match lines {
             Ok(l) => l,
             Err(DriverError::Alarm(c, t)) => return Err(DriverError::Alarm(c, t)),

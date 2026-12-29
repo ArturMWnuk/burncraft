@@ -14,6 +14,7 @@ mod order;
 mod poly;
 pub mod raster;
 mod route;
+mod sections;
 mod spec;
 mod time;
 mod vector;
@@ -28,7 +29,8 @@ use bc_doc::{
 use bc_geom::{Affine, Point};
 use sha2::{Digest, Sha256};
 
-pub use job::{Job, Move, Op, OpKind, OpSettings, Seg, SegKind, Stats, Warning};
+pub use job::{Job, Move, Op, OpKind, OpSettings, Seg, SegKind, Stage, Stats, Warning};
+pub use sections::turns_while_cutting;
 pub use time::{estimate, segment_time, segment_times, Estimate};
 
 use collect::Item;
@@ -290,6 +292,7 @@ impl Planner {
                 shift(&mut job, Point::new(b.x0, b.y0));
             }
         }
+        sections::apply(doc, &mut job)?;
         Ok(job)
     }
 }
@@ -860,6 +863,7 @@ fn assemble(
                             0.0
                         },
                         z: sp.params.z_offset - sp.params.z_step * pass as f64 - dz,
+                        stage: None,
                         objects: if image {
                             pr.images.clone()
                         } else {

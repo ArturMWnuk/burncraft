@@ -66,6 +66,10 @@ pub struct MachineState {
     pub lid_open: Option<bool>,
     /// Chłodzenie (brak danych w GRBL).
     pub cooling: Option<bool>,
+    /// Pozycja robocza osi A; `None` = sterownik jej nie ma (obrotnica, podajnik).
+    pub a: Option<f64>,
+    /// Przesunięcie zera osi A.
+    pub a_wco: f64,
     /// Temperatura, °C (brak danych w GRBL).
     pub temperature: Option<f64>,
     /// Ostatni alarm (kod i opis).
@@ -92,6 +96,8 @@ impl Default for MachineState {
             buffer: None,
             lid_open: None,
             cooling: None,
+            a: None,
+            a_wco: 0.0,
             temperature: None,
             alarm: None,
             errors: Vec::new(),
@@ -214,6 +220,8 @@ pub enum Axis {
     X,
     Y,
     Z,
+    /// Czwarta oś: obrotnica albo podajnik.
+    A,
 }
 
 impl Axis {
@@ -222,6 +230,7 @@ impl Axis {
             Axis::X => 'X',
             Axis::Y => 'Y',
             Axis::Z => 'Z',
+            Axis::A => 'A',
         }
     }
 }
@@ -311,6 +320,13 @@ impl From<CompileError> for DriverError {
     }
 }
 
+/// Sterownik bez czwartej osi.
+pub fn no_a() -> DriverError {
+    DriverError::Unsupported(
+        "sterownik nie ma osi A — podłącz obrotnicę zamiast silnika Y i wybierz oś Y".into(),
+    )
+}
+
 /// Sterownik lasera (§13.1). Operacje ruchu kończą się po przyjęciu polecenia
 /// przez sterownik (bez czekania na koniec ruchu); `stop` jest zawsze dozwolony.
 pub trait Driver: Send {
@@ -339,6 +355,23 @@ pub trait Driver: Send {
         speed: f64,
         pointer: Option<(&str, &str, [f64; 2])>,
     ) -> Result<(), DriverError>;
+    /// Ruch osi A (z X): obrotnica albo podajnik na czwartej osi.
+    fn move_a(&mut self, _x: Option<f64>, _a: f64, _speed: Option<f64>) -> Result<(), DriverError> {
+        Err(no_a())
+    }
+    /// Zero osi A w bieżącej pozycji.
+    fn zero_a(&mut self) -> Result<(), DriverError> {
+        Err(no_a())
+    }
+    /// Ramka, w której druga współrzędna to oś A.
+    fn frame_a(
+        &mut self,
+        _points: &[[f64; 2]],
+        _speed: f64,
+        _pointer: Option<(&str, &str, [f64; 2])>,
+    ) -> Result<(), DriverError> {
+        Err(no_a())
+    }
     /// Krótki impuls lasera (poziom `fire`).
     fn test_fire(&mut self, power_pct: f64, ms: u32) -> Result<(), DriverError>;
     fn send_job(&mut self, file: &MachineFile, opts: JobOptions) -> Result<JobState, DriverError>;

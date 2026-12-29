@@ -48,6 +48,16 @@ pub enum Move {
     Dwell { s: f64, power: f64 },
 }
 
+/// Sekcja, w której materiał stoi, a rusza się tylko głowica (ADR 0024 §3): obrotnica na osi A
+/// z obrotem na przejazdach albo podajnik.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Stage {
+    /// Y projektu, które wypada w zerze osi Y głowicy.
+    pub base: f64,
+    /// O ile przesunięty jest materiał, mm powierzchni.
+    pub advance: f64,
+}
+
 /// Jeden przebieg jednej warstwy (pod-warstwy) z jednym zestawem ustawień.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Op {
@@ -69,6 +79,9 @@ pub struct Op {
     pub delay_s: f64,
     /// Z, mm.
     pub z: f64,
+    /// Sekcja obrotnicy albo podajnika.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage: Option<Stage>,
     /// Obiekty, z których powstała operacja.
     pub objects: Vec<ObjectId>,
     pub moves: Vec<Move>,
@@ -79,7 +92,8 @@ pub struct Op {
 pub struct Warning {
     /// Kod: open_shape_in_fill, outside_workspace, duplicate, cut_before_engrave,
     /// power_above_limit, beam_no_go, travel_lift, image_on_vector_layer, shape_on_image_layer,
-    /// image_missing, pass_through_rotated, empty_fill.
+    /// image_missing, pass_through_rotated, empty_fill, position_correction, rotary_overlap,
+    /// rotary_turns_while_cutting.
     pub code: String,
     pub message: String,
     pub layer: Option<u8>,
@@ -322,6 +336,9 @@ impl Job {
             );
             if let Some(v) = st.pulse_ns {
                 let _ = writeln!(s, "pulse {}", num(v));
+            }
+            if let Some(v) = op.stage {
+                let _ = writeln!(s, "stage {} {}", num(v.base), num(v.advance));
             }
             for m in &op.moves {
                 let _ = match *m {

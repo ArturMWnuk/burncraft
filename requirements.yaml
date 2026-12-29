@@ -172,7 +172,7 @@ requirements:
   - {id: "REQ-02-102", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Import WebP", note: "M4.2"}
   - {id: "REQ-02-103", sec: "2.4", pri: "SHOULD", ms: "M4", verify: "auto", status: "verified", text: "Import HEIC (gdy dostepny kodek systemowy)", note: "M4.3: kodek systemu w osobnym procesie; dekodowanie sprawdzone w Windows"}
   - {id: "REQ-02-104", sec: "2.4", pri: "MUST", ms: "M4", verify: "auto", status: "verified", text: "Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF)", note: "M4.2: image.export"}
-  - {id: "REQ-02-105", sec: "2.4", pri: "SHOULD", ms: "M5", verify: "auto", status: "todo", text: "Import STL/OBJ jako mapa glebi"}
+  - {id: "REQ-02-105", sec: "2.4", pri: "SHOULD", ms: "M5", verify: "auto", status: "verified", text: "Import STL/OBJ jako mapa glebi", note: "M5.3: bc-io mesh3d, STL binarny i tekstowy oraz OBJ jako obraz depth16; limity i cel fuzzingu mesh_import"}
   - {id: "REQ-02-106", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Eksport projektu do PDF w skali 1:1 z legenda warstw", postulat: 17}
   - {id: "REQ-02-107", sec: "2.4", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Drukowanie „proof” projektu w skali 1:1 z legenda warstw", postulat: 72}
   - {id: "REQ-02-108", sec: "2.4", pri: "SHOULD", ms: "M7", verify: "auto", status: "todo", text: "Wtyczka/makro do CorelDRAW „Wyslij do BurnCraft”"}
@@ -214,7 +214,7 @@ requirements:
   - {id: "REQ-03-033", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Laser: start/pauza/stop, ramka, punkt startowy, pozycja zadania", note: "okno Laser: start/pauza/wznow/stop, ramka, punkt startowy, pozycja zadania (polecenia rejestru) + testy E2E na emulatorze; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-034", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Przesun: jog XY", note: "okno Przesun: jog XY (device.jog) + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-035", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Przesun: jog Z", note: "okno Przesun: jog Z + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
-  - {id: "REQ-03-036", sec: "3", pri: "MUST", ms: "M5", verify: "manual", status: "todo", text: "Okno Przesun: jog osi obrotowej"}
+  - {id: "REQ-03-036", sec: "3", pri: "MUST", ms: "M5", verify: "manual", status: "verified", text: "Okno Przesun: jog osi obrotowej", note: "M5.3: rotary.jog; emulator z osia A, nie sprawdzono na prawdziwej obrotnicy", procedure: "docs/procedures/M5-gui-checks.md"}
   - {id: "REQ-03-037", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Przesun: kroki i predkosci jogu", note: "kroki XY/Z i predkosci jogu (jog.settings, ui.jog) + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-038", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Przesun: predkosc wolna/szybka", postulat: 21, note: "predkosc wolna/szybka (jog.settings mode) + test E2E; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
   - {id: "REQ-03-039", sec: "3", pri: "MUST", ms: "M2", verify: "manual", status: "verified", text: "Okno Przesun: zapamietane pozycje XY z nazwami", postulat: 21, note: "zapamietane pozycje (machine.positions/position_save/position_delete, device.position_go, positions.json) + testy; procedura reczna ze zrzutami (M2.5) zgodna", procedure: "docs/procedures/M2-gui-checks.md"}
@@ -629,7 +629,7 @@ requirements:
   - {id: "REQ-10-008", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ramka konturowa (rubber band)", note: "M2.3: ramka konturowa (otoczka wypukla, kind=contour)"}
   - {id: "REQ-10-009", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Ramka ciagla galvo (powtarzana do zatrzymania)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-10-010", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ramka z czerwonym laserem z korekta offsetu", note: "M2.3: ramka czerwonym laserem: pointer_on/off z profilu i korekta pointer_offset; polecenia lasera pozycjonujacego zaleza od maszyny (UNVERIFIED)"}
-  - {id: "REQ-10-011", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Naprzemienne powtarzanie obu trybow ramki", postulat: 26}
+  - {id: "REQ-10-011", sec: "10", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Naprzemienne powtarzanie obu trybow ramki", note: "M5.3: device.frame kind both i repeat, jak zadanie bez wiazki; emulatory GRBL i K40", postulat: 26}
   - {id: "REQ-10-012", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Ustawienie punktu zerowego uzytkownika", note: "M2.3: ustawienie zera uzytkownika (device.set_origin, G10 L20 P1)"}
   - {id: "REQ-10-013", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Idz do zera", note: "M2.3: idz do zera (device.go_origin, G0 X0 Y0 w ukladzie roboczym)"}
   - {id: "REQ-10-014", sec: "10", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Home", note: "M2.3: home (device.home, $H) na emulatorze z bazowaniem"}
@@ -643,37 +643,37 @@ requirements:
   - {id: "REQ-10-022", sec: "10", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Historia zadan (czas, ustawienia, material, miniatura, zuzycie, wynik) z ponownym uruchomieniem", postulat: 71}
   - {id: "REQ-10-023", sec: "10", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Liczniki eksploatacji (godziny tuby/diody)", postulat: 56}
   - {id: "REQ-10-024", sec: "10", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Przypomnienia serwisowe (czyszczenie optyki, smarowanie)"}
-  - {id: "REQ-11-001", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: walki (roller)"}
-  - {id: "REQ-11-002", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: uchwyt (chuck)"}
-  - {id: "REQ-11-003", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: konfiguracja osi (Y lub A)"}
-  - {id: "REQ-11-004", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: mm na obrot"}
-  - {id: "REQ-11-005", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: srednica obiektu/walka"}
-  - {id: "REQ-11-006", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Rotary: zapisane konfiguracje dla produktow", postulat: 24}
-  - {id: "REQ-11-007", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: dzielenie na sekcje"}
-  - {id: "REQ-11-008", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Rotary: rotacja tylko na przejazdach"}
+  - {id: "REQ-11-001", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: walki (roller)", note: "M5.3: emulator, nie sprawdzono na prawdziwej obrotnicy"}
+  - {id: "REQ-11-002", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: uchwyt (chuck)", note: "M5.3: emulator, nie sprawdzono na prawdziwej obrotnicy"}
+  - {id: "REQ-11-003", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: konfiguracja osi (Y lub A)", note: "M5.3: os Y na GRBL i K40, os A na emulatorze grblHAL; nie sprawdzono na prawdziwej maszynie"}
+  - {id: "REQ-11-004", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: mm na obrot", note: "M5.3: emulator, nie sprawdzono na prawdziwej obrotnicy"}
+  - {id: "REQ-11-005", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: srednica obiektu/walka", note: "M5.3: emulator, nie sprawdzono na prawdziwej obrotnicy"}
+  - {id: "REQ-11-006", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "verified", text: "Rotary: zapisane konfiguracje dla produktow", note: "M5.3: rotary.json w katalogu preferencji", postulat: 24}
+  - {id: "REQ-11-007", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: dzielenie na sekcje", note: "M5.3: podzial w planie; emulator, nie sprawdzono na prawdziwej obrotnicy"}
+  - {id: "REQ-11-008", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Rotary: rotacja tylko na przejazdach", note: "M5.3: os Y z ostrzezeniem, os A z obrotem do sekcji; emulator, nie sprawdzono na prawdziwej obrotnicy"}
   - {id: "REQ-11-009", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo rotary marking z podzialem na plastry", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-010", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo rotary: wizualnie edytowalny srodek wyjsciowy", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
-  - {id: "REQ-11-011", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "todo", text: "Zmienna srednicy w custom G-code"}
+  - {id: "REQ-11-011", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "verified", text: "Zmienna srednicy w custom G-code", note: "M5.3: pola diameter, circumference i mm_per_rev w szablonach G-code"}
   - {id: "REQ-11-012", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Print & Cut: rejestracja dwoma znacznikami", note: "M5.2: pnc.measure i pnc.apply; emulator GRBL, nie sprawdzono na prawdziwym laserze"}
   - {id: "REQ-11-013", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Print & Cut: 3/4 znaczniki z korekcja skosu i skali", note: "M5.2: korekta porownana z zadanym obrotem, skala i skosem w planie i w G-code", postulat: 17, conflict: true}
   - {id: "REQ-11-014", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Print & Cut: rejestracja kamera", note: "M5.2: pnc.detect; blad na obrazie wygenerowanym, nie sprawdzono na wydruku"}
   - {id: "REQ-11-015", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Print & Cut: rejestracja czerwonym punktem", note: "M5.2: pnc.measure from=pointer z przesunieciem z profilu; emulator GRBL"}
   - {id: "REQ-11-016", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Repeat marking (galvo)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-017", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Split marking z przesuwem liniowym/obrotowym (galvo)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
-  - {id: "REQ-11-018", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu)"}
-  - {id: "REQ-11-019", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Center finder"}
+  - {id: "REQ-11-018", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu)", note: "M5.3: os A, os Y albo reczne przesuniecie z pauza; emulator, nie sprawdzono na prawdziwym podajniku"}
+  - {id: "REQ-11-019", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Center finder", note: "M5.3: device.center z 2 punktow albo okregu; emulator"}
   - {id: "REQ-11-020", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Cylinder correction (galvo na walcu bez rotary)", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
-  - {id: "REQ-11-021", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Taper warp (stozki)"}
+  - {id: "REQ-11-021", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Taper warp (stozki)", note: "M5.3: korekta dlugosci luku w planie; emulator, nie sprawdzono na prawdziwym stozku"}
   - {id: "REQ-11-022", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "deviation", text: "Galvo lens calibration: korekcja pola 9/25/49-punktowa", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
   - {id: "REQ-11-023", sec: "11", pri: "MUST", ms: "M5", verify: "auto", status: "deviation", text: "Import plikow korekcji .cor", note: "Galvo pominiete - decyzja zleceniodawcy 2026-12-28 (DEV-010)", deviation: "DEV-010"}
-  - {id: "REQ-11-024", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel"}
+  - {id: "REQ-11-024", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel", note: "M5.3: nazwy name1 i name2, offset z ADR 0011; emulator, nie sprawdzono na glowicy z dwoma laserami"}
   - {id: "REQ-11-025", sec: "11", pri: "MUST", ms: "M6", verify: "manual", status: "todo", text: "Dual laser dostepny we wszystkich edycjach (brak edycji platnych)", postulat: 45}
   - {id: "REQ-11-026", sec: "11", pri: "MUST", ms: "M6", verify: "manual", status: "todo", text: "Projekcja (projektor nad stolem jako podglad)"}
   - {id: "REQ-11-027", sec: "11", pri: "MUST", ms: "M6", verify: "auto", status: "todo", text: "Edytowalna checklista bezpieczenstwa przed startem"}
   - {id: "REQ-11-028", sec: "11", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "Sonda Z: GRBL G38", note: "M2.3: sonda Z G38.2 z wynikiem [PRB] (device.probe_z, set_zero), ALARM:5 bez kontaktu"}
   - {id: "REQ-11-029", sec: "11", pri: "MUST", ms: "M3", verify: "emu", status: "deviation", text: "Autofokus Ruida", note: "Ruida wylaczona z projektu - decyzja zleceniodawcy 2026-11-07 (DEV-007)", deviation: "DEV-007"}
   - {id: "REQ-11-030", sec: "11", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Czujniki wysokosci xTool/Thunder"}
-  - {id: "REQ-11-031", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "Mapowanie wysokosci powierzchni (mesh) z korekta Z w zadaniu"}
+  - {id: "REQ-11-031", sec: "11", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "Mapowanie wysokosci powierzchni (mesh) z korekta Z w zadaniu", note: "M5.3: height.probe na emulatorze z pochylona powierzchnia; nie sprawdzono na prawdziwej sondzie"}
   - {id: "REQ-11-032", sec: "11", pri: "SHOULD", ms: "M7", verify: "auto", status: "todo", text: "Abstrakcja „Tool” w urzadzeniu"}
   - {id: "REQ-11-033", sec: "11", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Offset noza ciagnionego (drag knife)", postulat: 49}
   - {id: "REQ-11-034", sec: "11", pri: "SHOULD", ms: "M7", verify: "emu", status: "todo", text: "Narzedzie styczne"}
@@ -801,7 +801,7 @@ requirements:
   - {id: "REQ-13-088", sec: "13.3", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "GRBL: postep M73", note: "M2.2: M73 P<proc> R<min> z czasu modelu przyspieszen (P0 na starcie, przy kazdym pelnym procencie, P100 R0 na koncu); opcja progress_m73, domyslnie wylaczona (GRBL 1.1 error:20, UNVERIFIED)"}
   - {id: "REQ-13-089", sec: "13.3", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "GRBL: obsluga 2 laserow (M3/M4 + wybor narzedzia)", note: "M2.2: drugi laser (power2_max) z wyborem narzedzia T0/T1 (konfigurowalne), offsetem lasera 2 i moca power2_max; ostrzezenie laser2_disabled; numeracja narzedzi UNVERIFIED do testu sprzetowego"}
   - {id: "REQ-13-090", sec: "13.3", pri: "MUST", ms: "M2", verify: "emu", status: "verified", text: "GRBL: air assist M7/M8", note: "M2.2: air assist M8 (albo M7) przed operacja warstwy z air, M9 przy zmianie i na koncu; stan air w kazdym ruchu sprawdzony interpreterem"}
-  - {id: "REQ-13-091", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "todo", text: "GRBL: rotary os A lub Y"}
+  - {id: "REQ-13-091", sec: "13.3", pri: "MUST", ms: "M5", verify: "emu", status: "verified", text: "GRBL: rotary os A lub Y", note: "M5.3: os A tylko gdy sterownik ja zglasza; emulator, posuw osi A niesprawdzony na prawdziwym grblHAL"}
   - {id: "REQ-13-092", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Smoothieware: Smoothieboard, C3D przez Serial/USB i TCP"}
   - {id: "REQ-13-093", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Smoothieware: komenda fire, raster przez S"}
   - {id: "REQ-13-094", sec: "13.3", pri: "MUST", ms: "M6", verify: "emu", status: "todo", text: "Marlin 2.x z LASER_FEATURE / Inline laser"}

@@ -595,7 +595,7 @@ pub(crate) fn register_all(r: &mut Registry) {
         r,
         "gcode.settings",
         "Ustawienia G-code",
-        "Zmienia ustawienia kompilatora G-code dokumentu (zmiana częściowa): szablony nagłówka i stopki z polami {name} {driver} {time} {time_s} {units} {s_max} {passes} {x0} {y0} {x1} {y1}, jednostki i blok G20/G21, makra zadania job_pre/job_post, s_max, miejsca po przecinku, kompresja, M73, kod air assist (M7/M8), drugi laser (wybór T i offset), oś Z, powrót do startu. Makra warstw: layer.params gcode_pre/gcode_post.",
+        "Zmienia ustawienia kompilatora G-code dokumentu (zmiana częściowa): szablony nagłówka i stopki z polami {name} {driver} {time} {time_s} {units} {s_max} {passes} {x0} {y0} {x1} {y1} oraz {diameter} {circumference} {mm_per_rev} przy włączonej obrotnicy, jednostki i blok G20/G21, makra zadania job_pre/job_post, s_max, miejsca po przecinku, kompresja, M73, kod air assist (M7/M8), drugi laser (wybór T, offset, nazwy źródeł name1 i name2), oś Z, powrót do startu. Makra warstw: layer.params gcode_pre/gcode_post.",
         true,
         crate::plan::with_inline(
             schema_of::<SettingsCmd>(),
@@ -603,7 +603,7 @@ pub(crate) fn register_all(r: &mut Registry) {
             schema_of::<GcodeSettings>(),
         ),
         schema_of::<GcodeSettings>(),
-        &["REQ-13-105", "REQ-13-106", "REQ-13-107", "REQ-13-108", "REQ-13-088", "REQ-13-089", "REQ-13-090"],
+        &["REQ-13-105", "REQ-13-106", "REQ-13-107", "REQ-13-108", "REQ-13-088", "REQ-13-089", "REQ-13-090", "REQ-11-011", "REQ-11-024"],
         gcode_settings,
     );
     reg(

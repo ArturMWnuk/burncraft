@@ -1,6 +1,6 @@
 # Procedury ręczne GUI — etap M5
 
-Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/camera.spec.ts` i `web/e2e/pnc.spec.ts`. Zrzuty (2026-12-29) robi `web/e2e/procedures-m5.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
+Okna weryfikowane ręcznie (`verify: manual`). Zachowanie sprawdzają też testy E2E w `web/e2e/camera.spec.ts`, `web/e2e/pnc.spec.ts` i `web/e2e/rotary.spec.ts`. Zrzuty (2026-12-29) robi `web/e2e/procedures-m5.spec.ts`; z katalogu `web/`, po `cargo build -p bc-cli` i `npm run build`:
 
 ```bash
 BC_SCREENSHOTS=1 PW_CHANNEL=msedge npx playwright test procedures-m5
@@ -83,6 +83,33 @@ Obejmuje też REQ-11-013 (3 i 4 znaczniki), REQ-11-014 (kamera), REQ-11-015 (cze
 
 Wynik (2026-12-29): **zgodne** na emulatorze GRBL i obrazach wygenerowanych. Zrzuty obejrzano. Przegląd wykrył usterki poprawione przed zatwierdzeniem: wynik korekty był poza widoczną częścią okna, przesunięcie dotyczyło punktu 0, 0 zamiast środka projektu, a program nie korzystał z wyciętych miejsc przy wyborze obrotu.
 
+## REQ-03-036 — jog obrotnicy w oknie Przesuń
+
+1. Na pasku głównym wybierz „Obrotnica i tryby specjalne”. Zaznacz „Obrotnica włączona”, wybierz rodzaj i oś, wpisz średnicę przedmiotu i mm na obrót, a potem „Zapisz w projekcie”. Okno podaje obwód i ruch osi na ćwierć obrotu.
+2. Zamknij okno. Na kanwie jest napis „Obrotnica włączona”.
+3. Zakładka „Maszyna”, okno „Przesuń”: pod prędkościami są przyciski −90°, −10°, +10° i +90°. Każdy obraca przedmiot o ten kąt. Bez połączonej maszyny i podczas zadania są niedostępne.
+4. Włącz podajnik z osią A. Te same przyciski przesuwają materiał o 10 i 100 mm. Przy podajniku ręcznym znikają.
+
+| Stan | Zrzut |
+|---|---|
+| ustawienia obrotnicy | ![obrotnica](img/m5/rotary.png) |
+| wersja angielska | ![obrotnica, angielski](img/m5/rotary-en.png) |
+| przyciski obrotu w oknie Przesuń | ![jog](img/m5/rotary-jog.png) |
+| wskaźnik na kanwie i wybór ramki w oknie Laser | ![okno](img/m5/rotary-window.png) |
+
+## Pozostałe zakładki okna Obrotnica i tryby specjalne
+
+Obejmuje REQ-11-006 (produkty), REQ-11-018 (podajnik), REQ-11-019 (środek), REQ-11-024 (dwa lasery) i REQ-11-031 (wysokość).
+
+| Stan | Zrzut |
+|---|---|
+| podajnik | ![podajnik](img/m5/rotary-feeder.png) |
+| środek z trzech punktów krawędzi | ![środek](img/m5/rotary-center.png) |
+| mapa wysokości zmierzona na pochylonej powierzchni emulatora | ![wysokość](img/m5/rotary-height.png) |
+| nazwy i odstęp dwóch laserów | ![dwa lasery](img/m5/rotary-source.png) |
+
+Wynik (2026-12-29): **zgodne** na emulatorze z osią A. Zrzuty obejrzano. Przegląd wykrył usterki poprawione przed zatwierdzeniem: podczas pomiaru wysokości okno przerysowywało się co punkt i przycisk „Przerwij” trudno było kliknąć, tabela wysokości liczyła od innego punktu niż opis nad nią, a wybrana zakładka nie była wyróżniona.
+
 ## Do sprawdzenia na prawdziwej kamerze
 
 Te kroki wykonuje zleceniodawca. Do tego czasu REQ-12-001, 002, 015, 017, 018, 024 i 026 mają status `done`, a nie `verified`.
@@ -102,5 +129,19 @@ Te kroki wykonuje zleceniodawca. Do tego czasu REQ-12-001, 002, 015, 017, 018, 0
 | Połóż resztkę materiału i wybierz „Zrób zdjęcie i znajdź” | obrys i wycięte miejsca zgadzają się z arkuszem | — |
 | Zapamiętaj arkusz, obróć go o około 10° i wybierz „Dopasuj teraz” | ramka leży na arkuszu tak samo jak przedtem; zapisz odchyłkę w mm | — |
 | Kamera na głowicy, jeśli jest: przeskanuj stół | na łączeniach zdjęć nie widać przesunięć | — |
+
+## Do sprawdzenia z prawdziwą obrotnicą i sondą
+
+Zleceniodawca nie ma obrotnicy (2026-12-29), więc te kroki czekają na sprzęt. Wymagania M5.3 są sprawdzone na emulatorach.
+
+| Krok | Oczekiwany wynik | Wynik |
+|---|---|---|
+| Zaznacz kreskę na przedmiocie i wybierz „Pełny obrót” | kreska wraca na miejsce; zapisz odchyłkę w mm | — |
+| Obejdź ramkę kwadratu 40 × 40 mm bez wiązki | boki mają po 40 mm, kierunek jest zgodny z projektem | — |
+| Oś A: porównaj czas ruchu po obwodzie z czasem z podglądu | plamka idzie z prędkością warstwy | — |
+| Stożek: wypal dwie linie równoległe do osi przy obu końcach | odstęp na obu końcach jest taki jak w projekcie | — |
+| Podajnik ręczny: projekt na dwie sekcje | zadanie zatrzymuje się i podaje przesunięcie; sekcje się stykają | — |
+| Sonda: zmierz pochyloną płytkę siatką 3 × 3 | tabela zgadza się z pomiarem suwmiarką; linia jest ostra na całej długości | — |
+| Głowica z dwoma laserami, jeśli jest | oba lasery trafiają w to samo miejsce | — |
 
 Przy wypalaniu i ramce obowiązują zwykłe zasady: okulary dobrane do lasera, wentylacja i człowiek przy maszynie przez cały czas.

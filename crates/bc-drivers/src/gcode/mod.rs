@@ -54,7 +54,31 @@ impl JobCompiler for GcodeCompiler {
         ctx: &Context,
         progress: &mut ProgressFn,
     ) -> Result<MachineFile, CompileError> {
-        let mut e = Emitter::new(self.dialect, self.name(), job, ctx);
+        let mapped = crate::axes::map(job, ctx, None)?;
+        if let Some(m) = &ctx.height {
+            m.validate()
+                .map_err(|e| CompileError::Invalid(format!("mapa wysokości: {e}")))?;
+            if mapped.is_some() {
+                return Err(CompileError::Invalid(
+                    "mapa wysokości nie działa z obrotnicą ani podajnikiem".into(),
+                ));
+            }
+            if ctx.start.from == StartFrom::Current {
+                return Err(CompileError::Invalid(
+                    "mapa wysokości wymaga startu od zera użytkownika albo współrzędnych bezwzględnych".into(),
+                ));
+            }
+        }
+        if mapped
+            .as_ref()
+            .is_some_and(|m| m.letter == 'A' || m.turns.iter().any(Option::is_some))
+            && ctx.settings.units == GcodeUnits::Inch
+        {
+            return Err(CompileError::Invalid(
+                "oś A wymaga jednostek mm w ustawieniach G-code".into(),
+            ));
+        }
+        let mut e = Emitter::new(self.dialect, self.name(), job, mapped.as_ref(), ctx);
         e.run(progress)?;
         Ok(MachineFile::new(
             self.name(),
@@ -292,6 +316,13 @@ struct Emitter<'a> {
     beam: Beam,
     air: bool,
     tool: Option<usize>,
+    /// Litera drugiej osi i ustawienia osi A przed operacjami (obrotnica, podajnik).
+    letter: char,
+    turns: &'a [Option<f64>],
+    ky: f64,
+    a: i64,
+    /// Z warstwy, do którego dochodzi poprawka z mapy wysokości.
+    base_z: f64,
     passes: Vec<Pass>,
     /// Czas na koniec każdego ruchu każdego przebiegu.
     times: Vec<Vec<f64>>,
@@ -300,18 +331,19 @@ struct Emitter<'a> {
 }
 
 impl<'a> Emitter<'a> {
-    fn new(d: Dialect, driver: &'static str, job: &'a Job, ctx: &'a Context) -> Self {
+    fn new(
+        d: Dialect,
+        driver: &'static str,
+        job: &'a Job,
+        mapped: Option<&'a crate::axes::Mapped>,
+        ctx: &'a Context,
+    ) -> Self {
         let set = &ctx.settings;
         let rel = ctx.start.from == StartFrom::Current;
-        let anchor = match ctx.start.from {
-            StartFrom::Absolute => Point::ORIGIN,
-            _ => match job.stats().bbox {
-                Some([x0, y0, x1, y1]) => {
-                    let (fx, fy) = ctx.start.origin.fractions();
-                    Point::new(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy)
-                }
-                None => Point::ORIGIN,
-            },
+        // przeliczone zadanie jest już liczone od punktu startu
+        let (job, anchor) = match mapped {
+            Some(m) => (&m.job, Point::ORIGIN),
+            None => (job, job_anchor(job, &ctx.start)),
         };
         let mut passes = Vec::new();
         let mut warned_l2 = BTreeSet::new();
@@ -341,6 +373,15 @@ impl<'a> Emitter<'a> {
                 "warstwy mają Z offset/krok, ale oś Z jest wyłączona (use_z) — Z pominięte",
             ));
         }
+        if let (Some(h), Some([x0, y0, x1, y1])) = (&ctx.height, job.stats().bbox) {
+            let b = [x0 - anchor.x, y0 - anchor.y, x1 - anchor.x, y1 - anchor.y];
+            if !h.contains(b) {
+                warnings.push(CompileWarning::new(
+                    "height_outside",
+                    "część zadania leży poza mapą wysokości — tam obowiązuje wysokość z jej brzegu",
+                ));
+            }
+        }
         let mut e = Emitter {
             d,
             driver,
@@ -365,6 +406,11 @@ impl<'a> Emitter<'a> {
             beam: Beam::Off,
             air: false,
             tool: None,
+            letter: mapped.map_or('Y', |m| m.letter),
+            turns: mapped.map_or(&[], |m| &m.turns),
+            ky: mapped.map_or(1.0, |m| m.ky),
+            a: 0,
+            base_z: 0.0,
             passes,
             times: Vec::new(),
             total_s: 0.0,
@@ -470,7 +516,7 @@ impl<'a> Emitter<'a> {
     fn job_vars(&self) -> Vec<(&'static str, String)> {
         let b = self.job.stats().bbox.unwrap_or([0.0; 4]);
         let c = |v: f64, a: f64| fmt_num((v - a) * self.scale, self.dec(), true);
-        vec![
+        let mut v = vec![
             ("name", self.ctx.name.clone()),
             ("driver", self.driver.to_string()),
             ("time", hms(self.total_s)),
@@ -488,7 +534,15 @@ impl<'a> Emitter<'a> {
             ("y0", c(b[1], self.anchor.y)),
             ("x1", c(b[2], self.anchor.x)),
             ("y1", c(b[3], self.anchor.y)),
-        ]
+        ];
+        // bez obrotnicy pola zostają nieznane: ostrzeżenie zamiast zera w programie
+        let r = &self.ctx.rotary;
+        if r.enabled {
+            v.push(("diameter", fmt_num(r.object_diameter, 3, true)));
+            v.push(("circumference", fmt_num(r.circumference(), 3, true)));
+            v.push(("mm_per_rev", fmt_num(r.mm_per_rev, 3, true)));
+        }
+        v
     }
 
     fn s_of(&self, power: f64) -> f64 {
@@ -499,15 +553,22 @@ impl<'a> Emitter<'a> {
         speed * 60.0 * self.scale
     }
 
-    fn layer_vars(&self, op: &Op) -> Vec<(&'static str, String)> {
-        vec![
+    fn layer_vars(&self, op: &Op, laser: usize) -> Vec<(&'static str, String)> {
+        let mut v = vec![
             ("layer", op.layer.to_string()),
             ("label", op.label.clone()),
             ("pass", (op.pass + 1).to_string()),
             ("speed", fmt_word(self.feed_of(op.settings.speed))),
             ("power", fmt_word(self.s_of(op.settings.power_max))),
             ("power_pct", fmt_word(op.settings.power_max)),
-        ]
+            ("source", self.set.laser2.source(laser).to_string()),
+        ];
+        v.extend(
+            self.job_vars()
+                .into_iter()
+                .filter(|(k, _)| matches!(*k, "diameter" | "circumference" | "mm_per_rev")),
+        );
+        v
     }
 
     /// Wiązka wyłączona (przed pauzą, opóźnieniem, zmianą narzędzia, na końcu).
@@ -540,7 +601,7 @@ impl<'a> Emitter<'a> {
             Some(p) => (Some(p.0), Some(p.1)),
             None => (None, None),
         };
-        for (letter, qv, prev) in [('X', qx, px), ('Y', qy, py)] {
+        for (letter, qv, prev) in [('X', qx, px), (self.letter, qy, py)] {
             // kompresja: oś bez zmiany pominięta; bez kompresji zawsze obie osie
             if c && prev == Some(qv) {
                 continue;
@@ -556,6 +617,14 @@ impl<'a> Emitter<'a> {
             words.push(format!("G{g}"));
         }
         words.extend(axes);
+        if let Some(h) = &self.ctx.height {
+            let z = self.base_z + h.focus_at(to.x - self.anchor.x, to.y - self.anchor.y);
+            let qz = self.q(z);
+            if !c || self.z != Some(qz) {
+                words.push(format!("Z{}", fmt_q(qz, dec, c)));
+                self.z = Some(qz);
+            }
+        }
         if let Some(s) = s {
             let w = fmt_word(s);
             if !c || self.s.as_deref() != Some(w.as_str()) {
@@ -576,7 +645,43 @@ impl<'a> Emitter<'a> {
         true
     }
 
+    /// Ruch z mapą wysokości: odcinki na tyle krótkie, żeby Z szło po powierzchni.
+    fn go(&mut self, g: u8, to: Point, s: Option<f64>, f: Option<f64>) {
+        if let (Some(h), Some((qx, qy))) = (&self.ctx.height, self.pos) {
+            let u = self.scale * 10f64.powi(self.dec() as i32);
+            let from = self.anchor + bc_geom::Vec2::new(qx as f64 / u, qy as f64 / u);
+            let n = (from.distance(to) / h.step()).ceil() as usize;
+            for i in 1..n {
+                self.motion(g, from + (to - from) * (i as f64 / n as f64), s, f);
+            }
+        }
+        self.motion(g, to, s, f);
+    }
+
+    /// Obrót albo przesuw materiału przed sekcją (wiązka wyłączona).
+    fn turn_to(&mut self, a: f64) {
+        let q = self.q(a);
+        if q == self.a {
+            return;
+        }
+        self.beam_off();
+        let v = if self.rel { q - self.a } else { q };
+        self.line(format!("G0 A{}", fmt_q(v, self.dec(), self.compress())));
+        self.motion = Some(0);
+        self.a = q;
+    }
+
     fn z_to(&mut self, z: f64) {
+        self.base_z = z;
+        let z = match (&self.ctx.height, self.pos) {
+            (None, _) => z,
+            // Z dojdzie do pierwszego ruchu
+            (Some(_), None) => return,
+            (Some(h), Some((x, y))) => {
+                let u = self.scale * 10f64.powi(self.dec() as i32);
+                z + h.focus_at(x as f64 / u, y as f64 / u)
+            }
+        };
         let qz = (z * self.scale * 10f64.powi(self.dec() as i32)).round() as i64;
         if self.z == Some(qz) {
             return;
@@ -693,7 +798,7 @@ impl<'a> Emitter<'a> {
                 }
                 if let Some((pre, _)) = self.ctx.layer_macros.get(&op.layer) {
                     if !pre.is_empty() {
-                        let lv = self.layer_vars(op);
+                        let lv = self.layer_vars(op, p.laser);
                         let pre = pre.clone();
                         self.template(&pre, &lv);
                     }
@@ -701,8 +806,8 @@ impl<'a> Emitter<'a> {
                 cur_layer = Some(op.layer);
             }
             let mut title = format!("{} - pass {}", op.label, op.pass + 1);
-            if p.laser == 1 {
-                title.push_str(" (laser 2)");
+            if p.laser == 1 || set.laser2.enabled && !set.laser2.name1.trim().is_empty() {
+                title.push_str(&format!(" ({})", set.laser2.source(p.laser)));
             }
             self.comment(&title);
             // pauza i opóźnienie raz na operację (nie przed przebiegiem lasera 2)
@@ -730,6 +835,9 @@ impl<'a> Emitter<'a> {
                 }
                 self.tool = Some(p.laser);
             }
+            if let Some(Some(a)) = self.turns.get(p.op) {
+                self.turn_to(*a);
+            }
             self.set_air(op.settings.air_assist);
             if set.use_z {
                 self.z_to(op.z);
@@ -739,7 +847,7 @@ impl<'a> Emitter<'a> {
                 let pm = op.settings.power_max;
                 let p2 = op.settings.power2_max.unwrap_or(0.0);
                 (
-                    bc_geom::Vec2::new(o[0], o[1]),
+                    crate::axes::scaled(bc_geom::Vec2::new(o[0], o[1]), self.ky),
                     if pm > 0.0 { p2 / pm } else { 0.0 },
                 )
             } else {
@@ -756,7 +864,7 @@ impl<'a> Emitter<'a> {
                         if lifted {
                             self.z_to(op.z + set.z_lift);
                         }
-                        self.motion(0, to - off, None, None);
+                        self.go(0, to - off, None, None);
                         if lifted {
                             self.z_to(op.z);
                         }
@@ -765,7 +873,7 @@ impl<'a> Emitter<'a> {
                         self.ensure_cut_beam(dynamic);
                         let s = self.s_of(power * k2);
                         let f = self.feed_of(speed);
-                        self.motion(1, to - off, Some(s), Some(f));
+                        self.go(1, to - off, Some(s), Some(f));
                     }
                     Move::Dwell { s, power } => {
                         let ps = self.s_of(power * k2);
@@ -794,7 +902,11 @@ impl<'a> Emitter<'a> {
             } else {
                 self.anchor
             };
-            self.motion(0, target, None, None);
+            self.base_z = 0.0;
+            self.go(0, target, None, None);
+            if self.ctx.rotary.enabled {
+                self.turn_to(0.0);
+            }
         }
         self.progress_m73(self.total_s, true);
         self.template(&set.footer, &jv);
@@ -821,10 +933,10 @@ impl<'a> Emitter<'a> {
         let last = self.passes[..next]
             .iter()
             .rev()
-            .map(|p| &self.job.ops[p.op])
-            .find(|o| o.layer == layer)
+            .map(|p| (&self.job.ops[p.op], p.laser))
+            .find(|(o, _)| o.layer == layer)
             .expect("operacja warstwy");
-        let lv = self.layer_vars(last);
+        let lv = self.layer_vars(last.0, last.1);
         let post = post.clone();
         self.template(&post, &lv);
     }

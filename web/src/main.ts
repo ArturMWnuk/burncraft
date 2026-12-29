@@ -28,6 +28,7 @@ import { CodeDialog } from "./codedialog";
 import { BedImage } from "./bedimage";
 import { CameraDialog } from "./cameradialog";
 import { PncDialog } from "./pncdialog";
+import { RotaryDialog } from "./rotarydialog";
 import { StockDialog } from "./stockdialog";
 import { LibraryDialog } from "./librarydialog";
 import { DataDialog } from "./datadialog";
@@ -69,7 +70,7 @@ const TAB_KEY = "bc.panelTab";
 /** Typy plików okna plików; polecenie rejestru wykonuje zapis albo odczyt. */
 const PROJECT_EXT = ["bcraft", "bcraft-template", "lbrn2", "lbrn"];
 const PDF_EXT = ["pdf", "ai"];
-const IMPORT_EXT = ["svg", ...PDF_EXT, "dxf", "plt", "hpgl", "hpg", "lbrn2", "lbrn", "gcode", "gc", "nc", "ngc"];
+const IMPORT_EXT = ["svg", ...PDF_EXT, "dxf", "plt", "hpgl", "hpg", "lbrn2", "lbrn", "gcode", "gc", "nc", "ngc", "stl", "obj"];
 
 const SNAP_LABELS: (keyof SnapSettings)[] = ["grid", "nodes", "mids", "centers", "edges", "align"];
 
@@ -120,6 +121,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
   camera = new CameraDialog(this);
   /** Print & Cut i materiał na stole (M5.2). */
   pnc = new PncDialog(this);
+  /** Obrotnica, podajnik, środek, mapa wysokości, dwa lasery (M5.3). */
+  rotary = new RotaryDialog(this);
   stock = new StockDialog(this);
   data = new DataDialog(this);
   /** Obrysy kerfu w edytorze (REQ-07-029). */
@@ -466,6 +469,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     this.library.retranslate();
     this.camera.retranslate();
     this.pnc.retranslate();
+    this.rotary.retranslate();
+    this.renderModes();
     this.stock.retranslate();
     this.renderCorrection();
     this.data.retranslate();
@@ -637,6 +642,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     "camera.close": () => this.camera.close(),
     "pnc.open": () => (this.textTool.leave(), this.pnc.open()),
     "pnc.close": () => this.pnc.close(),
+    "rotary.open": (p) => (this.textTool.leave(), this.rotary.open(p)),
+    "rotary.close": () => this.rotary.close(),
     "stock.open": () => (this.textTool.leave(), this.stock.open()),
     "stock.close": () => this.stock.close(),
     "data.open": () => (this.textTool.leave(), this.data.open()),
@@ -722,6 +729,8 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
         this.library.refresh();
         this.camera.refresh();
         this.pnc.refresh();
+        this.rotary.refresh();
+        this.renderModes();
         this.stock.refresh();
         this.renderCorrection();
         this.data.refresh();
@@ -769,6 +778,18 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
     });
     drawRulers($("ruler-top"), $("ruler-left"), this.view, this.cursor);
     this.status();
+  }
+
+  /** Stały wskaźnik obrotnicy, podajnika i mapy wysokości: zmieniają ruch maszyny. */
+  private renderModes() {
+    const box = $("modes");
+    const s = this.scene;
+    const on = [s?.rotary ? `mode-on-${s.rotary.kind}` : "", s?.height_map ? "mode-on-height" : ""].filter(Boolean);
+    box.hidden = !on.length;
+    const tab = s?.rotary?.kind ?? "height";
+    box.replaceChildren(...(on.length ? [
+      h("span", {}, on.map((k) => t(k)).join(" · ")),
+      h("button", { type: "button", "data-testid": "modes-open", "data-command": "rotary.open", title: t("modes-open.title"), onclick: () => this.exec("rotary.open", { tab }) }, t("modes-open"))] : []));
   }
 
   /** Stały wskaźnik, że zadanie jest przesunięte względem projektu. */
@@ -1347,6 +1368,7 @@ class App implements ToolHost, NodeHost, Host2, DialogHost, ToolbarHost, Machine
       win("camera.open", "tb-camera", "camera", {}, "camera-btn"),
       cmd("camera.overlay_update", "tb-overlay", "overlay"),
       win("pnc.open", "tb-pnc", "pnc", {}, "pnc-btn"),
+      win("rotary.open", "tb-rotary", "rotary", {}, "rotary-btn"),
       win("stock.open", "tb-stock", "stock", {}, "stock-btn"),
       win("material.open", "tb-materials", "materials", {}, "tb-materials"),
       win("test.open", "tb-mattest", "mattest", {}, "tb-mattest"),

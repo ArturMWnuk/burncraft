@@ -320,6 +320,26 @@ struct MaterialOpenParams {
 }
 
 #[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum RotaryTab {
+    Rotary,
+    Feeder,
+    Center,
+    Height,
+    Source,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct RotaryOpenParams {
+    /// Zakładka okna; domyślnie ostatnia.
+    #[serde(default)]
+    tab: Option<RotaryTab>,
+}
+
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct TestOpenParams {
@@ -631,6 +651,20 @@ pub(crate) fn register_all(r: &mut Registry) {
         "Zamknij okno Print & Cut",
         "Zamyka okno Print & Cut. Czynna korekta zostaje.",
         &["REQ-01-029", "REQ-11-012", "REQ-11-013"],
+    );
+    add_req::<RotaryOpenParams, Empty>(
+        r,
+        "rotary.open",
+        "Obrotnica i tryby specjalne",
+        "Otwiera okno Obrotnica i tryby specjalne: obrotnica z konfiguracjami produktów, podajnik, środek przedmiotu, mapa wysokości i dwa lasery.",
+        &["REQ-01-029", "REQ-11-001", "REQ-11-006", "REQ-11-018", "REQ-11-019", "REQ-11-024", "REQ-11-031"],
+    );
+    add_req::<Empty, Empty>(
+        r,
+        "rotary.close",
+        "Zamknij okno obrotnicy",
+        "Zamyka okno Obrotnica i tryby specjalne. Ustawienia zostają w projekcie.",
+        &["REQ-01-029", "REQ-11-001"],
     );
     add_req::<Empty, Empty>(
         r,

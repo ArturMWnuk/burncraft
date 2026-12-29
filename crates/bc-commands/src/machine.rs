@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use bc_doc::{JobOrigin, StartFrom};
-use bc_drivers::driver::{Axis, DriverError, FrameKind, JobOptions};
+use bc_drivers::driver::{Axis, DriverError, JobOptions};
 use bc_drivers::machines::{DeviceProfile, Macro, MacroStep};
 use bc_drivers::{Context, MachineFile};
 use schemars::JsonSchema;
@@ -76,6 +76,7 @@ pub(crate) fn kinematics_of(s: &Session) -> (bc_doc::params::Kinematics, &'stati
 pub(crate) fn context_of(s: &Session) -> Context {
     let mut c = Context::from_document(&s.doc);
     c.kinematics = kinematics_of(s).0;
+    c.height = s.height.map.clone();
     if let Some(name) = &s.device {
         let m = s.machines.lock().expect("urządzenia");
         if let Some(p) = m
@@ -265,6 +266,7 @@ struct ConnectResult {
 
 fn machine_connect(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: ConnectParams = parse(p)?;
+    crate::rotary::forget_heights(s);
     let mut m = s.machines.lock().expect("urządzenia");
     m.connect(&p.name).map_err(drv_err)?;
     let d = m.driver(&p.name).expect("podłączone");
@@ -298,6 +300,7 @@ fn machine_connect(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 fn machine_disconnect(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: DevParam = parse(p)?;
     let name = device_name(s, &p.device)?;
+    crate::rotary::forget_heights(s);
     let r = s.machines.lock().expect("urządzenia").disconnect(&name);
     if s.device.as_deref() == Some(&name) {
         s.device = None;
@@ -344,17 +347,18 @@ pub(crate) fn head_position(s: &Session) -> Result<[f64; 2], CmdError> {
             "głowica musi stać w miejscu — poczekaj na koniec ruchu",
         ));
     }
-    Ok([st.wpos[0], st.wpos[1]])
+    Ok(crate::rotary::on_surface(s, &st))
 }
 
 /// Pozycja robocza maszyny → punkt dokumentu (odwrotność [`to_job_coords`]).
-fn head_in_document(s: &mut Session, wpos: [f64; 3]) -> Option<[f64; 2]> {
+fn head_in_document(s: &mut Session, st: &bc_drivers::driver::MachineState) -> Option<[f64; 2]> {
+    let [x, y] = crate::rotary::on_surface(s, st);
     match s.doc.start.from {
-        StartFrom::Absolute => Some([wpos[0], wpos[1]]),
+        StartFrom::Absolute => Some([x, y]),
         StartFrom::UserOrigin => {
             let job = run_plan(s, &PlanJobParams::default()).ok()?;
-            let a = bc_drivers::gcode::job_anchor(&job, &s.doc.start);
-            Some([wpos[0] + a.x, wpos[1] + a.y])
+            let a = crate::rotary::anchor(&s.doc, &job);
+            Some([x + a.x, y + a.y])
         }
         StartFrom::Current => None,
     }
@@ -366,7 +370,7 @@ fn machine_status(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let (state, job, capabilities) = with(s, &p.device, |d| {
         Ok((d.status(), d.job(), d.capabilities()))
     })?;
-    let head = head_in_document(s, state.wpos);
+    let head = head_in_document(s, &state);
     ok(StatusResult {
         device: name,
         state,
@@ -462,6 +466,7 @@ fn device_jog_cancel(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 fn device_home(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: DevParam = parse(p)?;
     with(s, &p.device, |d| d.home())?;
+    crate::rotary::forget_heights(s);
     done()
 }
 
@@ -498,8 +503,13 @@ fn device_move_to(s: &mut Session, p: Value) -> Result<Value, CmdError> {
 
 fn device_go_origin(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: DevParam = parse(p)?;
+    let turns = crate::rotary::surface(s).is_some_and(|m| m.letter == 'A');
     with(s, &p.device, |d| {
-        d.move_to(Some(0.0), Some(0.0), None, None)
+        d.move_to(Some(0.0), Some(0.0), None, None)?;
+        if turns {
+            d.move_a(None, 0.0, None)?;
+        }
+        Ok(())
     })?;
     done()
 }
@@ -519,7 +529,15 @@ struct OriginParams {
 
 fn device_set_origin(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: OriginParams = parse(p)?;
-    with(s, &p.device, |d| d.set_origin(p.x, p.y, p.z))?;
+    let turns = p.y && crate::rotary::surface(s).is_some_and(|m| m.letter == 'A');
+    with(s, &p.device, |d| {
+        d.set_origin(p.x, p.y, p.z)?;
+        if turns {
+            d.zero_a()?;
+        }
+        Ok(())
+    })?;
+    crate::rotary::forget_heights(s);
     done()
 }
 
@@ -529,7 +547,7 @@ fn to_job_coords(s: &mut Session, x: f64, y: f64) -> Result<[f64; 2], CmdError> 
         StartFrom::Absolute => Ok([x, y]),
         StartFrom::UserOrigin => {
             let job = run_plan(s, &PlanJobParams::default())?;
-            let a = bc_drivers::gcode::job_anchor(&job, &s.doc.start);
+            let a = crate::rotary::anchor(&s.doc, &job);
             Ok([x - a.x, y - a.y])
         }
         StartFrom::Current => Err(CmdError::new(
@@ -552,7 +570,7 @@ struct PositionParams {
 fn device_set_position(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: PositionParams = parse(p)?;
     let [x, y] = to_job_coords(s, p.x, p.y)?;
-    with(s, &p.device, |d| d.move_to(Some(x), Some(y), None, None))?;
+    crate::rotary::go_to_surface(s, &p.device, [x, y])?;
     ok(json!({ "x": x, "y": y }))
 }
 
@@ -594,16 +612,19 @@ fn device_move_to_selection(s: &mut Session, p: Value) -> Result<Value, CmdError
         at = r.matrix * at;
     }
     let [x, y] = to_job_coords(s, at.x, at.y)?;
-    with(s, &p.device, |d| d.move_to(Some(x), Some(y), None, None))?;
+    crate::rotary::go_to_surface(s, &p.device, [x, y])?;
     ok(json!({ "x": x, "y": y }))
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct FrameParams {
-    /// rect — prostokąt, contour — kontur (rubber band).
-    #[serde(default = "d_frame")]
-    kind: FrameKind,
+    /// rect — prostokąt, contour — kontur (rubber band), both — na zmianę jeden i drugi.
+    #[serde(default)]
+    kind: FrameShape,
+    /// Ile razy obejść ramkę (1–1000); ramka powtarzana idzie jak zadanie, zatrzymuje ją job.stop.
+    #[serde(default = "one")]
+    repeat: u32,
     /// Czerwony laser pozycjonujący z korektą offsetu (polecenia z profilu).
     #[serde(default)]
     pointer: bool,
@@ -616,8 +637,14 @@ struct FrameParams {
     device: Option<String>,
 }
 
-fn d_frame() -> FrameKind {
-    FrameKind::Rect
+/// Kształt ramki.
+#[derive(Deserialize, JsonSchema, Default, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum FrameShape {
+    #[default]
+    Rect,
+    Contour,
+    Both,
 }
 
 fn device_frame(s: &mut Session, p: Value) -> Result<Value, CmdError> {
@@ -630,29 +657,81 @@ fn device_frame(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             ..Default::default()
         },
     )?;
-    let mut pts = bc_drivers::gcode::frame_points(&job, &s.doc.start, p.kind == FrameKind::Contour);
-    if pts.is_empty() {
+    if p.repeat == 0 || p.repeat > 1000 {
+        return Err(invalid("repeat: 1–1000"));
+    }
+    let ctx = context_of(s);
+    let board = prof.is_k40().then_some(prof.workspace[1]);
+    let mut letter = 'Y';
+    let mut paths = Vec::new();
+    for (kind, contour) in [(FrameShape::Rect, false), (FrameShape::Contour, true)] {
+        if p.kind == kind || p.kind == FrameShape::Both {
+            let (pts, l) = bc_drivers::axes::frame_points(&job, &ctx, board, contour)
+                .map_err(|e| drv_err(DriverError::from(e)))?;
+            letter = l;
+            paths.push(pts);
+        }
+    }
+    if paths.iter().any(Vec::is_empty) {
         return Err(invalid("zadanie bez cięcia — brak ramki"));
     }
     let start = s.doc.start.from;
     let speed = p.speed.unwrap_or(prof.frame_speed);
     let pointer = p.pointer;
-    let n = pts.len();
-    with(s, &p.device, |d| {
-        if start == StartFrom::Current {
-            // ramka względem bieżącej pozycji głowicy
-            let w = d.status().wpos;
-            for q in &mut pts {
-                q[0] += w[0];
-                q[1] += w[1];
+    let n: usize = paths.iter().map(Vec::len).sum();
+    let st = with(s, &p.device, |d| Ok(d.status()))?;
+    if start == StartFrom::Current {
+        // ramka względem bieżącej pozycji głowicy
+        let y = if letter == 'A' {
+            st.a.unwrap_or(0.0)
+        } else {
+            st.wpos[1]
+        };
+        for q in paths.iter_mut().flatten() {
+            q[0] += st.wpos[0];
+            q[1] += y;
+        }
+    }
+    if p.repeat > 1 || paths.len() > 1 {
+        let dev = device_name(s, &p.device)?;
+        for q in paths.iter_mut().flatten() {
+            if pointer {
+                q[0] -= prof.pointer_offset[0];
+                q[1] -= prof.pointer_offset[1];
+            }
+            if prof.is_k40() {
+                // zadanie K40 liczy od narożnika bazowania
+                q[0] += st.wco[0];
+                q[1] += st.wco[1];
             }
         }
+        let ptr = pointer.then_some((prof.pointer_on.as_str(), prof.pointer_off.as_str()));
+        let f = crate::rotary::frame_program(s, &dev, &paths, letter, speed, ptr)?;
+        let r = with(s, &p.device, |d| {
+            d.send_job(
+                &f,
+                JobOptions {
+                    name: "Ramka".into(),
+                    repeat: p.repeat,
+                    delay_s: 0.0,
+                },
+            )
+        })?;
+        s.job_map = None;
+        return ok(json!({ "points": n, "job": r.id }));
+    }
+    let pts = paths.remove(0);
+    with(s, &p.device, |d| {
         let ptr = pointer.then_some((
             prof.pointer_on.as_str(),
             prof.pointer_off.as_str(),
             prof.pointer_offset,
         ));
-        d.frame(&pts, speed, ptr)
+        if letter == 'A' {
+            d.frame_a(&pts, speed, ptr)
+        } else {
+            d.frame(&pts, speed, ptr)
+        }
     })?;
     ok(json!({ "points": n }))
 }
@@ -724,6 +803,9 @@ fn device_probe_z(s: &mut Session, p: Value) -> Result<Value, CmdError> {
         }
         Ok(z)
     })?;
+    if p.set_zero.is_some() {
+        crate::rotary::forget_heights(s);
+    }
     ok(json!({ "z": z }))
 }
 
@@ -1218,8 +1300,8 @@ struct AlignLaserParams {
 fn object_align_to_laser(s: &mut Session, p: Value) -> Result<Value, CmdError> {
     let p: AlignLaserParams = parse(p)?;
     let ids = s.targets(&p.ids)?;
-    let wpos = with(s, &p.device, |d| Ok(d.status().wpos))?;
-    let [hx, hy] = head_in_document(s, wpos).ok_or_else(|| {
+    let st = with(s, &p.device, |d| Ok(d.status()))?;
+    let [hx, hy] = head_in_document(s, &st).ok_or_else(|| {
         CmdError::new(
             "invalid_state",
             "start od bieżącej pozycji: położenie lasera w obszarze nieokreślone",
@@ -1550,7 +1632,7 @@ pub(crate) fn register_all(r: &mut Registry) {
         &["REQ-10-015"],
         device_move_to_selection,
     );
-    reg(r, "device.frame", "Ramka", "Obrys zadania bez wiązki: prostokąt albo kontur (rubber band); z pointer — czerwonym laserem z korektą offsetu z profilu.", Motion, true, schema_of::<FrameParams>(), &["REQ-13-008", "REQ-10-007", "REQ-10-008", "REQ-10-010"], device_frame);
+    reg(r, "device.frame", "Ramka", "Obrys zadania bez wiązki: prostokąt, kontur (rubber band) albo na zmianę oba (both); repeat powtarza go jak zadanie, aż do job.stop; z pointer — czerwonym laserem z korektą offsetu z profilu.", Motion, true, schema_of::<FrameParams>(), &["REQ-13-008", "REQ-10-007", "REQ-10-008", "REQ-10-010", "REQ-10-011"], device_frame);
     reg(
         r,
         "device.test_fire",

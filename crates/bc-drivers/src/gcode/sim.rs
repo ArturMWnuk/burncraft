@@ -52,6 +52,8 @@ pub struct SimMove {
     pub from: Point,
     pub to: Point,
     pub z: f64,
+    /// Oś A na początku i na końcu ruchu.
+    pub a: [f64; 2],
     pub rapid: bool,
     pub s: f64,
     pub spindle: Spindle,
@@ -146,6 +148,9 @@ pub fn dist_to_segment(p: Point, a: Point, b: Point) -> f64 {
 #[derive(Debug, Clone, PartialEq)]
 pub struct State {
     pub pos: [f64; 3],
+    /// Oś A: pozycja maszyny i przesunięcie układu roboczego.
+    pub a: f64,
+    pub a_wco: f64,
     /// Przesunięcie G92 (pozycja programu = maszyna − WCO − G92).
     pub g92: [f64; 3],
     /// Przesunięcie układu roboczego G54 (G10 L20 P1).
@@ -166,6 +171,8 @@ impl Default for State {
     fn default() -> Self {
         State {
             pos: [0.0; 3],
+            a: 0.0,
+            a_wco: 0.0,
             g92: [0.0; 3],
             wco: [0.0; 3],
             motion: 0,
@@ -212,6 +219,8 @@ pub struct LineInfo {
 pub struct Interp {
     pub st: State,
     pub opts: SimOptions,
+    /// Sterownik ma oś A; bez niej słowo A jest nieobsługiwane.
+    pub axis_a: bool,
     pub run: Run,
 }
 
@@ -220,6 +229,7 @@ impl Interp {
         Interp {
             st: State::default(),
             opts,
+            axis_a: false,
             run: Run::default(),
         }
     }
@@ -227,6 +237,7 @@ impl Interp {
     /// Wykonuje jeden wiersz (numer `ln` od 1); zdarzenia trafiają do `run.events`.
     pub fn line(&mut self, ln: usize, raw: &str) -> Result<LineInfo, SimError> {
         let o = self.opts;
+        let axis_a = self.axis_a;
         let st = &mut self.st;
         let r = &mut self.run;
         let mut info = LineInfo::default();
@@ -371,6 +382,7 @@ impl Interp {
                         tool: st.tool,
                     });
                 }
+                'A' if axis_a => {}
                 'X' | 'Y' | 'Z' | 'I' | 'J' | 'P' | 'R' | 'N' | 'L' => {}
                 other => {
                     info.unsupported = true;
@@ -384,7 +396,8 @@ impl Interp {
         if let Some(m) = motion {
             st.motion = m;
         }
-        let has_axes = ['X', 'Y', 'Z'].iter().any(|l| get(*l).is_some());
+        let word_a = get('A').filter(|_| axis_a);
+        let has_axes = word_a.is_some() || ['X', 'Y', 'Z'].iter().any(|l| get(*l).is_some());
         let target = |st: &State| -> [f64; 3] {
             let mut t = st.pos;
             let off = st.offset();
@@ -428,6 +441,9 @@ impl Interp {
                             st.wco[ax] = st.pos[ax] - st.g92[ax] - unit(st, v);
                         }
                     }
+                    if let Some(v) = word_a {
+                        st.a_wco = st.a - v;
+                    }
                 } else {
                     info.unsupported = true;
                 }
@@ -435,6 +451,10 @@ impl Interp {
             _ if has_axes || (st.motion >= 2 && (get('I').is_some() || get('J').is_some())) => {
                 let to = target(st);
                 let from = st.pos;
+                let a0 = st.a;
+                if let Some(v) = word_a {
+                    st.a = if st.abs { v + st.a_wco } else { st.a + v };
+                }
                 let rapid = st.motion == 0;
                 let on = st.s > 0.0 && st.spindle != Spindle::Off && (!rapid || !o.laser_mode);
                 let off = st.offset();
@@ -443,6 +463,7 @@ impl Interp {
                     from: Point::new(a[0] - off[0], a[1] - off[1]),
                     to: Point::new(b[0] - off[0], b[1] - off[1]),
                     z: b[2] - off[2],
+                    a: [a0 - st.a_wco, st.a - st.a_wco],
                     rapid,
                     s: st.s,
                     spindle: st.spindle,

@@ -238,6 +238,8 @@ impl Core {
         }
         // korekta położenia zadania (REQ-11-012)
         b.active().correction().to_string().hash(&mut h);
+        // mapa wysokości nie jest częścią projektu (ADR 0024 §5)
+        b.active().height.map.is_some().hash(&mut h);
         // obraz stołu i jego wygląd (REQ-12-023)
         scene::camera_overlay(&b.active().cameras)
             .to_string()

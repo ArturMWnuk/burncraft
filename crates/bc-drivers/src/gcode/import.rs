@@ -91,6 +91,7 @@ pub fn import(text: &str, o: &ImportOptions) -> Result<Imported, SimError> {
         pause,
         delay_s: 0.0,
         z: 0.0,
+        stage: None,
         objects: Vec::new(),
         moves: Vec::new(),
     };

@@ -449,7 +449,7 @@ impl Driver for MoshiDriver {
     fn capabilities(&self) -> Caps {
         Caps {
             axes: vec!["x".into(), "y".into()],
-            rotary: false,
+            rotary: true,
             z: false,
             native_raster: true,
             files: false,
@@ -505,6 +505,7 @@ impl Driver for MoshiDriver {
             Axis::X => bc_geom::Point::new(p.x + distance, p.y),
             Axis::Y => bc_geom::Point::new(p.x, p.y + distance),
             Axis::Z => return Err(DriverError::Unsupported("Moshi: brak osi Z".into())),
+            Axis::A => return Err(crate::driver::no_a()),
         };
         self.not_running()?;
         let prog = self.moves_program(&[self.steps().of(to)], None);

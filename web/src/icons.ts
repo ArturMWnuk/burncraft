@@ -15,6 +15,7 @@ const P: Record<string, string> = {
   camera: "M3 7h4l2-3h6l2 3h4v13H3zM12 9.500a3.750 3.750 0 1 0 0.001 0z",
   overlay: "M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15.500 7a1.500 1.500 0 1 0 0.001 0z",
   pnc: "M3 3v5M3 3h5M21 21v-5M21 21h-5M8 9l9 2-2 6-9-2zM19 3v4M17 5h4M5 17v4M3 19h4",
+  rotary: "M6 6c-1.700 0-3 2.700-3 6s1.300 6 3 6 3-2.700 3-6-1.300-6-3-6zM6 6h10M6 18h10M16 6c1.700 0 3 2.700 3 6s-1.300 6-3 6M12 1.500a5 3 0 0 1 5 2M17 1v2.700h-2.700",
   stock: "M3 6l14-2 4 13-14 3zM10 10l3-.500 1 3-3 .500z",
   library: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.500 13l3.500 7h-7z",
   code: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z",

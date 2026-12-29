@@ -141,6 +141,11 @@ pub fn migrate(mut v: Value) -> Result<Value, DocError> {
         // 10 -> 11: tryby mapy głębi obrazu (ADR 0021) mają wartości domyślne
         v["schema"] = Value::from(11);
     }
+    let version = v.get("schema").and_then(Value::as_u64).unwrap_or(11) as u32;
+    if version == 11 {
+        // 11 -> 12: obrotnica i podajnik (ADR 0024) mają wartości domyślne
+        v["schema"] = Value::from(12);
+    }
     Ok(v)
 }
 
@@ -392,6 +397,40 @@ mod tests {
         assert!(
             matches!(document_from_json(future), Err(DocError::Invalid(m)) if m.contains("nowszą"))
         );
+    }
+
+    #[test]
+    fn req_11_001_rotary_in_file_and_migration_from_schema_11() {
+        // projekt ze schematu 11 nie ma obrotnicy ani podajnika
+        let mut v = serde_json::to_value(sample()).unwrap();
+        v["schema"] = Value::from(11);
+        assert!(v.get("rotary").is_none() && v.get("feeder").is_none());
+        let d = document_from_json(&v.to_string()).unwrap();
+        assert_eq!(d.schema, SCHEMA_VERSION);
+        assert!(!d.rotary.enabled && !d.feeder.enabled);
+        // ustawienia wracają z pliku i przechodzą walidację schematu
+        let mut d = sample();
+        d.rotary = crate::RotarySettings {
+            enabled: true,
+            kind: crate::RotaryKind::Chuck,
+            axis: crate::RotaryAxis::A,
+            section: 12.5,
+            travel_only: true,
+            taper: Some(crate::Taper {
+                x: [0.0, 90.0],
+                diameter: [82.0, 60.0],
+            }),
+            ..Default::default()
+        };
+        d.feeder.section = 150.0;
+        d.gcode.laser2.name2 = "IR 2 W".into();
+        let v = serde_json::to_value(&d).unwrap();
+        assert!(schema_errors(&v).is_empty(), "{:?}", schema_errors(&v));
+        let bytes = to_bytes(&d, &Extras::default()).unwrap();
+        assert_eq!(from_bytes(&bytes).unwrap().0, d);
+        let mut bad = v;
+        bad["rotary"]["object_diameter"] = Value::from(0);
+        assert!(document_from_json(&bad.to_string()).is_err());
     }
 
     #[test]

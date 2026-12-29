@@ -25,6 +25,10 @@ pub struct EmuConfig {
     pub homing: bool,
     /// Powierzchnia sondy (Z maszyny), `None` = brak kontaktu.
     pub probe_z: Option<f64>,
+    /// Pochylenie powierzchni sondy: przyrost Z na mm w X i w Y.
+    pub probe_tilt: [f64; 2],
+    /// Sterownik z czwartą osią A.
+    pub axis_a: bool,
 }
 
 impl Default for EmuConfig {
@@ -34,6 +38,8 @@ impl Default for EmuConfig {
             speed: f64::INFINITY,
             homing: false,
             probe_z: None,
+            probe_tilt: [0.0; 2],
+            axis_a: false,
         }
     }
 }
@@ -54,6 +60,8 @@ pub struct Block {
     pub line: usize,
     pub from: [f64; 3],
     pub to: [f64; 3],
+    /// Oś A na początku i na końcu (współrzędne maszyny).
+    pub a: [f64; 2],
     /// mm/min (0 = szybki).
     pub feed: f64,
     pub rapid: bool,
@@ -80,7 +88,8 @@ impl Block {
     }
     fn len(&self) -> f64 {
         let d: f64 = (0..3).map(|i| (self.to[i] - self.from[i]).powi(2)).sum();
-        d.sqrt()
+        // jak GRBL: posuw liczony z drogi we wszystkich osiach
+        (d + (self.a[1] - self.a[0]).powi(2)).sqrt()
     }
 }
 
@@ -217,6 +226,7 @@ impl GrblEmulator {
             received: Vec::new(),
             cfg,
         };
+        e.interp.axis_a = e.cfg.axis_a;
         e.boot(false);
         e
     }
@@ -249,16 +259,28 @@ impl GrblEmulator {
             .unwrap_or(0.0)
     }
 
+    /// Pozycja maszyny osi A.
+    pub fn apos(&self) -> f64 {
+        match self.planner.front() {
+            Some(b) => b.a[0] + (b.a[1] - b.a[0]) * self.progress(b),
+            None => self.interp.st.a,
+        }
+    }
+
+    fn progress(&self, b: &Block) -> f64 {
+        let d = self.duration(b);
+        if d > 0.0 {
+            (self.cur_t / d).min(1.0)
+        } else {
+            1.0
+        }
+    }
+
     /// Pozycja maszyny (z postępem bieżącego bloku).
     pub fn mpos(&self) -> [f64; 3] {
         match self.planner.front() {
             Some(b) if !b.pause && b.dwell == 0.0 => {
-                let d = self.duration(b);
-                let k = if d > 0.0 {
-                    (self.cur_t / d).min(1.0)
-                } else {
-                    1.0
-                };
+                let k = self.progress(b);
                 [0, 1, 2].map(|i| b.from[i] + (b.to[i] - b.from[i]) * k)
             }
             _ => self.interp_pos_after_planner(),
@@ -336,11 +358,19 @@ impl GrblEmulator {
             .front()
             .map(|b| (b.feed, b.s))
             .unwrap_or((0.0, 0.0));
+        let four = |v: f64| {
+            if self.cfg.axis_a {
+                format!(",{}", f3(v))
+            } else {
+                String::new()
+            }
+        };
         let mut r = format!(
-            "<{st}|MPos:{},{},{}|Bf:{},{}|FS:{},{}|Ov:{},100,{}|WCO:{},{},{}",
+            "<{st}|MPos:{},{},{}{}|Bf:{},{}|FS:{},{}|Ov:{},100,{}|WCO:{},{},{}{}",
             f3(m[0]),
             f3(m[1]),
             f3(m[2]),
+            four(self.apos()),
             PLANNER_BLOCKS - 1 - self.planner.len().min(PLANNER_BLOCKS - 1),
             RX_SIZE - self.rx.len().min(RX_SIZE),
             feed.round(),
@@ -349,7 +379,8 @@ impl GrblEmulator {
             self.ov_power,
             f3(o[0]),
             f3(o[1]),
-            f3(o[2])
+            f3(o[2]),
+            four(self.interp.st.a_wco)
         );
         if self.state == EState::Door {
             r.push_str("|Pn:D");
@@ -387,9 +418,10 @@ impl GrblEmulator {
                 0x18 => self.reset(),
                 0x85 => {
                     if self.planner.front().is_some_and(|b| b.jog) {
-                        let at = self.mpos();
+                        let (at, a) = (self.mpos(), self.apos());
                         self.planner.retain(|b| !b.jog);
                         self.interp.st.pos = at;
+                        self.interp.st.a = a;
                         self.cur_t = 0.0;
                     }
                 }
@@ -426,10 +458,10 @@ impl GrblEmulator {
 
     fn reset(&mut self) {
         let moving = !self.planner.is_empty() || !self.sd_run.is_empty();
-        if let Some(b) = self.planner.front() {
-            let at = self.mpos();
-            let _ = b;
+        if !self.planner.is_empty() {
+            let (at, a) = (self.mpos(), self.apos());
             self.interp.st.pos = at;
+            self.interp.st.a = a;
         }
         self.planner.clear();
         self.sd_run.clear();
@@ -532,6 +564,7 @@ impl GrblEmulator {
                     line: ln,
                     from: [m.from.x + off[0], m.from.y + off[1], 0.0],
                     to: [m.to.x + off[0], m.to.y + off[1], m.z + off[2]],
+                    a: m.a.map(|a| a + st_before.a_wco),
                     feed: m.feed,
                     rapid: m.rapid,
                     jog,
@@ -555,6 +588,7 @@ impl GrblEmulator {
                         line: ln,
                         from: p,
                         to: p,
+                        a: [self.interp.st.a; 2],
                         feed: 0.0,
                         rapid: false,
                         jog: false,
@@ -573,6 +607,7 @@ impl GrblEmulator {
                         line: ln,
                         from: p,
                         to: p,
+                        a: [self.interp.st.a; 2],
                         feed: 0.0,
                         rapid: false,
                         jog: false,
@@ -686,6 +721,7 @@ impl GrblEmulator {
                     return Err(8);
                 }
                 self.interp.st.pos = [0.0; 3];
+                self.interp.st.a = 0.0;
                 self.state = EState::Idle;
                 Ok(())
             }
@@ -810,6 +846,7 @@ impl GrblEmulator {
         let hit = self
             .cfg
             .probe_z
+            .map(|z| z + start[0] * self.cfg.probe_tilt[0] + start[1] * self.cfg.probe_tilt[1])
             .filter(|&s| (start[2] >= s && s >= target_z) || (start[2] <= s && s <= target_z));
         match hit {
             Some(z) => {
@@ -1014,6 +1051,7 @@ pub fn trace_job(trace: &[Block], s_max: f64) -> bc_plan::Job {
         pause: None,
         delay_s: 0.0,
         z: 0.0,
+        stage: None,
         objects: Vec::new(),
         moves,
     };

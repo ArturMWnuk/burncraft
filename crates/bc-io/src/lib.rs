@@ -9,6 +9,7 @@ pub mod gerber;
 pub mod hpgl;
 pub mod image_file;
 pub mod lbrn;
+pub mod mesh3d;
 pub mod pdf;
 pub mod svg;
 pub mod table;
@@ -436,6 +437,9 @@ pub enum Format {
     Image,
     /// PDF i AI zapisany ze zgodnością PDF.
     Pdf,
+    /// Modele 3D jako mapa głębi.
+    Stl,
+    Obj,
 }
 
 impl Format {
@@ -451,6 +455,8 @@ impl Format {
             | "gbp" | "gko" | "gml" | "gm1" | "gm2" | "g1" | "g2" | "g3" | "g4" => {
                 Some(Format::Gerber)
             }
+            "stl" => Some(Format::Stl),
+            "obj" => Some(Format::Obj),
             "drl" | "xln" | "xnc" | "exc" | "drd" => Some(Format::Excellon),
             "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tif" | "tiff" | "webp" | "heic" | "heif" => {
                 Some(Format::Image)
@@ -464,7 +470,7 @@ impl Format {
 pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError> {
     let unsupported = || {
         IoError::Unsupported(format!(
-            "{} (obsługiwane: svg, pdf, ai, dxf, plt/hpgl, lbrn2, gerber, excellon, png, jpg, bmp, gif, tiff, webp)",
+            "{} (obsługiwane: svg, pdf, ai, dxf, plt/hpgl, lbrn2, gerber, excellon, stl, obj, png, jpg, bmp, gif, tiff, webp)",
             path.display()
         ))
     };
@@ -487,6 +493,11 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
         f => f,
     }
     .ok_or_else(unsupported)?;
+    let name = || {
+        path.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
     match fmt {
         Format::Svg => svg::import(&data, opt),
         Format::Dxf => dxf_io::import(&data, opt),
@@ -496,13 +507,9 @@ pub fn import_file(path: &Path, opt: &ImportOptions) -> Result<Imported, IoError
         Format::Lbrn => lbrn::import_lbrn(&data, opt),
         Format::Gerber => gerber::import(&data, opt),
         Format::Excellon => excellon::import(&data, opt),
-        Format::Image => {
-            let name = path
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            image_file::import_dpi(&data, &name, opt.dpi)
-        }
+        Format::Stl => mesh3d::import(&data, &name(), false, opt),
+        Format::Obj => mesh3d::import(&data, &name(), true, opt),
+        Format::Image => image_file::import_dpi(&data, &name(), opt.dpi),
     }
 }
 

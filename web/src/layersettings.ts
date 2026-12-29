@@ -325,10 +325,11 @@ export class LayerSettings {
 
   private advanced(): HTMLElement[] {
     const on = (l: Layer) => (l as any).params?.power2_max != null;
+    const names = this.host.scene?.sources;
     const power2 = this.input("ls-power2-on", "power2-on", "bool", "layer.params", on,
       (v) => this.send("layer.params", () => ({ params: v ? { power2_max: this.layer()?.power_max ?? 100, power2_min: 0 } : { power2_max: null, power2_min: null } })));
     return [
-      this.group("laser2", power2, this.par("power2_max", "opt", { enabled: on }), this.par("power2_min", "opt", { enabled: on })),
+      this.group("laser2", ...(names ? [h("p", { class: "muted", "data-testid": "ls-sources" }, t("ls-sources", { first: names[0], second: names[1] }))] : []), power2, this.par("power2_max", "opt", { enabled: on }), this.par("power2_min", "opt", { enabled: on })),
       this.group("output", this.par("pwm_hz", "optint"), this.par("dynamic_power", "bool")),
       this.group("z", this.par("z_offset", "num"), this.par("z_step", "num")),
       this.group("gcode", this.par("gcode_pre", "area"), this.par("gcode_post", "area")),

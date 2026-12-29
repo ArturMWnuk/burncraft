@@ -66,18 +66,18 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 20 | 20 | 0 | 0 | 7 | 0 | 0 | 12 | 1 |
 | 1 | 44 | 41 | 3 | 0 | 37 | 0 | 0 | 7 | 0 |
-| 2 | 111 | 101 | 10 | 0 | 92 | 0 | 0 | 17 | 2 |
-| 3 | 83 | 83 | 0 | 0 | 58 | 0 | 0 | 25 | 0 |
+| 2 | 111 | 101 | 10 | 0 | 93 | 0 | 0 | 16 | 2 |
+| 3 | 83 | 83 | 0 | 0 | 59 | 0 | 0 | 24 | 0 |
 | 4 | 117 | 108 | 9 | 0 | 86 | 0 | 0 | 31 | 0 |
 | 5 | 58 | 58 | 0 | 0 | 58 | 0 | 0 | 0 | 0 |
 | 6 | 42 | 42 | 0 | 0 | 42 | 0 | 0 | 0 | 0 |
 | 7 | 104 | 104 | 0 | 0 | 72 | 0 | 0 | 1 | 31 |
 | 8 | 19 | 19 | 0 | 0 | 17 | 0 | 0 | 2 | 0 |
 | 9 | 17 | 17 | 0 | 0 | 9 | 0 | 0 | 8 | 0 |
-| 10 | 24 | 24 | 0 | 0 | 17 | 0 | 0 | 5 | 2 |
-| 11 | 42 | 35 | 7 | 0 | 9 | 0 | 0 | 25 | 8 |
+| 10 | 24 | 24 | 0 | 0 | 18 | 0 | 0 | 4 | 2 |
+| 11 | 42 | 35 | 7 | 0 | 23 | 0 | 0 | 11 | 8 |
 | 12 | 26 | 26 | 0 | 0 | 13 | 7 | 0 | 1 | 5 |
-| 13 | 199 | 195 | 2 | 2 | 93 | 0 | 3 | 52 | 51 |
+| 13 | 199 | 195 | 2 | 2 | 94 | 0 | 3 | 51 | 51 |
 | 14 | 32 | 27 | 5 | 0 | 8 | 0 | 0 | 24 | 0 |
 | 15 | 108 | 108 | 0 | 0 | 89 | 0 | 0 | 19 | 0 |
 | 16 | 13 | 13 | 0 | 0 | 8 | 0 | 0 | 5 | 0 |
@@ -86,7 +86,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | 19 | 36 | 36 | 0 | 0 | 16 | 0 | 1 | 14 | 5 |
 | 20 | 12 | 12 | 0 | 0 | 11 | 0 | 0 | 0 | 1 |
 | 21 | 15 | 15 | 0 | 0 | 14 | 0 | 0 | 1 | 0 |
-| **Razem** | **1148** | 1103 | 41 | 4 | 762 | 7 | 4 | 267 | 108 |
+| **Razem** | **1148** | 1103 | 41 | 4 | 780 | 7 | 4 | 249 | 108 |
 
 ### Etapy
 
@@ -97,7 +97,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | M2 | 227 | 227 | closed |
 | M3 | 72 | 68 | planned |
 | M4 | 170 | 166 | in_progress |
-| M5 | 108 | 83 | planned |
+| M5 | 108 | 101 | planned |
 | M6 | 166 | 5 | planned |
 | M7 | 87 | 7 | planned |
 | LATER | 4 | 0 | planned |
@@ -287,7 +287,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-02-102 | 2.4 | MUST | M4 | auto | verified | Import WebP |
 | REQ-02-103 | 2.4 | SHOULD | M4 | auto | verified | Import HEIC (gdy dostepny kodek systemowy) |
 | REQ-02-104 | 2.4 | MUST | M4 | auto | verified | Eksport przetworzonej bitmapy (PNG/JPG/BMP/TIFF) |
-| REQ-02-105 | 2.4 | SHOULD | M5 | auto | todo | Import STL/OBJ jako mapa glebi |
+| REQ-02-105 | 2.4 | SHOULD | M5 | auto | verified | Import STL/OBJ jako mapa glebi |
 | REQ-02-106 | 2.4 | MUST | M6 | auto | todo | Eksport projektu do PDF w skali 1:1 z legenda warstw [POSTULAT 17] |
 | REQ-02-107 | 2.4 | MUST | M6 | auto | todo | Drukowanie „proof” projektu w skali 1:1 z legenda warstw [POSTULAT 72] |
 | REQ-02-108 | 2.4 | SHOULD | M7 | auto | todo | Wtyczka/makro do CorelDRAW „Wyslij do BurnCraft” |
@@ -334,7 +334,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-03-033 | 3 | MUST | M2 | manual | verified | Okno Laser: start/pauza/stop, ramka, punkt startowy, pozycja zadania |
 | REQ-03-034 | 3 | MUST | M2 | manual | verified | Okno Przesun: jog XY |
 | REQ-03-035 | 3 | MUST | M2 | manual | verified | Okno Przesun: jog Z |
-| REQ-03-036 | 3 | MUST | M5 | manual | todo | Okno Przesun: jog osi obrotowej |
+| REQ-03-036 | 3 | MUST | M5 | manual | verified | Okno Przesun: jog osi obrotowej |
 | REQ-03-037 | 3 | MUST | M2 | manual | verified | Okno Przesun: kroki i predkosci jogu |
 | REQ-03-038 | 3 | MUST | M2 | manual | verified | Okno Przesun: predkosc wolna/szybka [POSTULAT 21] |
 | REQ-03-039 | 3 | MUST | M2 | manual | verified | Okno Przesun: zapamietane pozycje XY z nazwami [POSTULAT 21] |
@@ -784,7 +784,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-10-008 | 10 | MUST | M2 | emu | verified | Ramka konturowa (rubber band) |
 | REQ-10-009 | 10 | MUST | M5 | emu | deviation | Ramka ciagla galvo (powtarzana do zatrzymania) |
 | REQ-10-010 | 10 | MUST | M2 | emu | verified | Ramka z czerwonym laserem z korekta offsetu |
-| REQ-10-011 | 10 | MUST | M5 | emu | todo | Naprzemienne powtarzanie obu trybow ramki [POSTULAT 26] |
+| REQ-10-011 | 10 | MUST | M5 | emu | verified | Naprzemienne powtarzanie obu trybow ramki [POSTULAT 26] |
 | REQ-10-012 | 10 | MUST | M2 | emu | verified | Ustawienie punktu zerowego uzytkownika |
 | REQ-10-013 | 10 | MUST | M2 | emu | verified | Idz do zera |
 | REQ-10-014 | 10 | MUST | M2 | emu | verified | Home |
@@ -803,37 +803,37 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 
 | ID | § | Pri | Etap | Weryf. | Status | Wymaganie |
 |---|---|---|---|---|---|---|
-| REQ-11-001 | 11 | MUST | M5 | emu | todo | Rotary: walki (roller) |
-| REQ-11-002 | 11 | MUST | M5 | emu | todo | Rotary: uchwyt (chuck) |
-| REQ-11-003 | 11 | MUST | M5 | emu | todo | Rotary: konfiguracja osi (Y lub A) |
-| REQ-11-004 | 11 | MUST | M5 | emu | todo | Rotary: mm na obrot |
-| REQ-11-005 | 11 | MUST | M5 | emu | todo | Rotary: srednica obiektu/walka |
-| REQ-11-006 | 11 | MUST | M5 | auto | todo | Rotary: zapisane konfiguracje dla produktow [POSTULAT 24] |
-| REQ-11-007 | 11 | MUST | M5 | emu | todo | Rotary: dzielenie na sekcje |
-| REQ-11-008 | 11 | MUST | M5 | emu | todo | Rotary: rotacja tylko na przejazdach |
+| REQ-11-001 | 11 | MUST | M5 | emu | verified | Rotary: walki (roller) |
+| REQ-11-002 | 11 | MUST | M5 | emu | verified | Rotary: uchwyt (chuck) |
+| REQ-11-003 | 11 | MUST | M5 | emu | verified | Rotary: konfiguracja osi (Y lub A) |
+| REQ-11-004 | 11 | MUST | M5 | emu | verified | Rotary: mm na obrot |
+| REQ-11-005 | 11 | MUST | M5 | emu | verified | Rotary: srednica obiektu/walka |
+| REQ-11-006 | 11 | MUST | M5 | auto | verified | Rotary: zapisane konfiguracje dla produktow [POSTULAT 24] |
+| REQ-11-007 | 11 | MUST | M5 | emu | verified | Rotary: dzielenie na sekcje |
+| REQ-11-008 | 11 | MUST | M5 | emu | verified | Rotary: rotacja tylko na przejazdach |
 | REQ-11-009 | 11 | MUST | M5 | emu | deviation | Galvo rotary marking z podzialem na plastry |
 | REQ-11-010 | 11 | MUST | M5 | emu | deviation | Galvo rotary: wizualnie edytowalny srodek wyjsciowy |
-| REQ-11-011 | 11 | MUST | M5 | auto | todo | Zmienna srednicy w custom G-code |
+| REQ-11-011 | 11 | MUST | M5 | auto | verified | Zmienna srednicy w custom G-code |
 | REQ-11-012 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja dwoma znacznikami |
 | REQ-11-013 | 11 | MUST | M5 | emu | verified | Print & Cut: 3/4 znaczniki z korekcja skosu i skali [POSTULAT 17] ⚠ konflikt priorytetu |
 | REQ-11-014 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja kamera |
 | REQ-11-015 | 11 | MUST | M5 | emu | verified | Print & Cut: rejestracja czerwonym punktem |
 | REQ-11-016 | 11 | MUST | M5 | emu | deviation | Repeat marking (galvo) |
 | REQ-11-017 | 11 | MUST | M5 | emu | deviation | Split marking z przesuwem liniowym/obrotowym (galvo) |
-| REQ-11-018 | 11 | MUST | M5 | emu | todo | Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu) |
-| REQ-11-019 | 11 | MUST | M5 | emu | todo | Center finder |
+| REQ-11-018 | 11 | MUST | M5 | emu | verified | Feeder (podajnik/przenosnik — sekcje z przesunieciem materialu) |
+| REQ-11-019 | 11 | MUST | M5 | emu | verified | Center finder |
 | REQ-11-020 | 11 | MUST | M5 | emu | deviation | Cylinder correction (galvo na walcu bez rotary) |
-| REQ-11-021 | 11 | MUST | M5 | emu | todo | Taper warp (stozki) |
+| REQ-11-021 | 11 | MUST | M5 | emu | verified | Taper warp (stozki) |
 | REQ-11-022 | 11 | MUST | M5 | emu | deviation | Galvo lens calibration: korekcja pola 9/25/49-punktowa |
 | REQ-11-023 | 11 | MUST | M5 | auto | deviation | Import plikow korekcji .cor |
-| REQ-11-024 | 11 | MUST | M5 | emu | todo | Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel |
+| REQ-11-024 | 11 | MUST | M5 | emu | verified | Dual laser: dwie glowice/zrodla z offsetem i nazwami zrodel |
 | REQ-11-025 | 11 | MUST | M6 | manual | todo | Dual laser dostepny we wszystkich edycjach (brak edycji platnych) [POSTULAT 45] |
 | REQ-11-026 | 11 | MUST | M6 | manual | todo | Projekcja (projektor nad stolem jako podglad) |
 | REQ-11-027 | 11 | MUST | M6 | auto | todo | Edytowalna checklista bezpieczenstwa przed startem |
 | REQ-11-028 | 11 | MUST | M2 | emu | verified | Sonda Z: GRBL G38 |
 | REQ-11-029 | 11 | MUST | M3 | emu | deviation | Autofokus Ruida |
 | REQ-11-030 | 11 | MUST | M6 | emu | todo | Czujniki wysokosci xTool/Thunder |
-| REQ-11-031 | 11 | MUST | M5 | emu | todo | Mapowanie wysokosci powierzchni (mesh) z korekta Z w zadaniu |
+| REQ-11-031 | 11 | MUST | M5 | emu | verified | Mapowanie wysokosci powierzchni (mesh) z korekta Z w zadaniu |
 | REQ-11-032 | 11 | SHOULD | M7 | auto | todo | Abstrakcja „Tool” w urzadzeniu |
 | REQ-11-033 | 11 | SHOULD | M7 | emu | todo | Offset noza ciagnionego (drag knife) [POSTULAT 49] |
 | REQ-11-034 | 11 | SHOULD | M7 | emu | todo | Narzedzie styczne |
@@ -971,7 +971,7 @@ Jeśli zleceniodawca woli obniżyć któryś z tych priorytetów (np. przenieś�
 | REQ-13-088 | 13.3 | MUST | M2 | emu | verified | GRBL: postep M73 |
 | REQ-13-089 | 13.3 | MUST | M2 | emu | verified | GRBL: obsluga 2 laserow (M3/M4 + wybor narzedzia) |
 | REQ-13-090 | 13.3 | MUST | M2 | emu | verified | GRBL: air assist M7/M8 |
-| REQ-13-091 | 13.3 | MUST | M5 | emu | todo | GRBL: rotary os A lub Y |
+| REQ-13-091 | 13.3 | MUST | M5 | emu | verified | GRBL: rotary os A lub Y |
 | REQ-13-092 | 13.3 | MUST | M6 | emu | todo | Smoothieware: Smoothieboard, C3D przez Serial/USB i TCP |
 | REQ-13-093 | 13.3 | MUST | M6 | emu | todo | Smoothieware: komenda fire, raster przez S |
 | REQ-13-094 | 13.3 | MUST | M6 | emu | todo | Marlin 2.x z LASER_FEATURE / Inline laser |

@@ -46,7 +46,7 @@ fn yes() -> bool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ImportParams {
-    /// Plik .svg, .pdf, .ai (zapisany ze zgodnością PDF), .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln), obraz (.png, .jpg, .bmp, .gif, .tif, .webp) albo G-code (.nc, .gc, .gcode).
+    /// Plik .svg, .pdf, .ai (zapisany ze zgodnością PDF), .dxf, .plt/.hpgl, .lbrn2, Gerber (.gbr, .gtl, .gbl, …), Excellon (.drl, .xln), model 3D (.stl, .obj) jako mapa głębi widziana z góry, obraz (.png, .jpg, .bmp, .gif, .tif, .webp) albo G-code (.nc, .gc, .gcode).
     path: String,
     #[serde(default)]
     layer_by: LayerByParam,
@@ -62,7 +62,7 @@ struct ImportParams {
     /// DXF i PDF: pomiń tekst. Domyślnie tekst jest wczytywany: z PDF z osadzonym fontem jako krzywe, poza tym do edycji.
     #[serde(default)]
     ignore_text: bool,
-    /// DXF bez $INSUNITS: jednostka pliku (domyślnie mm).
+    /// DXF bez $INSUNITS, STL i OBJ: jednostka pliku (domyślnie mm).
     #[serde(default)]
     units: Option<UnitParam>,
     /// Zgrupuj zaimportowane obiekty (domyślnie tak).
@@ -239,7 +239,7 @@ pub(crate) fn register_all(r: &mut Registry) {
             executor: crate::Executor::Document,
             id: "file.import",
             title: "Importuj",
-            description: "Importuje SVG, PDF, AI (zapisany ze zgodnością PDF), DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
+            description: "Importuje SVG, PDF, AI (zapisany ze zgodnością PDF), DXF, HPGL/PLT, .lbrn2, Gerber, wiercenia Excellon, model 3D (STL, OBJ jako mapa głębi 16 bitów) lub obraz (PNG, JPG, BMP, GIF, TIFF, WebP) do bieżącego dokumentu (warstwy wg koloru, nazwy albo jednej warstwy). Pliki G-code (.nc, .gc, .gcode) wczytuje jak gcode.import: tor z wiązką jako ścieżki i program do uruchomienia. Negatyw warstwy miedzi do wypalania farby robi pcb.etch_mask.",
             params_schema: schema_of::<ImportParams>(),
             result_schema: schema_of::<ImportResult>(),
             undoable: true,

@@ -196,6 +196,9 @@ export class Machine {
   private timer = 0;
   private polling = false;
   private selectionOnly = false;
+  /** Kształt ramki i liczba obejść (REQ-10-011). */
+  private frameKind = "rect";
+  private frameRepeat = "1";
 
   private laser = section("laser", "panel-laser");
   private move = section("move", "panel-move");
@@ -464,7 +467,7 @@ export class Machine {
       this.live.jobRow,
       h("div", { class: "job-actions" },
         this.btn("laser-unlock", "device.unlock", "laser-unlock", () => void this.act("device.unlock"), "unlock", "unlock"),
-        this.btn("laser-frame", "device.frame", "laser-frame", () => void this.host.run("device.frame", only()), "", "frame"),
+        this.btn("laser-frame", "device.frame", "laser-frame", () => void this.host.run("device.frame", { ...only(), kind: this.frameKind, repeat: Number(this.frameRepeat) }), "", "frame"),
         this.btn("laser-start", "job.start", "laser-start", () => void this.startJob(), "start-btn", "start"),
         this.btn("laser-pause", "job.pause", "laser-pause", () => void this.act("job.pause"), "", "pause"),
         this.btn("laser-resume", "job.resume", "laser-resume", () => void this.act("job.resume"), "", "start"),
@@ -519,6 +522,10 @@ export class Machine {
         } })));
     const sel = h("input", { type: "checkbox", checked: this.selectionOnly, "data-testid": "laser-selection-only", "data-command": "job.start", title: t("laser-selection-only"), "aria-label": t("laser-selection-only"),
       onchange: (e: Event) => (this.selectionOnly = (e.target as HTMLInputElement).checked) });
+    const choice = (id: string, command: string, value: string, options: string[], set: (v: string) => void) =>
+      h("label", { class: "field col" }, h("span", {}, t(`laser-frame-${id}`)),
+        h("select", { "data-testid": `laser-frame-${id}`, "data-command": command, title: t(`laser-frame-${id}.title`), onchange: (e: Event) => set((e.target as HTMLSelectElement).value) },
+          ...options.map((v) => h("option", { value: v, selected: v === value }, t(`laser-frame-${id}-${v}`)))));
     this.laser.body.replaceChildren(
       h("div", { class: "row device-row" }, dev,
         this.btn("laser-connect", "machine.connect", "laser-connect", async () => {
@@ -541,6 +548,9 @@ export class Machine {
       h("h4", {}, t("laser-job")),
       this.jobLayers,
       h("label", { class: "opt" }, sel, t("laser-selection-only")),
+      h("div", { class: "row start-row" },
+        choice("kind", "device.frame", this.frameKind, ["rect", "contour", "both"], (v) => (this.frameKind = v)),
+        choice("repeat", "device.frame", this.frameRepeat, ["1", "3", "10", "1000"], (v) => (this.frameRepeat = v))),
       h("div", { class: "row" },
         this.btn("laser-preview", "preview.open", "laser-preview", () => this.host.exec("preview.open", this.selectionOnly ? { selection_only: true } : {}), "", "preview"),
         this.btn("laser-files", "files.open", "laser-files", () => this.host.exec("files.open"), "", "files")),
@@ -559,7 +569,12 @@ export class Machine {
 
   /** Scena dokumentu: lista warstw do wypalenia (wywołuje okno po odświeżeniu). */
   setScene(s: Scene) {
+    const turned = JSON.stringify(this.scene?.rotary ?? null) !== JSON.stringify(s.rotary ?? null);
     this.scene = s;
+    if (turned) {
+      this.renderMove();
+      this.update();
+    }
     this.renderJobLayers();
   }
 
@@ -763,6 +778,15 @@ export class Machine {
             await this.host.run("machine.position_delete", { name: p.name });
             await this.afterList();
           } }, icon("x"))));
+    const rot = this.scene?.rotary;
+    // obrotnica: kąt przedmiotu; podajnik z silnikiem: droga materiału (REQ-03-036)
+    const turns = rot?.kind === "feeder" ? [-100, -10, 10, 100] : [-90, -10, 10, 90];
+    const turn = (v: number) => {
+      const unit = rot?.kind === "feeder" ? " mm" : "°";
+      const label = `${v > 0 ? "+" : "−"}${Math.abs(v)}${unit}`;
+      return this.gate(`jog-r-${v}`, h("button", { "data-testid": `jog-r-${v}`, "data-command": "rotary.jog", title: t(`jog-${rot?.kind ?? "rotary"}.title`, { move: label }),
+        onclick: () => void this.host.run("rotary.jog", rot?.kind === "feeder" ? { distance: v } : { degrees: v }) }, label));
+    };
     this.move.body.replaceChildren(
       h("div", { class: "jog-grid" },
         h("span", {}), jb("jog-y-plus", "y", 1, "+", "up"), h("span", {}), jb("jog-z-plus", "z", 1, "+", "up"),
@@ -778,6 +802,7 @@ export class Machine {
         this.numInput("jog-slow", "jog-slow", this.jog.slow, (v) => this.host.exec("jog.settings", { slow: v })),
         this.numInput("jog-fast", "jog-fast", this.jog.fast, (v) => this.host.exec("jog.settings", { fast: v })),
         h("div", { class: "seg", role: "group", "aria-label": t("jog-speed") }, mode("slow"), mode("fast"))),
+      ...(rot?.jog ? [h("h4", {}, t(`jog-${rot.kind}`)), h("div", { class: "row wrap", "data-testid": "jog-rotary" }, ...turns.map(turn))] : []),
       h("h4", {}, t("pos-title")),
       h("div", { class: "row" }, name,
         this.btn("pos-save", "machine.position_save", "pos-save", async () => {
@@ -908,7 +933,7 @@ export class Machine {
 }
 
 /** Ruch głowicy: niedostępny bez połączenia, w trakcie zadania i w alarmie. */
-const MOTION = /^(laser-(start|frame|home|set-origin|go-origin)|jog-[xyz]-|pos-go-)/;
+const MOTION = /^(laser-(start|frame|home|set-origin|go-origin)|jog-[xyzr]-|pos-go-)/;
 /** Wymaga tylko połączenia. */
 const ONLINE = /^(pos-save|macro-run-|console-send)/;
 

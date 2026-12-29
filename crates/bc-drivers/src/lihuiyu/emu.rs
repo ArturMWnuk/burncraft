@@ -833,6 +833,7 @@ pub fn trace_job(trace: &[EgvMove], st: &Steps) -> bc_plan::Job {
             pause: None,
             delay_s: 0.0,
             z: 0.0,
+            stage: None,
             objects: Vec::new(),
             moves,
         }],

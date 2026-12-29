@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema", "name", "units", "workspace", "layers", "objects", "next_id"],
   "properties": {
-    "schema": { "const": 11 },
+    "schema": { "const": 12 },
     "name": { "type": "string" },
     "units": { "const": "mm" },
     "workspace": {
@@ -28,6 +28,8 @@
     "plan": { "type": "object", "description": "Ustawienia planu ciecia (ADR 0009); typy pol sprawdza bc-doc (PlanSettings)" },
     "start": { "type": "object", "description": "Ustawienia startu zadania (REQ-10-006, ADR 0011); typy pol sprawdza bc-doc (StartSettings)" },
     "gcode": { "type": "object", "description": "Ustawienia kompilatora G-code (ADR 0011); typy pol sprawdza bc-doc (GcodeSettings)" },
+    "rotary": { "type": "object", "description": "Obrotnica (ADR 0024); typy pól sprawdza bc-doc (RotarySettings)" },
+    "feeder": { "type": "object", "description": "Podajnik (ADR 0024); typy pól sprawdza bc-doc (FeederSettings)" },
     "data": { "type": "object", "description": "Dane zmienne: pola, tabele i bieżący rekord (ADR 0020); typy pól sprawdza bc-doc (VariableData)" }
   },
   "$defs": {

@@ -328,12 +328,28 @@ pub fn build(
         "camera_overlay": camera_overlay(&s.cameras),
         // czynna korekta położenia zadania albo null
         "correction": s.correction(),
+        // obrotnica albo podajnik, mapa wysokości i nazwy dwóch laserów (ADR 0024)
+        "rotary": rotary(doc),
+        "height_map": s.height.map.is_some(),
+        "sources": doc.gcode.laser2.enabled.then(|| [doc.gcode.laser2.source(0), doc.gcode.laser2.source(1)]),
         "active": bench.active,
         "history": {
             "undo": s.history.undo_labels(),
             "redo": s.history.redo_labels(),
         },
     })
+}
+
+/// Czynna obrotnica albo podajnik; `jog` = maszyna może nimi poruszyć.
+fn rotary(doc: &bc_doc::Document) -> Value {
+    if doc.rotary.enabled {
+        json!({"kind": "rotary", "axis": doc.rotary.axis, "jog": true})
+    } else if doc.feeder.enabled {
+        json!({"kind": "feeder", "axis": doc.feeder.axis,
+               "jog": doc.feeder.axis != bc_doc::FeederAxis::Manual})
+    } else {
+        Value::Null
+    }
 }
 
 /// Obraz stołu pod projektem: numer wersji (sam obraz podaje `gui.camera_overlay`), obszar i

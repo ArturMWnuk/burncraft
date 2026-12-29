@@ -79,6 +79,12 @@ pub enum TransportSpec {
         /// Mnożnik czasu (brak = natychmiast).
         #[serde(default)]
         speed: Option<f64>,
+        /// Czwarta oś A (obrotnica); tylko odmiany GRBL.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        axis_a: bool,
+        /// Powierzchnia dla sondy: Z w zerze oraz przyrost Z na mm w X i w Y.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        probe: Option<[f64; 3]>,
     },
 }
 

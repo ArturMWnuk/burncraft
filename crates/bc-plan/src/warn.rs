@@ -126,6 +126,8 @@ pub(crate) fn document_warnings(
 ) {
     // poza obszarem roboczym (z kerfem warstwy)
     let (w, h) = (doc.workspace.width, doc.workspace.height);
+    // na obrotnicy i w podajniku Y nie jest ograniczone stołem
+    let endless = doc.rotary.enabled || doc.feeder.enabled;
     let mut outside: Vec<ObjectId> = Vec::new();
     for it in items {
         let Some(l) = layers.iter().find(|l| l.index == it.layer) else {
@@ -145,9 +147,8 @@ pub(crate) fn document_warnings(
         };
         let eps = 1e-6;
         if b.x0 - grow < -eps
-            || b.y0 - grow < -eps
             || b.x1 + grow > w + eps
-            || b.y1 + grow > h + eps
+            || !endless && (b.y0 - grow < -eps || b.y1 + grow > h + eps)
         {
             outside.push(it.id);
         }

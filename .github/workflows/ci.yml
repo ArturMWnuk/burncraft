@@ -181,7 +181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import, pdf_import, camera_stream]
+        target: [svg_import, dxf_import, lbrn2_import, gerber_import, excellon_import, image_import, font_import, table_import, pdf_import, mesh_import, camera_stream]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly

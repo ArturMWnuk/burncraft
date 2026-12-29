@@ -451,7 +451,7 @@ fn go(s: &mut Session, p: Value) -> Result<Value, CmdError> {
             ),
         ));
     }
-    with(s, &None, |d| d.move_to(Some(to.x), Some(to.y), None, None))?;
+    crate::rotary::go_to_surface(s, &None, [to.x, to.y])?;
     ok(json!({ "x": to.x, "y": to.y }))
 }
 

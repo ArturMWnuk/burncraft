@@ -9,6 +9,7 @@ pub mod data;
 pub mod history;
 mod image;
 pub mod params;
+pub mod rotary;
 pub mod text;
 
 pub use image::{
@@ -23,6 +24,8 @@ pub use params::{
     TabParams,
 };
 
+pub use rotary::{FeederAxis, FeederSettings, RotaryAxis, RotaryKind, RotarySettings, Taper};
+
 use bc_geom::{Affine, BezPath, Point, Rect, Vec2};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -30,7 +33,7 @@ use serde::{Deserialize, Serialize};
 pub type ObjectId = u64;
 
 /// Aktualna wersja schematu `document.json`.
-pub const SCHEMA_VERSION: u32 = 11;
+pub const SCHEMA_VERSION: u32 = 12;
 
 /// Liczba domyślnych warstw kolorów (REQ-02-034).
 pub const DEFAULT_LAYER_COUNT: usize = 30;
@@ -569,6 +572,12 @@ pub struct Document {
     /// Ustawienia kompilatora G-code (ADR 0011, schemat 5).
     #[serde(default)]
     pub gcode: GcodeSettings,
+    /// Obrotnica (ADR 0024, schemat 12).
+    #[serde(default, skip_serializing_if = "RotarySettings::is_default")]
+    pub rotary: RotarySettings,
+    /// Podajnik materiału (ADR 0024, schemat 12).
+    #[serde(default, skip_serializing_if = "FeederSettings::is_default")]
+    pub feeder: FeederSettings,
     /// Dane zmienne: pola, tabele i bieżący rekord (ADR 0020 §3, schemat 10).
     #[serde(default, skip_serializing_if = "data::VariableData::is_default")]
     pub data: data::VariableData,
@@ -634,6 +643,8 @@ impl Document {
             plan: PlanSettings::default(),
             start: StartSettings::default(),
             gcode: GcodeSettings::default(),
+            rotary: RotarySettings::default(),
+            feeder: FeederSettings::default(),
             data: Default::default(),
             notes: String::new(),
             note_images: Default::default(),
@@ -1018,6 +1029,12 @@ impl Document {
         self.gcode
             .validate()
             .map_err(|e| DocError::Invalid(format!("ustawienia G-code: {e}")))?;
+        self.rotary
+            .validate()
+            .map_err(|e| DocError::Invalid(format!("obrotnica: {e}")))?;
+        self.feeder
+            .validate()
+            .map_err(|e| DocError::Invalid(format!("podajnik: {e}")))?;
         self.data
             .validate()
             .map_err(|e| DocError::Invalid(format!("dane zmienne: {e}")))?;
