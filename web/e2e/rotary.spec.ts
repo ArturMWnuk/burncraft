@@ -105,6 +105,26 @@ test("req_11_001_req_11_005_req_11_006_rotary_settings_and_products", async ({ p
   await expect(page.getByTestId("modes")).toContainText("Rotary on");
 });
 
+test("req_11_001_slow_loading_does_not_undo_input", async ({ page }) => {
+  await bc(page, (b) => {
+    const execute = b.rpc.execute.bind(b.rpc);
+    b.rpc.execute = async (id: string, params: any) => {
+      if (id === "rotary.presets") await new Promise((r) => setTimeout(r, 1500));
+      return execute(id, params);
+    };
+  });
+  await page.getByTestId("rotary-btn").click();
+  await expect(page.getByTestId("rot-close")).toBeVisible();
+  await page.getByTestId("rot-enabled").check();
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId("rot-enabled")).toBeChecked();
+  // przełączenie zakładki nie gubi wpisanych wartości
+  await page.getByTestId("rot-object").fill("71");
+  await page.getByTestId("rot-tab-source").click();
+  await page.getByTestId("rot-tab-rotary").click();
+  await expect(page.getByTestId("rot-object")).toHaveValue("71");
+});
+
 test("req_03_036_jog_in_move_panel_follows_the_mode", async ({ page }) => {
   await connect(page);
   await showTab(page, "machine");
