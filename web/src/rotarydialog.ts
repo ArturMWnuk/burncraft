@@ -101,11 +101,11 @@ export class RotaryDialog extends ToolDialog {
     if (p.tab && !TABS.includes(p.tab)) throw new Error(`tab: ${TABS.join(" | ")}`);
     if (p.tab) this.tab = p.tab;
     this.message = "";
-    this.loaded = "";
     if (this.root) {
       this.render();
       return {};
     }
+    this.loaded = "";
     const n = ++this.opened;
     this.show();
     void this.load();
@@ -435,10 +435,11 @@ export class RotaryDialog extends ToolDialog {
 
   protected view(): (Node | string)[] {
     const views = { rotary: () => this.rotaryTab(), feeder: () => this.feederTab(), center: () => this.centerTab(), height: () => this.heightTab(), source: () => this.sourceTab() };
+    // pola dopiero po wczytaniu projektu: wcześniejszy wpis zostałby nadpisany
     return [
       h("div", { class: "seg rot-tabs", role: "group", "aria-label": t("rot-title") }, ...TABS.map((id) =>
         h("button", { type: "button", "data-testid": `rot-tab-${id}`, "data-command": "rotary.open", title: t(`rot-tab-${id}.title`), "aria-pressed": String(this.tab === id), disabled: this.probing, onclick: () => this.host.exec("rotary.open", { tab: id }) }, t(`rot-tab-${id}`)))),
-      h("div", { class: "pnc-body", "data-scroll": "body" }, ...views[this.tab]()),
+      h("div", { class: "pnc-body", "data-scroll": "body" }, ...(this.loaded ? views[this.tab]() : [])),
       this.errorLine(),
       h("p", { class: "muted mat-message", role: "status", "data-testid": "rot-message" }, this.message),
       h("div", { class: "row" }, h("span", { class: "muted grow" }, t("rot-safety")), this.button("close", "rotary.close", () => this.host.exec("rotary.close"))),

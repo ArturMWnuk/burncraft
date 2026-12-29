@@ -641,7 +641,7 @@
 | REQ-10-022 | M6 | todo |  |  |
 | REQ-10-023 | M6 | todo |  |  |
 | REQ-10-024 | M6 | todo |  |  |
-| REQ-11-001 | M5 | verified | `crates/bc-doc/src/bcraft.rs::req_11_001_rotary_in_file_and_migration_from_schema_11`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_005_roller_uses_roller_diameter`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_002_k40_board_turns_y`<br>`web/e2e/rotary.spec.ts::req_11_001_req_11_005_req_11_006_rotary_settings_and_products` |  |
+| REQ-11-001 | M5 | verified | `crates/bc-doc/src/bcraft.rs::req_11_001_rotary_in_file_and_migration_from_schema_11`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_005_roller_uses_roller_diameter`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_002_k40_board_turns_y`<br>`web/e2e/rotary.spec.ts::req_11_001_req_11_005_req_11_006_rotary_settings_and_products`<br>`web/e2e/rotary.spec.ts::req_11_001_slow_loading_does_not_undo_input` |  |
 | REQ-11-002 | M5 | verified | `crates/bc-drivers/tests/rotary.rs::req_11_002_004_005_chuck_axis_moves_and_surface_speed`<br>`crates/bc-drivers/tests/rotary.rs::req_11_001_002_k40_board_turns_y` |  |
 | REQ-11-003 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_003_job_on_axis_a_needs_axis_a`<br>`crates/bc-drivers/tests/rotary.rs::req_11_003_req_13_091_axis_a_and_direction`<br>`crates/bc-drivers/tests/rotary.rs::req_11_003_axis_a_state_jog_zero_and_frame` |  |
 | REQ-11-004 | M5 | verified | `crates/bc-commands/src/tests_m53.rs::req_11_004_005_settings_change_partially_and_undo`<br>`crates/bc-drivers/tests/rotary.rs::req_11_002_004_005_chuck_axis_moves_and_surface_speed` |  |
