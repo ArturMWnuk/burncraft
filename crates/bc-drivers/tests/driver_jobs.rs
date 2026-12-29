@@ -715,6 +715,8 @@ fn req_13_191_017_simulator_device() {
     p.transport = TransportSpec::Emulator {
         variant: "grbl11".into(),
         speed: None,
+        axis_a: false,
+        probe: None,
     };
     let t = SystemOpener.open(&p.transport).unwrap();
     let d = GrblDriver::connect(SIMULATOR, t, GrblOptions::default()).unwrap();

@@ -248,3 +248,56 @@ test("screens_m5_print_and_cut", async ({ page }) => {
   await run(page, "machine.profile_delete", { name: "Emulator GRBL" });
   rmSync(DIR, { recursive: true, force: true });
 });
+
+test("screens_m5_rotary", async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear());
+  await resetDocument(page);
+  await lang(page, "pl");
+  const refresh = () => bc(page, (b) => b.refresh());
+  const dialog = async (name: string) => {
+    await page.waitForTimeout(500);
+    await page.locator(".dialog.rotary").screenshot({ path: `${OUT}/${name}.png` });
+  };
+  await run(page, "shape.ellipse", { cx: 150, cy: 110, rx: 60, ry: 40, layer: 0 });
+  await run(page, "machine.profile_save", { profile: { name: "Emulator GRBL", transport: { kind: "emulator", variant: "grblhal", axis_a: true, probe: [-5, 0.02, -0.01] }, workspace: [400, 300] } });
+  await run(page, "machine.connect", { name: "Emulator GRBL" });
+  await run(page, "rotary.settings", { settings: { enabled: true, kind: "chuck", axis: "a", mm_per_rev: 360, object_diameter: 82 } });
+  await run(page, "rotary.preset_save", { name: "Kubek 330 ml" });
+  await refresh();
+  await page.getByTestId("rotary-btn").click();
+  await expect(page.getByTestId("rot-turn-90")).toBeEnabled();
+  await dialog("rotary");
+  await lang(page, "en");
+  await dialog("rotary-en");
+  await lang(page, "pl");
+  await page.getByTestId("rot-tab-feeder").click();
+  await dialog("rotary-feeder");
+  await page.getByTestId("rot-tab-source").click();
+  await dialog("rotary-source");
+  await page.getByTestId("rot-close").click();
+  await bc(page, `async (b) => { b.exec("panel.show", { tab: "machine" }); await b.machine.afterList(); }`);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${OUT}/rotary-window.png` });
+  await page.getByTestId("jog-rotary").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/rotary-jog.png` });
+
+  await run(page, "rotary.settings", { settings: { enabled: false } });
+  await page.getByTestId("rotary-btn").click();
+  await page.getByTestId("rot-tab-center").click();
+  for (const [x, y] of [[180, 120], [140, 160], [100, 120]]) {
+    await run(page, "device.move_to", { x, y });
+    await expect(page.getByTestId("rot-head")).toHaveText(`Głowica: ${x}; ${y} mm`);
+    await page.getByTestId("rot-point-add").click();
+  }
+  await expect(page.getByTestId("rot-center")).toBeVisible();
+  await dialog("rotary-center");
+  await page.getByTestId("rot-tab-height").click();
+  await page.getByTestId("rot-probe").click();
+  await expect(page.getByTestId("rot-map")).toBeVisible({ timeout: 60_000 });
+  await dialog("rotary-height");
+  await page.getByTestId("rot-close").click();
+  await run(page, "machine.disconnect");
+  await run(page, "machine.profile_delete", { name: "Emulator GRBL" });
+  await run(page, "rotary.preset_delete", { name: "Kubek 330 ml" });
+});
