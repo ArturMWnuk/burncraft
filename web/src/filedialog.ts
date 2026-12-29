@@ -135,7 +135,12 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
     let request = 0;
     // …ani tekstu, który użytkownik właśnie wpisuje (`opening` = wczytanie przy otwarciu okna)
     let edited = false;
-    const go = async (dir?: string, opening = false) => {
+    // ostatni folder się nie wczytał: nazwa bez ścieżki nie ma dokąd trafić
+    let failed = false;
+    // wczytywanie folderu w toku: zatwierdzenie nazwy czeka, żeby nie użyć poprzedniego folderu
+    let loading: Promise<void> = Promise.resolve();
+    const go = (dir?: string, opening = false) => (loading = fetchDir(dir, opening));
+    const fetchDir = async (dir?: string, opening = false) => {
       const mine = ++request;
       if (!opening) edited = false;
       try {
@@ -143,11 +148,14 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
         if (mine !== request) return;
         list = l;
         error.textContent = "";
+        failed = false;
         selected = null;
         store(DIR_KEY, list.dir);
         render();
       } catch (e) {
-        if (mine === request) fail(e);
+        if (mine !== request) return;
+        failed = true;
+        fail(e);
       }
     };
 
@@ -155,10 +163,15 @@ export function fileDialog(host: FileDialogHost, o: FileDialogOptions): Promise<
       if (busy) return;
       // wpisany folder liczy się też bez Entera
       if (o.folder) return void ((edited && dirInput.value.trim()) || list ? finish((edited && dirInput.value.trim()) || list!.dir) : dirInput.focus());
+      busy = true;
+      for (let seen; seen !== loading; ) await (seen = loading);
+      busy = false;
+      if (!root.isConnected) return;
       const typed = nameInput.value.trim().replace(/^"(.*)"$/, "$1");
       const entry = list?.entries.find((e) => e.name === typed);
       if (entry?.dir) return void go(entry.path);
       if (!typed) return void nameInput.focus();
+      if (failed && !splitPath(typed).dir) return void dirInput.focus();
       const path = splitPath(typed).dir ? typed : list ? joinPath(list.dir, typed) : typed;
       if (!o.save) return finish(path);
       busy = true;
