@@ -185,7 +185,8 @@ test("req_11_013_req_11_014_req_12_025_camera_and_placed_outline", async ({ page
       const n = 7;
       const px = new Uint8Array(4 * n * n);
       gl.readPixels(Math.round((sx - r.left) * k) - 3, Math.round((r.bottom - sy) * k) - 3, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return Array.from({ length: n * n }, (_, i) => px[i * 4] - px[i * 4 + 1]).some((d) => d > 80);
+      // wygładzanie rozkłada linię na dwa piksele, więc kolor bywa o połowę słabszy
+      return Array.from({ length: n * n }, (_, i) => px[i * 4] - px[i * 4 + 1]).some((d) => d > 40);
     }, [sx, sy] as const);
   };
   await expect.poll(() => pink(edge)).toBe(true);

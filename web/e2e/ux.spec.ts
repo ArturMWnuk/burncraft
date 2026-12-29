@@ -278,3 +278,35 @@ test("toolbar_buttons_have_icons_and_distinct_hints", async ({ page }) => {
   expect(r.noIcon).toEqual([]);
   expect(r.repeated).toEqual([]);
 });
+
+test("file_dialog_name_waits_for_the_typed_folder", async ({ page }) => {
+  await rect(page);
+  await bc(page, `(b) => b.rpc.execute("file.save", { path: "test-results/ux-czeka.bcraft" })`);
+  // wolny dysk: lista folderu przychodzi po zatwierdzeniu nazwy
+  await bc(page, (b) => {
+    const call = b.rpc.call.bind(b.rpc);
+    b.rpc.call = async (m: string, p: any) => {
+      if (m === "gui.browse" && p.dir === "test-results") await new Promise((r) => setTimeout(r, 700));
+      return call(m, p);
+    };
+  });
+  await page.getByTestId("tb-file.open").click();
+  await expect(page.getByTestId("file-dir")).not.toHaveValue("");
+  await page.getByTestId("file-dir").fill("test-results");
+  await page.getByTestId("file-dir").press("Enter");
+  await page.getByTestId("file-name").fill("ux-czeka.bcraft");
+  await page.getByTestId("file-name").press("Enter");
+  await expect(page.getByTestId("file-dialog")).toBeHidden();
+  await expect.poll(() => objects(page)).toBe(1);
+  await expect(page.getByTestId("notice")).toBeHidden();
+  // folder, którego nie ma: nazwa nie trafia do poprzedniego folderu
+  await page.getByTestId("tb-file.open").click();
+  await expect(page.getByTestId("file-dir")).not.toHaveValue("");
+  await page.getByTestId("file-dir").fill("nie/ma/takiego");
+  await page.getByTestId("file-dir").press("Enter");
+  await page.getByTestId("file-name").fill("ux-czeka.bcraft");
+  await page.getByTestId("file-name").press("Enter");
+  await expect(page.getByTestId("file-error")).not.toHaveText("");
+  await expect(page.getByTestId("file-dialog")).toBeVisible();
+  await page.getByTestId("file-cancel").click();
+});
